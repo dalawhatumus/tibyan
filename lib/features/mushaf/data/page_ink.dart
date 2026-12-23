@@ -1,0 +1,598 @@
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import 'svg_contours.dart';
+
+/// Which printed mark belongs to which word, for hiding a page's words
+/// (memorization mode, recitation mode, the hifz test, the tasmee).
+///
+/// A word's box says where its letters are, not which ink is its own: marks
+/// of the words around reach into it, and some of its own (a pause sign, a
+/// dagger alif over the next word, a tail under the line) can lie outside
+/// it. So the page's ink is read once, when hiding begins: the outlines of
+/// an SVG page's text, or the connected pieces of ink of a page image. Each
+/// is given to the word that holds it, else to the word nearest it. The
+/// artwork is only read; nothing here changes it.
+
+/// What is hidden or shown as one: a word, or (where an edition has no word
+/// boxes for a verse) one line of a verse, with [word] 0.
+typedef InkUnit = ({int surah, int ayah, int word, List<Rect> rects});
+
+/// The lines of a page, as its layout draws them (edition units).
+class InkLines {
+  const InkLines({
+    required this.tops,
+    required this.bottoms,
+    this.whole = false,
+    this.overflow = const [],
+  });
+
+  final List<double> tops;
+  final List<double> bottoms;
+
+  /// An opening page: scaled as a whole, its text off the line grid.
+  final bool whole;
+
+  /// Marks that cross a cut between two lines, by the line they are drawn
+  /// with.
+  final List<(int, Rect)> overflow;
+
+  int lineOf(double y) {
+    var j = 0;
+    while (j < bottoms.length - 1 && y > bottoms[j]) {
+      j++;
+    }
+    return j;
+  }
+
+  /// The line a mark with these [bounds] is drawn with. A slanted mark is
+  /// held in [overflow] as several boxes, which together span it.
+  int lineOfMark(Rect bounds) {
+    final near = bounds.inflate(2);
+    final spans = <int, Rect>{};
+    for (final (line, r) in overflow) {
+      if (r.inflate(0.5).contains(bounds.center) &&
+          bounds.height <= r.height + 2 &&
+          bounds.width <= r.width + 2) {
+        return line;
+      }
+      if (r.left < near.left ||
+          r.top < near.top ||
+          r.right > near.right ||
+          r.bottom > near.bottom) {
+        continue;
+      }
+      spans[line] = spans[line]?.expandToInclude(r) ?? r;
+    }
+    for (final MapEntry(key: line, value: r) in spans.entries) {
+      if (r.width >= bounds.width * 0.6 && r.height >= bounds.height * 0.6) {
+        return line;
+      }
+    }
+    return lineOf(bounds.center.dy);
+  }
+
+  /// The lines that draw the verse-end marker at [centre]: its ring and its
+  /// number can be held in [overflow], with a line other than its place's.
+  Set<int> linesOfMarker(Offset centre) {
+    final held = {
+      for (final (line, r) in overflow)
+        if ((r.center - centre).distance < 3) line,
+    };
+    return held.isEmpty ? {lineOf(centre.dy)} : held;
+  }
+}
+
+/// One piece of a page's ink: an outline of an SVG page, or a connected
+/// piece of a page image as the rows of pixels it covers.
+class InkPart {
+  InkPart(this.unit, this.line, this.bounds, {this.contour, this.runs});
+
+  /// [unit] of ink that is no word's: a surah's header, its basmala.
+  static const fixed = -1;
+
+  /// [unit] of a verse-end marker printed in a page image.
+  static const marker = -2;
+
+  /// Its word's index in [PageInk.units], or [fixed] or [marker].
+  final int unit;
+  final int line;
+  final Rect bounds;
+  final ContourGeometry? contour;
+
+  /// Left, top, right, bottom of each run of pixels.
+  final Float32List? runs;
+
+  late final Path _path = contour!.toPath();
+
+  /// Draws it with [paint], grown by [by] all round (edition units), so no
+  /// antialiased rim of it is missed.
+  void draw(Canvas canvas, Paint paint, double by) {
+    final runs = this.runs;
+    if (runs == null) {
+      canvas.drawPath(_path, paint);
+      final edge = Paint()
+        ..color = paint.color
+        ..blendMode = paint.blendMode
+        ..style = PaintingStyle.stroke
+        ..strokeJoin = StrokeJoin.round;
+      // The wide stroke can leave a pinhole at a sharp tip: narrower ones
+      // fill it.
+      for (final width in [by * 2, by * 1.4, by * 0.7]) {
+        canvas.drawPath(_path, edge..strokeWidth = width);
+      }
+      return;
+    }
+    final path = Path();
+    for (var i = 0; i < runs.length; i += 4) {
+      path.addRect(
+        Rect.fromLTRB(
+          runs[i] - by,
+          runs[i + 1] - by,
+          runs[i + 2] + by,
+          runs[i + 3] + by,
+        ),
+      );
+    }
+    canvas.drawPath(path, paint);
+  }
+}
+
+/// A page's ink, each piece with the word it belongs to.
+class PageInk {
+  const PageInk(this.units, this.parts);
+
+  final List<InkUnit> units;
+  final List<InkPart> parts;
+}
+
+/// Pages whose ink is being read now: a test waits for none before it looks.
+@visibleForTesting
+int debugInkReads = 0;
+
+Future<PageInk> _read(PageInk Function() work) async {
+  debugInkReads++;
+  try {
+    return await Isolate.run(work, debugName: 'page ink');
+  } finally {
+    debugInkReads--;
+  }
+}
+
+/// Reads the ink of an SVG page from its text, on a worker isolate.
+Future<PageInk> readSvgInk(String svg, List<InkUnit> units, InkLines lines) =>
+    _read(() => svgInk(svg, units, lines));
+
+PageInk svgInk(String svg, List<InkUnit> units, InkLines lines) {
+  final raw = [
+    for (final c in pageContourGeometry(svg).values)
+      if (c.points.isNotEmpty) (c, c.bounds),
+  ];
+  final owner = _owners([for (final (_, b) in raw) b], units, lines, 0.3);
+  return PageInk(units, [
+    for (final (i, (c, b)) in raw.indexed)
+      InkPart(owner[i], lines.lineOfMark(b), b, contour: c),
+  ]);
+}
+
+/// Reads the ink of a page image on a worker isolate. [alphaInk] as in
+/// `ImagePageData`; [markers] are its verse-end markers (image px).
+Future<PageInk> readImageInk(
+  Image image,
+  List<InkUnit> units,
+  InkLines lines, {
+  required List<Rect> markers,
+  required bool alphaInk,
+}) async {
+  final width = image.width;
+  debugInkReads++;
+  final ByteData? data;
+  try {
+    data = await image.toByteData();
+  } finally {
+    debugInkReads--;
+  }
+  final sent = TransferableTypedData.fromList([data!.buffer.asUint8List()]);
+  return _read(
+    () => imageInk(
+      sent.materialize().asUint8List(),
+      width,
+      units,
+      lines,
+      markers: markers,
+      alphaInk: alphaInk,
+    ),
+  );
+}
+
+/// [readImageInk] from the image's RGBA bytes.
+PageInk imageInk(
+  Uint8List rgba,
+  int width,
+  List<InkUnit> units,
+  InkLines lines, {
+  required List<Rect> markers,
+  required bool alphaInk,
+}) {
+  final pieces = _pieces(rgba, width, alphaInk);
+  final split = <List<_Run>>[];
+  final markerParts = <(List<_Run>, int)>[];
+  for (final runs in pieces) {
+    final b = _boundsOf(runs);
+    // A verse-end marker, also one a letter touches.
+    final at = markers.where((m) => m.overlaps(b)).toList();
+    var rest = runs;
+    for (final m in at) {
+      final (inside, outside) = _cutOval(rest, m.inflate(1.5));
+      if (inside.isEmpty) continue;
+      if (m.inflate(5).contains(b.topLeft) &&
+          m.inflate(5).contains(b.bottomRight) &&
+          m.contains(b.center)) {
+        markerParts.add((rest, InkPart.marker));
+        rest = const [];
+        break;
+      }
+      markerParts.add((inside, InkPart.marker));
+      rest = outside;
+    }
+    if (rest.isEmpty) continue;
+    split.addAll(_cutWords(rest, units));
+  }
+  final bounds = [for (final r in split) _boundsOf(r)];
+  final owner = _owners(bounds, units, lines, 3);
+  InkPart part(List<_Run> runs, Rect b, int unit) {
+    final out = Float32List(runs.length * 4);
+    for (final (i, (y, x0, x1)) in runs.indexed) {
+      out[i * 4] = x0.toDouble();
+      out[i * 4 + 1] = y.toDouble();
+      out[i * 4 + 2] = x1.toDouble();
+      out[i * 4 + 3] = y + 1.0;
+    }
+    return InkPart(unit, lines.lineOfMark(b), b, runs: out);
+  }
+
+  return PageInk(units, [
+    for (final (i, runs) in split.indexed) part(runs, bounds[i], owner[i]),
+    for (final (runs, unit) in markerParts) part(runs, _boundsOf(runs), unit),
+  ]);
+}
+
+// -- whose is it ------------------------------------------------------------
+
+/// Marks join letters above or below them far more than beside them.
+const _acrossWeight = 6.0;
+
+double _far(Rect a, Rect b) {
+  final dx =
+      math.max(0.0, math.max(a.left - b.right, b.left - a.right)) *
+      _acrossWeight;
+  final dy = math.max(0.0, math.max(a.top - b.bottom, b.top - a.bottom));
+  return dx * dx + dy * dy;
+}
+
+/// The unit of each piece of ink with [bounds], or [InkPart.fixed].
+List<int> _owners(
+  List<Rect> bounds,
+  List<InkUnit> units,
+  InkLines lines,
+  double tolerance,
+) {
+  final owner = List.filled(bounds.length, InkPart.fixed);
+  if (units.isEmpty) return owner;
+  // The lines (or, on an opening page, the block) that hold words.
+  final textLines = <int>{};
+  var top = double.infinity, bottom = double.negativeInfinity;
+  for (final u in units) {
+    for (final r in u.rects) {
+      textLines.add(lines.lineOf(r.center.dy));
+      top = math.min(top, r.top);
+      bottom = math.max(bottom, r.bottom);
+    }
+  }
+  final boxes = [
+    for (final u in units) [for (final r in u.rects) r.inflate(tolerance)],
+  ];
+  // A word's box can reach into the next line for a mark that is not its
+  // own (it was drawn round the ink nearest it), so the line comes first:
+  // the box's middle's, and any other it covers most of.
+  final onLine = [
+    for (final u in units)
+      {
+        for (final r in u.rects) ...[
+          lines.lineOf(r.center.dy),
+          for (var j = 0; j < lines.tops.length; j++)
+            if (math.min(r.bottom, lines.bottoms[j]) -
+                    math.max(r.top, lines.tops[j]) >
+                (lines.bottoms[j] - lines.tops[j]) * 0.6)
+              j,
+        ],
+      },
+  ];
+  // A mark, not a letter's body: what the line decides. A letter is where
+  // its word's box is, whatever line it is held with.
+  final n = lines.tops.length;
+  final small = n < 3
+      ? 0.0
+      : (lines.tops.last - lines.tops[1]) / (n - 2) * 0.45;
+  bool near(int u, Rect b, int line) =>
+      lines.whole || b.longestSide >= small || onLine[u].contains(line);
+  // What lies in one word's box only is that word's, and the letters the
+  // rest is measured against.
+  final anchors = List.generate(units.length, (_) => <Rect>[]);
+  final open = <(int, List<int>)>[];
+  // On an opening page, the ink above and below the words (the header, a
+  // basmala that is no verse), and the marks just past them, which can be
+  // either's.
+  final apart = <Rect>[];
+  final edge = <int>[];
+  for (final (i, b) in bounds.indexed) {
+    final line = lines.lineOfMark(b);
+    final holding = [
+      for (var u = 0; u < boxes.length; u++)
+        if (boxes[u].any(
+          (r) =>
+              r.left <= b.left &&
+              r.top <= b.top &&
+              r.right >= b.right &&
+              r.bottom >= b.bottom,
+        ))
+          u,
+    ];
+    final own = [
+      for (final u in holding)
+        if (near(u, b, line)) u,
+    ];
+    // Held by no word of its line but by one of the next: a mark above
+    // that word, cut on the wrong side of the two lines.
+    final inside = own.isNotEmpty
+        ? own
+        : [
+            for (final u in holding)
+              if (onLine[u].contains(line + 1)) u,
+          ];
+    if (inside.length == 1) {
+      owner[i] = inside.single;
+      anchors[inside.single].add(b);
+      continue;
+    }
+    if (inside.isEmpty) {
+      final text = lines.whole
+          ? b.center.dy >= top && b.center.dy <= bottom
+          : textLines.contains(line);
+      if (!text) {
+        if (lines.whole) {
+          b.height > (bottom - top) * 0.04 ? apart.add(b) : edge.add(i);
+        }
+        continue;
+      }
+    }
+    open.add((i, inside));
+  }
+  for (final i in edge) {
+    double gap(Iterable<Rect> to) =>
+        to.fold(double.infinity, (d, r) => math.min(d, _far(r, bounds[i])));
+    if (gap(anchors.expand((a) => a)) < gap(apart)) open.add((i, const []));
+  }
+  // The largest first: letters before their marks.
+  open.sort((a, b) {
+    double area(int i) => bounds[i].width * bounds[i].height;
+    return area(b.$1).compareTo(area(a.$1));
+  });
+  final signs = <(Rect, int)>[];
+  for (final (i, inside) in open) {
+    final b = bounds[i];
+    // The dots inside a pause sign, a shadda under its fatha, go with it.
+    int? best = signs
+        .where((s) => s.$1.contains(b.topLeft) && s.$1.contains(b.bottomRight))
+        .firstOrNull
+        ?.$2;
+    // A word's box ends where its outermost ink does: ink that reaches an
+    // edge of one box that nothing else of that word reaches is its own.
+    for (final u in best == null ? inside : const <int>[]) {
+      final r = units[u].rects.length == 1 ? units[u].rects.single : null;
+      if (r == null) continue;
+      final edge = tolerance / 2;
+      bool lone(bool Function(Rect) touches) =>
+          touches(b) && !anchors[u].any(touches);
+      if (lone((x) => x.left - r.left < edge) ||
+          lone((x) => r.right - x.right < edge) ||
+          lone((x) => x.top - r.top < edge) ||
+          lone((x) => r.bottom - x.bottom < edge)) {
+        best = u;
+        break;
+      }
+    }
+    // Ink that reaches past its word's box into the gap beside it: the word
+    // whose box holds much of it, and no other nearly as much.
+    if (best == null && inside.isEmpty) {
+      final line = lines.lineOfMark(b);
+      var most = b.width * b.height * 0.3, second = 0.0;
+      for (final (u, rects) in boxes.indexed) {
+        if (!near(u, b, line)) continue;
+        for (final r in rects) {
+          final i = r.intersect(b);
+          if (i.width <= 0 || i.height <= 0) continue;
+          final share = i.width * i.height;
+          if (share > most) {
+            if (best != null) second = most;
+            most = share;
+            best = u;
+          } else if (share > second) {
+            second = share;
+          }
+        }
+      }
+      if (second * 2 > most) best = null;
+    }
+    if (best == null) {
+      var least = double.infinity, middle = double.infinity;
+      final line = lines.lineOfMark(b);
+      for (final u
+          in inside.isEmpty ? Iterable<int>.generate(units.length) : inside) {
+        final own = near(u, b, line);
+        for (final a in anchors[u].isEmpty ? units[u].rects : anchors[u]) {
+          var d = _far(a, b);
+          // A word of another line, only when the mark is right at it and
+          // far from the words of its own.
+          if (!own) d = math.pow(math.sqrt(d) * 2 + 2, 2).toDouble();
+          if (d > least) continue;
+          final m = (a.center - b.center).distanceSquared;
+          if (d < least || m < middle) {
+            least = d;
+            middle = m;
+            best = u;
+          }
+        }
+      }
+    }
+    owner[i] = best!;
+    anchors[best].add(b);
+    if (b.longestSide < small) signs.add((b.inflate(tolerance), best));
+  }
+  return owner;
+}
+
+// -- the pieces of ink of an image ------------------------------------------
+
+/// A run of inked pixels: row, first column, column after the last.
+typedef _Run = (int, int, int);
+
+Rect _boundsOf(List<_Run> runs) {
+  var l = 1 << 30, r = 0, t = 1 << 30, b = 0;
+  for (final (y, x0, x1) in runs) {
+    l = math.min(l, x0);
+    r = math.max(r, x1);
+    t = math.min(t, y);
+    b = math.max(b, y + 1);
+  }
+  return Rect.fromLTRB(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble());
+}
+
+/// The connected pieces of ink (corners touch too), each as its runs.
+List<List<_Run>> _pieces(Uint8List rgba, int width, bool alphaInk) {
+  final height = rgba.length ~/ 4 ~/ width;
+  final runs = <_Run>[];
+  final parent = <int>[];
+  int find(int i) {
+    while (parent[i] != i) {
+      i = parent[i] = parent[parent[i]];
+    }
+    return i;
+  }
+
+  // As `inkFilter` draws an opaque scan: ink where it is dark.
+  bool inked(int i) => alphaInk
+      ? rgba[i + 3] > 8
+      : 299 * rgba[i] + 587 * rgba[i + 1] + 114 * rgba[i + 2] < 221000;
+
+  var above = 0; // the first run of the row above
+  for (var y = 0; y < height; y++) {
+    final first = runs.length;
+    var k = above;
+    var x = 0;
+    while (x < width) {
+      if (!inked((y * width + x) * 4)) {
+        x++;
+        continue;
+      }
+      final x0 = x;
+      while (x < width && inked((y * width + x) * 4)) {
+        x++;
+      }
+      final id = runs.length;
+      runs.add((y, x0, x));
+      parent.add(id);
+      while (k < first && runs[k].$3 < x0) {
+        k++;
+      }
+      for (var m = k; m < first && runs[m].$2 <= x; m++) {
+        parent[find(m)] = find(id);
+      }
+    }
+    above = first;
+  }
+  final out = <int, List<_Run>>{};
+  for (var i = 0; i < runs.length; i++) {
+    (out[find(i)] ??= []).add(runs[i]);
+  }
+  return out.values.toList();
+}
+
+/// [runs] inside the oval in [box], and outside it.
+(List<_Run>, List<_Run>) _cutOval(List<_Run> runs, Rect box) {
+  final inside = <_Run>[], outside = <_Run>[];
+  for (final (y, x0, x1) in runs) {
+    final dy = (y + 0.5 - box.center.dy) / (box.height / 2);
+    if (dy.abs() >= 1) {
+      outside.add((y, x0, x1));
+      continue;
+    }
+    final half = box.width / 2 * math.sqrt(1 - dy * dy);
+    final a = (box.center.dx - half).round().clamp(x0, x1);
+    final b = (box.center.dx + half).round().clamp(x0, x1);
+    if (a > x0) outside.add((y, x0, a));
+    if (b > a) inside.add((y, a, b));
+    if (x1 > b) outside.add((y, b, x1));
+  }
+  return (inside, outside);
+}
+
+/// Ink of several words that touch each other, cut between their boxes;
+/// ink of one word is given back whole.
+List<List<_Run>> _cutWords(List<_Run> runs, List<InkUnit> units) {
+  final b = _boundsOf(runs);
+  final near = <(int, Rect)>[];
+  for (final (u, unit) in units.indexed) {
+    for (final r in unit.rects) {
+      if (r.inflate(4).contains(b.topLeft) &&
+          r.inflate(4).contains(b.bottomRight)) {
+        return [runs];
+      }
+      final i = r.intersect(b);
+      // Only words with letters in it, not those it brushes, nor one of the
+      // next line that a tail of it reaches.
+      if (i.width >= 6 &&
+          i.height >= 6 &&
+          i.height >= math.min(r.height, b.height) * 0.4) {
+        near.add((u, r));
+      }
+    }
+  }
+  if ({for (final (u, _) in near) u}.length < 2) return [runs];
+  final out = <int, List<_Run>>{};
+  for (final (y, x0, x1) in runs) {
+    final on = [
+      for (final n in near)
+        if (y >= n.$2.top - 2 && y <= n.$2.bottom + 2) n,
+    ];
+    // Of two words one over the other, the one whose middle is nearer.
+    on.removeWhere(
+      (a) => on.any((o) {
+        final across =
+            math.min(a.$2.right, o.$2.right) - math.max(a.$2.left, o.$2.left);
+        return across > math.min(a.$2.width, o.$2.width) * 0.5 &&
+            (o.$2.center.dy - y).abs() < (a.$2.center.dy - y).abs();
+      }),
+    );
+    if (on.isEmpty) {
+      final c = Rect.fromLTRB(x0.toDouble(), y.toDouble(), x1 + 0.0, y + 1.0);
+      final u = near.reduce((a, o) => _far(o.$2, c) < _far(a.$2, c) ? o : a).$1;
+      (out[u] ??= []).add((y, x0, x1));
+      continue;
+    }
+    on.sort((a, o) => a.$2.center.dx.compareTo(o.$2.center.dx));
+    var from = x0;
+    for (final (i, n) in on.indexed) {
+      final to = i == on.length - 1
+          ? x1
+          : ((n.$2.right + on[i + 1].$2.left) / 2).round().clamp(from, x1);
+      if (to > from) (out[n.$1] ??= []).add((y, from, to));
+      from = to;
+    }
+  }
+  return out.values.toList();
+}

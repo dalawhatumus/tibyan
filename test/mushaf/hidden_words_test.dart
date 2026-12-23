@@ -1,0 +1,302 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/core/theme/theme_tokens.dart';
+import 'package:tibyan/features/hifz/domain/memorize_session.dart';
+import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/image_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
+
+import '../tasmee/tasmee_test_env.dart';
+import '../testing/hidden_pages.dart';
+
+/// With every word hidden, nothing of the text is left on a page: no tail
+/// under a line, no pause sign, no small alif, no dot. Only the verse-end
+/// markers and their numbers (and a surah's header and basmala) stay. And
+/// with some words hidden, those shown keep all their marks.
+///
+/// The new edition's pages come with the app; the other editions' do not
+/// (they are downloaded), so those run where HIDE_PACKS names a folder with
+/// them as installed (`packs/<pack id>/`), and a drawn page stands for the
+/// image editions here.
+/// Every page of every edition: tools/audit_hidden_words.sh.
+void main() {
+  // The page the fault was reported on, an opening page, pages with surah
+  // headers, and the pages that had the most ink left.
+  const pages = [1, 19, 106, 432, 569];
+  const phone = Size(412, 860);
+  const modes = [
+    HideMode.memorize,
+    HideMode.recite,
+    HideMode.test,
+    HideMode.tasmee,
+  ];
+
+  Future<void> expectHidden(
+    WidgetTester tester,
+    HiddenPages from,
+    MushafEdition edition,
+    List<int> pages, {
+    Size size = phone,
+    PageFill? fill = PageFill.lines,
+    ThemeModeId theme = ThemeModeId.light,
+    List<HideMode> modes = modes,
+  }) async {
+    final c = await from.container(tester, edition);
+    MushafPage.clearBaked();
+    for (final page in pages) {
+      final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
+      for (final mode in modes) {
+        // The audio tasmee is on the new edition's pages only.
+        if (mode == HideMode.tasmee && edition != MushafEdition.madina1441) {
+          continue;
+        }
+        final shot = await shootHidden(
+          tester,
+          c,
+          page,
+          mode,
+          data,
+          size: size,
+          fill: fill,
+          theme: theme,
+        );
+        final left = leftoverOf(shot, data, faint: faintOf(c, theme));
+        expect(
+          left.pixels,
+          0,
+          reason: '${edition.name} page $page, ${mode.name}: ${left.box}',
+        );
+        expect(
+          markerInk(shot, data),
+          isTrue,
+          reason: '${edition.name} page $page, ${mode.name}: the markers stay',
+        );
+      }
+    }
+  }
+
+  group('the new edition', () {
+    late TasmeeTestData files;
+    late HiddenPages from;
+    setUpAll(() {
+      files = TasmeeTestData.open(pages: pages);
+      from = HiddenPages.over(files.db, files.root);
+    });
+    tearDownAll(() => files.close());
+
+    testWidgets('every mode leaves the markers only', (tester) async {
+      await expectHidden(tester, from, MushafEdition.madina1441, pages);
+    });
+
+    for (final (name, size, fill, theme) in const [
+      ('a tablet', Size(820, 1180), PageFill.stretch, ThemeModeId.light),
+      ('across', Size(860, 412), PageFill.full, ThemeModeId.night),
+      ('framed, at night', phone, null, ThemeModeId.night),
+    ]) {
+      testWidgets(name, (tester) async {
+        await expectHidden(
+          tester,
+          from,
+          MushafEdition.madina1441,
+          const [19],
+          size: size,
+          fill: fill,
+          theme: theme,
+          modes: const [HideMode.memorize, HideMode.recite],
+        );
+      });
+    }
+
+    testWidgets('every other word: hidden ones gone, shown ones whole', (
+      tester,
+    ) async {
+      final c = await from.container(tester, MushafEdition.madina1441);
+      MushafPage.clearBaked();
+      final data = (await tester.runAsync(() => hiddenPageData(c, 19)))!;
+      Future<PageShot> shot(HideMode mode) =>
+          shootHidden(tester, c, 19, mode, data, size: phone);
+      final partly = partlyHidden(
+        await shot(HideMode.none),
+        await shot(HideMode.alternate),
+        data,
+        hidden: MemorizeSession(style: MaskStyle.alternate)
+            .hiddenOn(data.boxes),
+      );
+      expect(partly.left, 0, reason: '${partly.leftAt}');
+      expect(partly.cut, 0, reason: '${partly.cutAt}');
+    });
+  });
+
+  group('the downloaded editions', () {
+    final packs = Platform.environment['HIDE_PACKS'];
+    for (final e in MushafEdition.values) {
+      if (e == MushafEdition.madina1441) continue;
+      testWidgets(e.name, (tester) async {
+        final from = HiddenPages.open(Directory(packs!));
+        await expectHidden(tester, from, e, const [2, 5, 23]);
+        await tester.runAsync(from.close);
+      }, skip: packs == null);
+    }
+  });
+
+  group('a page image', () {
+    // Two lines of a verse, each cut at y 100. The first has a tail that
+    // reaches past the cut; both have marks outside the verse's boxes.
+    const verse = (surah: 2, ayah: 1);
+    const first = Rect.fromLTRB(20, 40, 580, 80);
+    const second = Rect.fromLTRB(80, 140, 580, 180);
+    const marker = Rect.fromLTRB(20, 140, 60, 180);
+    const word1 = Rect.fromLTRB(300, 50, 500, 70);
+    const tail = Rect.fromLTRB(300, 60, 306, 118);
+    const pause1 = Rect.fromLTRB(400, 18, 412, 26);
+    const word2 = Rect.fromLTRB(150, 150, 280, 170);
+    const under2 = Rect.fromLTRB(200, 187, 215, 193);
+    const units = [
+      (surah: 2, ayah: 1, word: 0, rects: [first]),
+      (surah: 2, ayah: 1, word: 0, rects: [second]),
+    ];
+    const lines = InkLines(
+      tops: [0, 100],
+      bottoms: [100, 200],
+      overflow: [(0, Rect.fromLTRB(299, 100, 307, 119))],
+    );
+
+    Future<ui.Image> draw() {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final ink = Paint();
+      for (final r in [word1, tail, pause1, word2, under2]) {
+        canvas.drawRect(r, ink);
+      }
+      canvas.drawOval(
+        marker.deflate(3),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4,
+      );
+      return recorder.endRecording().toImage(600, 200);
+    }
+
+    testWidgets('each piece of ink goes to its line of the verse', (
+      tester,
+    ) async {
+      final ink = (await tester.runAsync(() async {
+        final data = await (await draw()).toByteData();
+        return imageInk(
+          data!.buffer.asUint8List(),
+          600,
+          units,
+          lines,
+          markers: [marker],
+          alphaInk: true,
+        );
+      }))!;
+      int unitAt(Offset p) =>
+          ink.parts.singleWhere((i) => i.bounds.contains(p)).unit;
+      expect(unitAt(tail.bottomCenter - const Offset(0, 1)), 0);
+      expect(unitAt(pause1.center), 0);
+      expect(unitAt(word2.center), 1);
+      expect(unitAt(under2.center), 1);
+      expect(unitAt(marker.center), InkPart.marker);
+    });
+
+    testWidgets('hidden whole, then line by line', (tester) async {
+      final files = TasmeeTestData.open(pages: const []);
+      final c = await tasmeeContainer(tester, files);
+      final image = (await tester.runAsync(draw))!;
+      final boundary = GlobalKey();
+      late Rect Function(Rect) toScreen;
+      Future<bool Function(Rect)> inkIn(List<Rect> shown) async {
+        await tester.binding.setSurfaceSize(const Size(600, 400));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          tasmeeApp(
+            c,
+            ColoredBox(
+              color: Colors.white,
+              child: ImageMushafPage(
+                // No words of the database are on it.
+                page: 700,
+                interaction: PageInteraction(
+                  selection: const {},
+                  marks: const {},
+                  onTap: () {},
+                  onVerseLongPress: (_) {},
+                  onMarkerTap: (_) {},
+                  onHandleDrag: (_, _) {},
+                  hidden: const {verse},
+                  revealedWords: {if (shown.isNotEmpty) verse: shown},
+                  wordOverlay: (_, f) => toScreen = f,
+                ),
+                load: (_, _) async => ImagePageData(
+                  image: image,
+                  geometry: PageGeometry(
+                    ink: const Rect.fromLTWH(0, 0, 600, 200),
+                    centres: const [60, 160],
+                    slots: const [0, 1],
+                    bandTops: lines.tops,
+                    bandBottoms: lines.bottoms,
+                    boxHalfHeight: 30,
+                    overflow: {
+                      for (final (line, r) in lines.overflow) line: [r],
+                    },
+                  ),
+                  pieces: const [(verse, first), (verse, second)],
+                  markers: const {verse: marker},
+                ),
+              ),
+            ),
+            theme: tasmeeTheme(c, mode: ThemeModeId.light),
+            boundary: boundary,
+          ),
+        );
+        await settle(tester);
+        final object =
+            boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
+        final bytes = (await tester.runAsync(() async {
+          final shot = await object.toImage();
+          return (await shot.toByteData())!;
+        }))!;
+        return (r) => _dark(bytes, 600, 400, toScreen(r));
+      }
+
+      final none = await inkIn(const []);
+      for (final r in [word1, tail, pause1, word2, under2]) {
+        expect(none(r), isFalse, reason: '$r hidden');
+      }
+      expect(none(marker), isTrue, reason: 'the marker');
+
+      final one = await inkIn(const [first]);
+      for (final r in [word1, tail, pause1]) {
+        expect(one(r), isTrue, reason: '$r shown');
+      }
+      for (final r in [word2, under2]) {
+        expect(one(r), isFalse, reason: '$r hidden');
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(files.close);
+    });
+  });
+}
+
+/// Any dark pixel in [r].
+bool _dark(ByteData bytes, int w, int h, Rect r) {
+  for (var y = r.top.ceil(); y < r.bottom.floor() && y < h; y++) {
+    for (var x = r.left.ceil(); x < r.right.floor() && x < w; x++) {
+      final i = (y * w + x) * 4;
+      if (bytes.getUint8(i) + bytes.getUint8(i + 1) + bytes.getUint8(i + 2) <
+          300) {
+        return true;
+      }
+    }
+  }
+  return false;
+}

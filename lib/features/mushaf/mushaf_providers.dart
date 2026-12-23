@@ -440,6 +440,29 @@ final pageAyahsProvider = FutureProvider.family<List<AyahRow>, int>((
   return ref.watch(mushafRepositoryProvider).ayahsOnPage(page, edition);
 });
 
+/// Every verse with a part on a page, in reading order: those of
+/// [pageAyahsProvider], and in the riwayas one running over from the page
+/// before. What hides a page's verses hides these.
+final pageVersesProvider =
+    FutureProvider.family<List<({int surah, int ayah})>, int>((
+      ref,
+      page,
+    ) async {
+      final edition = ref.watch(editionProvider);
+      if (edition.isRiwaya) {
+        final data = await ref.watch(riwayaDataProvider.future);
+        return [...?data?.versesTouching(page)]..sort(
+          (a, b) => a.surah != b.surah
+              ? a.surah.compareTo(b.surah)
+              : a.ayah.compareTo(b.ayah),
+        );
+      }
+      return [
+        for (final a in await ref.watch(pageAyahsProvider(page).future))
+          (surah: a.surah, ayah: a.number),
+      ];
+    });
+
 final surahAyahsProvider = FutureProvider.family<List<AyahRow>, int>(
   (ref, surah) => ref.watch(mushafRepositoryProvider).ayahsOfSurah(surah),
 );
