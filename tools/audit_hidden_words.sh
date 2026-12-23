@@ -1,0 +1,85 @@
+#!/bin/bash
+# The audit of hidden pages: EVERY page of a mushaf, drawn by the app's own
+# widgets with its words hidden in each way the app hides them. Nothing of
+# the text may be left; the verse-end markers must be.
+#
+# A new edition (a new riwaya) must pass this before it is released, and
+# every edition again after a change to how pages or hidden words are drawn.
+#
+#   tools/audit_hidden_words.sh <edition> <its pack: folder or zip>
+#
+#   tools/audit_hidden_words.sh warsh ~/packs/pages-warsh-v2.zip
+#   tools/audit_hidden_words.sh susi ~/packs/pages-susi-v1.zip
+#
+# <edition> is the app's name for it (madina1441 madina1405 shamarly warsh
+# qalun douri shubah) or, for a riwaya the app does not have yet, any name:
+# its pack is drawn as the other riwayas' are, with no change to the code.
+# The number of pages is read from the pack.
+#
+# Modes (HIDE_MODES): memorize (every word), alternate (every other word:
+# hidden ones gone, shown ones whole), recite, test (a hifz test's start),
+# tasmee (the 1441 edition only: the app has it on no other).
+# HIDE_PAGES=3-60 for some pages; HIDE_SIZE, HIDE_THEME, HIDE_FILL ...: see
+# test/tools/hidden_words_audit_test.dart.
+#
+# Prints, per mode, the pages checked, and lists those with ink left and
+# those with a verse marker missing; the figures of each page are in
+# $HIDE_OUT/<edition>.jsonl (default build/hidden_audit), with a crop of the
+# worst page of each shard. Ends with 1 when a page fails or was not drawn.
+# One flutter process at a time, at low priority, 100 pages each: about ten
+# minutes an edition.
+set -u
+edition=${1:?edition} pack=${2:?folder or zip of its pack}
+pack=$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")
+cd "$(dirname "$0")/.."
+export HIDE_OUT=${HIDE_OUT:-build/hidden_audit}
+export HIDE_MODES=${HIDE_MODES:-none,memorize,alternate,recite,test,tasmee}
+mkdir -p "$HIDE_OUT"
+if [ -f "$pack" ]; then
+  # In the system's temporary folder, which it cleans itself.
+  unpacked=$(mktemp -d)
+  unzip -qj "$pack" -d "$unpacked" || exit 1
+  pack=$unpacked
+fi
+count=$(ls "$pack" | sed -nE 's/^p?0*([0-9]+)\.(svg|svg\.xz|png)$/\1/p' | sort -n | tail -1)
+: "${count:?no pages in $pack}"
+range=${HIDE_PAGES:-1-$count}
+first=${range%-*} last=${range#*-}
+: >"$HIDE_OUT/$edition.jsonl"
+: >"$HIDE_OUT/$edition.log"
+for ((a = first; a <= last; a += 100)); do
+  b=$((a + 99)); [ $b -gt "$last" ] && b=$last
+  HIDE_AUDIT=$edition HIDE_PACK=$pack HIDE_PAGES=$a-$b \
+    nice -n 15 flutter test --no-pub -j 1 \
+    test/tools/hidden_words_audit_test.dart >>"$HIDE_OUT/$edition.log" 2>&1 ||
+    echo "$edition $a-$b failed: see $HIDE_OUT/$edition.log"
+done
+python3 - "$HIDE_OUT/$edition.jsonl" "$edition" "$first" "$last" <<'PY'
+import collections, json, os, sys
+path, edition, first, last = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:])
+modes, empty = collections.defaultdict(dict), []
+for line in open(path):
+    r = json.loads(line)
+    if r['mode'] == 'no text':
+        empty.append(r['page'])
+    else:
+        modes[r['mode']][r['page']] = r
+want = [p for p in range(first, last + 1) if p not in empty]
+print(f'{edition}: pages {first}-{last}' +
+      (f', no text on {empty}' if empty else ''))
+bad = False
+for mode in os.environ['HIDE_MODES'].split(','):
+    if mode == 'none' or (mode == 'tasmee' and edition != 'madina1441'):
+        continue
+    rs = modes[mode]
+    missed = [p for p in want if p not in rs]
+    left = [f"{p}({rs[p]['pixels']})" for p in want if p in rs and rs[p]['pixels']]
+    gone = [p for p in want if p in rs and 'markers' in rs[p]]
+    bad = bad or bool(missed or left or gone)
+    print(f'  {mode:9} checked {len(rs)}/{len(want)}; '
+          f'ink left {len(left)}; markers missing {len(gone)}')
+    if left: print('    ink left on (pixels):', ' '.join(left))
+    if gone: print('    markers missing on:', *gone)
+    if missed: print('    NOT CHECKED:', *missed)
+sys.exit(bad)
+PY
