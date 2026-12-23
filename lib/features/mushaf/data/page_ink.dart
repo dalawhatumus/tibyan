@@ -218,7 +218,10 @@ PageInk imageInk(
   required List<Rect> markers,
   required bool alphaInk,
 }) {
-  final pieces = _pieces(rgba, width, alphaInk);
+  final pieces = [
+    for (final runs in _pieces(rgba, width, alphaInk))
+      ..._offFrame(runs, width),
+  ];
   final split = <List<_Run>>[];
   final markerParts = <(List<_Run>, int)>[];
   for (final runs in pieces) {
@@ -274,6 +277,35 @@ double _far(Rect a, Rect b) {
   return dx * dx + dy * dy;
 }
 
+/// Whether the small mark [b], on a line of a surah's header or basmala, is
+/// not the header's but of the text next to it: above the frame of the one,
+/// or below all the letters of the other. Of the basmala's own marks only
+/// the kasra of its first letter can hang as low.
+bool _pastHeader(
+  Rect b,
+  List<Rect> header,
+  InkLines lines,
+  double small, {
+  required bool inText,
+}) {
+  final j = lines.lineOf(b.center.dy);
+  final on = {lines.lineOfMark(b), j, if (inText) j - 1};
+  Rect? all;
+  var framed = false;
+  for (final r in header) {
+    if (!on.contains(lines.lineOf(r.center.dy))) continue;
+    all = all?.expandToInclude(r) ?? r;
+    framed = framed || r.width > small * 16 && r.height > small * 1.2;
+  }
+  if (all == null) return false;
+  if (framed) return b.center.dy < all.top || b.center.dy > all.bottom;
+  final kasra =
+      b.left > all.right - small * 1.6 &&
+      b.width < small * 0.6 &&
+      b.width > b.height * 1.9;
+  return !kasra && b.center.dy > all.bottom + small * 0.05;
+}
+
 /// The unit of each piece of ink with [bounds], or [InkPart.fixed].
 List<int> _owners(
   List<Rect> bounds,
@@ -285,10 +317,14 @@ List<int> _owners(
   if (units.isEmpty) return owner;
   // The lines (or, on an opening page, the block) that hold words.
   final textLines = <int>{};
+  // The top of each such line's words.
+  final wordTops = <int, double>{};
   var top = double.infinity, bottom = double.negativeInfinity;
   for (final u in units) {
     for (final r in u.rects) {
-      textLines.add(lines.lineOf(r.center.dy));
+      final j = lines.lineOf(r.center.dy);
+      textLines.add(j);
+      wordTops[j] = math.min(wordTops[j] ?? r.top, r.top);
       top = math.min(top, r.top);
       bottom = math.max(bottom, r.bottom);
     }
@@ -296,6 +332,14 @@ List<int> _owners(
   final boxes = [
     for (final u in units) [for (final r in u.rects) r.inflate(tolerance)],
   ];
+  // Whether [b] is where a header or a basmala is: on a line without words,
+  // or over the words of the line below one (cut through the basmala).
+  bool atHeader(Rect b) {
+    final j = lines.lineOf(b.center.dy);
+    return !textLines.contains(j) ||
+        j > 0 && !textLines.contains(j - 1) && b.center.dy < wordTops[j]!;
+  }
+
   // A word's box can reach into the next line for a mark that is not its
   // own (it was drawn round the ink nearest it), so the line comes first:
   // the box's middle's, and any other it covers most of.
@@ -352,7 +396,10 @@ List<int> _owners(
         ? own
         : [
             for (final u in holding)
-              if (onLine[u].contains(line + 1)) u,
+              if (onLine[u].contains(line + 1) ||
+                  // A line of the text the page's cuts give no word.
+                  !textLines.contains(line) && onLine[u].contains(line - 1))
+                u,
           ];
     if (inside.length == 1) {
       owner[i] = inside.single;
@@ -362,10 +409,13 @@ List<int> _owners(
     if (inside.isEmpty) {
       final text = lines.whole
           ? b.center.dy >= top && b.center.dy <= bottom
-          : textLines.contains(line);
+          // A header's letters can be held with the text's first line.
+          : textLines.contains(line) && !atHeader(b);
       if (!text) {
         if (lines.whole) {
           b.height > (bottom - top) * 0.04 ? apart.add(b) : edge.add(i);
+        } else {
+          b.longestSide >= small ? apart.add(b) : edge.add(i);
         }
         continue;
       }
@@ -375,6 +425,17 @@ List<int> _owners(
   for (final i in edge) {
     double gap(Iterable<Rect> to) =>
         to.fold(double.infinity, (d, r) => math.min(d, _far(r, bounds[i])));
+    if (!lines.whole) {
+      final b = bounds[i];
+      final inText = textLines.contains(lines.lineOf(b.center.dy));
+      if (_pastHeader(b, apart, lines, small, inText: inText) ||
+          // Held with the text, and nearer to it.
+          textLines.contains(lines.lineOfMark(b)) &&
+              gap(anchors.expand((a) => a)) < gap(apart) * (inText ? 9 : 1)) {
+        open.add((i, const []));
+      }
+      continue;
+    }
     if (gap(anchors.expand((a) => a)) < gap(apart)) open.add((i, const []));
   }
   // The largest first: letters before their marks.
@@ -520,6 +581,41 @@ List<List<_Run>> _pieces(Uint8List rgba, int width, bool alphaInk) {
     (out[find(i)] ??= []).add(runs[i]);
   }
   return out.values.toList();
+}
+
+/// A surah header's frame, and each letter of the text next to it that
+/// touches its top or bottom rule; any other piece is given back whole.
+List<List<_Run>> _offFrame(List<_Run> runs, int width) {
+  final rules = [
+    for (final (y, x0, x1) in runs)
+      if (x1 - x0 > width / 2) y,
+  ];
+  if (rules.isEmpty) return [runs];
+  final top = rules.reduce(math.min), bottom = rules.reduce(math.max);
+  if (bottom - top < width / 20) return [runs];
+  final letters = <List<_Run>>[];
+  for (final r in runs) {
+    if (r.$1 >= top && r.$1 <= bottom) continue;
+    // Joined to the pieces it touches (few and small).
+    final met = [
+      for (final l in letters)
+        if (l.any(
+          (o) => (o.$1 - r.$1).abs() <= 1 && o.$2 <= r.$3 && r.$2 <= o.$3,
+        ))
+          l,
+    ];
+    letters
+      ..removeWhere(met.contains)
+      ..add([for (final l in met) ...l, r]);
+  }
+  if (letters.isEmpty) return [runs];
+  return [
+    [
+      for (final r in runs)
+        if (r.$1 >= top && r.$1 <= bottom) r,
+    ],
+    ...letters,
+  ];
 }
 
 /// [runs] inside the oval in [box], and outside it.

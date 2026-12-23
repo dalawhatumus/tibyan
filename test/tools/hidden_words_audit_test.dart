@@ -104,7 +104,7 @@ void main() {
             if (env['HIDE_SAVE'] != '1') continue;
           }
           final Leftover left;
-          int? cut;
+          int? cut, header;
           if (mode == HideMode.alternate) {
             // «memorize» every other word: against the whole page.
             final partly = partlyHidden(
@@ -122,12 +122,14 @@ void main() {
             );
           } else {
             left = leftoverOf(shot, data, faint: faint);
+            if (whole != null) header = headerLost(whole, shot, data);
           }
           log.writeAsStringSync(
             '${jsonEncode({
               'page': page,
               'mode': mode.name,
               'pixels': left.pixels,
+              if ((header ?? 0) > 0) 'header': header,
               'strongest': left.strongest,
               'cut': ?cut,
               if (!markerInk(shot, data)) 'markers': 'missing',

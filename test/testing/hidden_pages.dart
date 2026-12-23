@@ -122,7 +122,15 @@ class HiddenPageData {
       }
     }
     for (final o in markerPieces) {
+      // One cut between two lines is drawn in part on each.
       yield drawnAt(shot, lines.lineOfMark(o), o.inflate(0.8));
+      if (lines.whole) continue;
+      for (var j = 0; j < lines.tops.length; j++) {
+        if (o.bottom > lines.tops[j] && o.top < lines.bottoms[j] ||
+            lines.overflow.any((v) => v.$1 == j && v.$2.overlaps(o))) {
+          yield drawnAt(shot, j, o.inflate(0.8));
+        }
+      }
     }
   }
 }
@@ -239,7 +247,8 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     for (final m in last.values) {
       markers.add(
         Rect.fromLTRB(
-          m.minX.toDouble(),
+          // Two boxes take in a word on the left: no ring is so wide.
+          m.maxX - m.minX > 120 ? m.maxX - 85.0 : m.minX.toDouble(),
           m.minY.toDouble(),
           m.maxX.toDouble(),
           m.maxY.toDouble(),
@@ -303,9 +312,21 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     overflow: overflow,
   );
   bool textless(double y) => textLess.any((t) => t.top <= y && y <= t.bottom);
+  // A cut can run through a basmala: over the words of the line below it.
+  bool atHeader(Rect b) {
+    if (textless(b.center.dy)) return true;
+    final j = lines.lineOf(b.center.dy);
+    if (whole || j == 0 || !textless((tops[j - 1] + bottoms[j - 1]) / 2)) {
+      return false;
+    }
+    return pieces
+        .where((r) => lines.lineOf(r.center.dy) == j)
+        .every((r) => b.center.dy < r.top);
+  }
+
   return HiddenPageData(verses, boxes, units, textLess, markers, lines, [
     for (final b in ink)
-      if (textless(b.center.dy)) (lines.lineOfMark(b), b),
+      if (atHeader(b)) (lines.lineOfMark(b), b),
     if (ink.isEmpty)
       for (final (line, r) in overflow)
         if (textless((tops[line] + bottoms[line]) / 2)) (line, r),
@@ -609,6 +630,32 @@ Leftover leftoverOf(PageShot shot, HiddenPageData data, {int faint = 0}) {
             height: 120,
           ),
   );
+}
+
+/// The ink of the headers and basmalas (the lines that hold no verse) that
+/// is in [whole] and gone from [shot], in pixels.
+int headerLost(PageShot whole, PageShot shot, HiddenPageData data) {
+  if (data.lines.whole) return 0;
+  final r0 = shot.bytes.getUint8(0),
+      g0 = shot.bytes.getUint8(1),
+      b0 = shot.bytes.getUint8(2);
+  var n = 0;
+  for (final t in data.textLess) {
+    final r = shot.toScreen(t);
+    for (
+      var y = math.max(0, r.top.ceil());
+      y < math.min(shot.height, r.bottom.floor());
+      y++
+    ) {
+      for (var i = y * shot.width; i < (y + 1) * shot.width; i++) {
+        if (_distance(whole, i * 4, r0, g0, b0) > 330 &&
+            _distance(shot, i * 4, r0, g0, b0) < 200) {
+          n++;
+        }
+      }
+    }
+  }
+  return n;
 }
 
 /// Of a page with some words hidden: hidden ink still there, and shown ink

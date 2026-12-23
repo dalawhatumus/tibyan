@@ -169,13 +169,19 @@ class HiddenWordsMask {
     };
     final hidden = <InkPart>[];
     final shown = <(int, Rect)>[];
+    // Of a header or basmala: on its own line only. The next one draws a
+    // sliver of a mark that reaches the cut.
+    final apart = <(int, Rect)>[];
     final shownParts = <InkPart>[];
     for (final p in parts) {
       switch (stateOf(p)) {
         case UnitState.hidden:
           hidden.add(p);
         case UnitState.shown:
-          shown.add((p.line, p.bounds.inflate(rim)));
+          (p.unit == InkPart.fixed ? apart : shown).add((
+            p.line,
+            p.bounds.inflate(rim),
+          ));
           shownParts.add(p);
         case UnitState.cue:
           final cue = cues[p.unit]!;
@@ -253,6 +259,9 @@ class HiddenWordsMask {
             }))
           s,
     ];
+    for (final (line, r) in apart) {
+      places.atLine(canvas, line, (c) => c.drawRect(r, clear));
+    }
     for (final (line, r) in back) {
       places.atLine(canvas, line, (c) => c.drawRect(r, clear));
       if (lines.whole) continue;
@@ -265,11 +274,13 @@ class HiddenWordsMask {
     }
     final among = [
       for (final p in hidden)
-        if (back.any(
-          (s) =>
-              (s.$1 - p.line).abs() <= 1 &&
-              s.$2.overlaps(p.bounds.inflate(rim)),
-        ))
+        if (back
+            .followedBy(apart)
+            .any(
+              (s) =>
+                  (s.$1 - p.line).abs() <= 1 &&
+                  s.$2.overlaps(p.bounds.inflate(rim)),
+            ))
           p,
     ];
     eraseAll(among);

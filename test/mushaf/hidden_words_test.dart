@@ -140,10 +140,70 @@ void main() {
       if (e == MushafEdition.madina1441) continue;
       testWidgets(e.name, (tester) async {
         final from = HiddenPages.open(Directory(packs!));
-        await expectHidden(tester, from, e, const [2, 5, 23]);
+        await expectHidden(tester, from, e, [
+          ...const [2, 5, 23],
+          // A marker's box that takes in a word; pause signs on the line of
+          // a basmala.
+          if (!e.isRiwaya) ...const [454, 476],
+        ]);
         await tester.runAsync(from.close);
       }, skip: packs == null);
     }
+  });
+
+  test('marks of the text on the line of a header or basmala are its own', () {
+    const width = 1000, height = 320;
+    final rgba = Uint8List(width * height * 4);
+    void ink(Rect r) {
+      for (var y = r.top.toInt(); y < r.bottom; y++) {
+        for (var x = r.left.toInt(); x < r.right; x++) {
+          rgba[(y * width + x) * 4 + 3] = 255;
+        }
+      }
+    }
+
+    // Four lines of 80: a verse, a header's frame, a basmala, a verse.
+    const touching = Rect.fromLTWH(400, 78, 6, 12); // joined to the frame
+    const kasra = Rect.fromLTWH(560, 223, 20, 5); // the basmala's own
+    const pause = Rect.fromLTWH(300, 230, 14, 14); // of the verse below it
+    for (final r in [
+      const Rect.fromLTWH(380, 20, 80, 45),
+      touching,
+      const Rect.fromLTWH(20, 90, 960, 4),
+      const Rect.fromLTWH(20, 150, 960, 4),
+      const Rect.fromLTWH(20, 90, 4, 64),
+      const Rect.fromLTWH(976, 90, 4, 64),
+      const Rect.fromLTWH(300, 170, 300, 50),
+      const Rect.fromLTWH(280, 252, 60, 50),
+      pause,
+      kasra,
+    ]) {
+      ink(r);
+    }
+    final page = imageInk(
+      rgba,
+      width,
+      const [
+        (surah: 1, ayah: 1, word: 1, rects: [Rect.fromLTRB(380, 15, 460, 70)]),
+        (
+          surah: 2,
+          ayah: 1,
+          word: 1,
+          rects: [Rect.fromLTRB(278, 250, 342, 304)],
+        ),
+      ],
+      const InkLines(tops: [0, 80, 160, 240], bottoms: [80, 160, 240, 320]),
+      markers: const [],
+      alphaInk: true,
+    );
+    int unitAt(Rect r) => page.parts
+        .where((p) => p.bounds.inflate(1).contains(r.center))
+        .reduce((a, b) => a.bounds.longestSide < b.bounds.longestSide ? a : b)
+        .unit;
+    expect(unitAt(touching), 0);
+    expect(unitAt(pause), 1);
+    expect(unitAt(kasra), InkPart.fixed);
+    expect(unitAt(const Rect.fromLTWH(20, 90, 4, 64)), InkPart.fixed);
   });
 
   group('a page image', () {

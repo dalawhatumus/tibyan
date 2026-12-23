@@ -23,7 +23,8 @@
 # test/tools/hidden_words_audit_test.dart.
 #
 # Prints, per mode, the pages checked, and lists those with ink left and
-# those with a verse marker missing; the figures of each page are in
+# those with a verse marker missing (and, not a failure, those where ink on
+# a surah header's or basmala's line went too: a mark of the text there); the figures of each page are in
 # $HIDE_OUT/<edition>.jsonl (default build/hidden_audit), with a crop of the
 # worst page of each shard. Ends with 1 when a page fails or was not drawn.
 # One flutter process at a time, at low priority, 100 pages each: about ten
@@ -78,6 +79,8 @@ for mode in os.environ['HIDE_MODES'].split(','):
     bad = bad or bool(missed or left or gone)
     print(f'  {mode:9} checked {len(rs)}/{len(want)}; '
           f'ink left {len(left)}; markers missing {len(gone)}')
+    lost = [f"{p}({rs[p]['header']})" for p in want if p in rs and 'header' in rs[p]]
+    if lost: print('    header or basmala ink gone on (pixels):', *lost)
     if left: print('    ink left on (pixels):', ' '.join(left))
     if gone: print('    markers missing on:', *gone)
     if missed: print('    NOT CHECKED:', *missed)
