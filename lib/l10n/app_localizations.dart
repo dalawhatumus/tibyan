@@ -8984,6 +8984,30 @@ abstract class AppLocalizations {
   /// **'هشام عن ابن عامر'**
   String get wn210RiwayaHisham;
 
+  /// No description provided for @wn210RecitersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{قارئ جديد} two{قارئان جديدان} other{قرّاء جدد}}'**
+  String wn210RecitersTitle(int count);
+
+  /// No description provided for @wn210RecitersBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{تلاوة مرتلة جديدة برواية حفص عن عاصم.} two{تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.} other{تلاوات مرتلة جديدة برواية حفص عن عاصم.}}'**
+  String wn210RecitersBody(int count);
+
+  /// No description provided for @wn210RecitersSheikh.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشيخ {name}'**
+  String wn210RecitersSheikh(String name);
+
+  /// No description provided for @wn210RecitersListen.
+  ///
+  /// In ar, this message translates to:
+  /// **'استمع الآن'**
+  String get wn210RecitersListen;
+
   /// No description provided for @wn210Hidden.
   ///
   /// In ar, this message translates to:

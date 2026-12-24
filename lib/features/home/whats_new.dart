@@ -1,14 +1,18 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/db/content_database.dart' show ReciterRow;
 import '../../core/theme/interface_style.dart';
 import '../../core/theme/ornaments.dart';
 import '../../core/ui/look_kit.dart';
 import '../../core/ui/meta_separator.dart';
 import '../../core/ui/responsive.dart';
 import '../../l10n/app_localizations.dart';
+import '../audio/recitation.dart' show allRecitersProvider;
+import '../audio/reciter_avatar.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 
@@ -23,12 +27,16 @@ class WhatsNewItem {
     required this.title,
     required this.body,
     this.route,
+    this.reciters = const [],
   });
 
   final IconData icon;
   final String title;
   final String body;
   final String? route;
+
+  /// Reciters shown under the note, each with their own «استمع الآن».
+  final List<ReciterRow> reciters;
 }
 
 /// The notes of one version.
@@ -41,6 +49,12 @@ enum WhatsNewRiwaya { susi, bazzi, qunbul, khalaf, hisham }
 /// is merged. The card's words follow the list; empty, there is no card.
 const whatsNewRiwayat = <WhatsNewRiwaya>[];
 
+/// The new reciters, by their ids in content.db, in their order on the card:
+/// fill it when they are merged (feat/reciters-naina-abdulhakam: Ahmad
+/// Naina, then Mahmoud Abdulhakam). An id the database does not have is left
+/// out; with none, there is no card.
+const whatsNewReciters = <int>[];
+
 /// What the sheet shows, newest version first.
 ///
 /// 2.1.0: each block between comments is one feature and its own strings
@@ -52,6 +66,7 @@ List<WhatsNewGroup> whatsNewGroups(
   AppLocalizations l, {
   required bool large,
   List<WhatsNewRiwaya> riwayat = whatsNewRiwayat,
+  List<ReciterRow> reciters = const [],
 }) => [
   for (final group in <WhatsNewGroup>[
     (
@@ -59,6 +74,14 @@ List<WhatsNewGroup> whatsNewGroups(
       items: [
         // The new riwayat: driven by [whatsNewRiwayat].
         ?_riwayatNote(l, riwayat),
+        // The new reciters: driven by [whatsNewReciters].
+        if (reciters.isNotEmpty)
+          WhatsNewItem(
+            icon: Icons.headphones_outlined,
+            title: l.wn210RecitersTitle(reciters.length),
+            body: l.wn210RecitersBody(reciters.length),
+            reciters: reciters,
+          ),
         // Hidden words erased whole: fix/memorize-hides-everything.
         WhatsNewItem(
           icon: Icons.visibility_off_outlined,
@@ -194,6 +217,7 @@ Future<void> showWhatsNew(
   BuildContext context, {
   VoidCallback? onShown,
   List<WhatsNewRiwaya> riwayat = whatsNewRiwayat,
+  List<int> reciters = whatsNewReciters,
 }) {
   final router = GoRouter.maybeOf(context);
   return showModalBottomSheet<void>(
@@ -203,27 +227,34 @@ Future<void> showWhatsNew(
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: ContentWidth.narrow),
     builder: (_) => LookTheme(
-      child: _WhatsNewSheet(router: router, onShown: onShown, riwayat: riwayat),
+      child: _WhatsNewSheet(
+        router: router,
+        onShown: onShown,
+        riwayat: riwayat,
+        reciters: reciters,
+      ),
     ),
   );
 }
 
-class _WhatsNewSheet extends StatefulWidget {
+class _WhatsNewSheet extends ConsumerStatefulWidget {
   const _WhatsNewSheet({
     required this.router,
     required this.onShown,
     required this.riwayat,
+    required this.reciters,
   });
 
   final GoRouter? router;
   final VoidCallback? onShown;
   final List<WhatsNewRiwaya> riwayat;
+  final List<int> reciters;
 
   @override
-  State<_WhatsNewSheet> createState() => _WhatsNewSheetState();
+  ConsumerState<_WhatsNewSheet> createState() => _WhatsNewSheetState();
 }
 
-class _WhatsNewSheetState extends State<_WhatsNewSheet> {
+class _WhatsNewSheetState extends ConsumerState<_WhatsNewSheet> {
   ModalRoute<Object?>? _route;
   bool _shown = false;
 
@@ -266,10 +297,16 @@ class _WhatsNewSheetState extends State<_WhatsNewSheet> {
     final l = AppLocalizations.of(context);
     final look = context.look;
     final digits = NumberFormatter(Localizations.localeOf(context));
+    final all = widget.reciters.isEmpty
+        ? const <ReciterRow>[]
+        : ref.watch(allRecitersProvider).value ?? const <ReciterRow>[];
     final groups = whatsNewGroups(
       l,
       large: context.isLargeDevice,
       riwayat: widget.riwayat,
+      reciters: [
+        for (final id in widget.reciters) ...all.where((r) => r.id == id),
+      ],
     );
     return DraggableScrollableSheet(
       expand: false,
@@ -313,9 +350,7 @@ class _WhatsNewSheetState extends State<_WhatsNewSheet> {
                   for (final item in group.items)
                     _WhatsNewCard(
                       item: item,
-                      onTry: item.route == null || widget.router == null
-                          ? null
-                          : () => _try(item.route!),
+                      open: widget.router == null ? null : _try,
                     ),
                 ],
               ],
@@ -392,18 +427,21 @@ class _VersionHeader extends StatelessWidget {
 }
 
 class _WhatsNewCard extends StatelessWidget {
-  const _WhatsNewCard({required this.item, this.onTry});
+  const _WhatsNewCard({required this.item, this.open});
   final WhatsNewItem item;
 
-  /// «جرّبها»: opens the feature's own place.
-  final VoidCallback? onTry;
+  /// Closes the sheet and opens a route of the app.
+  final ValueChanged<String>? open;
 
   @override
   Widget build(BuildContext context) {
     final look = context.look;
     final l = AppLocalizations.of(context);
     // The small button's own touch target already leaves room around it.
-    final small = onTry != null && !look.elderly;
+    final route = open == null ? null : item.route;
+    final button = route != null || open != null && item.reciters.isNotEmpty;
+    final small = button && !look.elderly;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.fromLTRB(14, 14, 14, small ? 8 : 14),
@@ -459,29 +497,104 @@ class _WhatsNewCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onTry != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: small ? 4 : 12),
-                    child: OutlinedButton(
-                      onPressed: onTry,
-                      style: small
-                          ? OutlinedButton.styleFrom(
-                              minimumSize: const Size(64, 36),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                            )
-                          : null,
-                      child: Text(
-                        l.whatsNewTry,
-                        semanticsLabel: '${l.whatsNewTry}: ${item.title}',
-                      ),
-                    ),
+                if (route != null)
+                  _CardButton(
+                    label: l.whatsNewTry,
+                    of: item.title,
+                    onPressed: () => open!(route),
+                  ),
+                for (final r in item.reciters)
+                  _ReciterLine(
+                    id: r.id,
+                    name: arabic ? r.nameAr : r.nameEn,
+                    open: open,
                   ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A new reciter: photo (or initials), name, and «استمع الآن», which opens
+/// the listening screen on them.
+class _ReciterLine extends StatelessWidget {
+  const _ReciterLine({required this.id, required this.name, this.open});
+  final int id;
+  final String name;
+  final ValueChanged<String>? open;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final look = context.look;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: look.gold),
+            ),
+            child: ReciterAvatar(id: id, name: name, size: 56),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.wn210RecitersSheikh(name),
+                  style: TextStyle(
+                    color: look.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (open != null)
+                  _CardButton(
+                    label: l.wn210RecitersListen,
+                    of: l.wn210RecitersSheikh(name),
+                    onPressed: () => open!('/mushaf/audio?reciter=$id'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A card's small button; full size in elderly mode. [of] tells a screen
+/// reader which of the like-named buttons this one is.
+class _CardButton extends StatelessWidget {
+  const _CardButton({
+    required this.label,
+    required this.of,
+    required this.onPressed,
+  });
+  final String label, of;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final elderly = context.look.elderly;
+    return Padding(
+      padding: EdgeInsets.only(top: elderly ? 12 : 4),
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: elderly
+            ? null
+            : OutlinedButton.styleFrom(
+                minimumSize: const Size(64, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+        child: Text(label, semanticsLabel: '$label: $of'),
       ),
     );
   }

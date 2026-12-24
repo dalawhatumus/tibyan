@@ -3694,6 +3694,31 @@
   "wn210RiwayaBazziQunbul": "البزي وقنبل عن ابن كثير",
   "wn210RiwayaKhalaf": "خلف عن حمزة",
   "wn210RiwayaHisham": "هشام عن ابن عامر",
+  "wn210RecitersTitle": "{count, plural, one{قارئ جديد} two{قارئان جديدان} other{قرّاء جدد}}",
+  "@wn210RecitersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersBody": "{count, plural, one{تلاوة مرتلة جديدة برواية حفص عن عاصم.} two{تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.} other{تلاوات مرتلة جديدة برواية حفص عن عاصم.}}",
+  "@wn210RecitersBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersSheikh": "الشيخ {name}",
+  "@wn210RecitersSheikh": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wn210RecitersListen": "استمع الآن",
   "wn210Hidden": "إخفاء كامل عند الحفظ",
   "wn210HiddenBody": "عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.",
   "wn210Writing": "أسطر للكتابة ونص باهت",

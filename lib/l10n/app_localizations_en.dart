@@ -5321,6 +5321,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wn210RiwayaHisham => 'Hisham from Ibn Amir';
 
   @override
+  String wn210RecitersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New reciters',
+      one: 'A new reciter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wn210RecitersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New murattal recitations in the riwaya of Hafs from Asim.',
+      one: 'A new murattal recitation in the riwaya of Hafs from Asim.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wn210RecitersSheikh(String name) {
+    return 'Sheikh $name';
+  }
+
+  @override
+  String get wn210RecitersListen => 'Listen now';
+
+  @override
   String get wn210Hidden => 'Hidden words leave no trace';
 
   @override

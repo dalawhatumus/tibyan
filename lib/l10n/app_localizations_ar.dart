@@ -5388,6 +5388,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wn210RiwayaHisham => 'هشام عن ابن عامر';
 
   @override
+  String wn210RecitersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قرّاء جدد',
+      two: 'قارئان جديدان',
+      one: 'قارئ جديد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wn210RecitersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تلاوات مرتلة جديدة برواية حفص عن عاصم.',
+      two: 'تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.',
+      one: 'تلاوة مرتلة جديدة برواية حفص عن عاصم.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wn210RecitersSheikh(String name) {
+    return 'الشيخ $name';
+  }
+
+  @override
+  String get wn210RecitersListen => 'استمع الآن';
+
+  @override
   String get wn210Hidden => 'إخفاء كامل عند الحفظ';
 
   @override

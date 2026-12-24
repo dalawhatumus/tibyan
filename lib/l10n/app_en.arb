@@ -1979,6 +1979,31 @@
   "wn210RiwayaBazziQunbul": "al-Bazzi and Qunbul from Ibn Kathir",
   "wn210RiwayaKhalaf": "Khalaf from Hamzah",
   "wn210RiwayaHisham": "Hisham from Ibn Amir",
+  "wn210RecitersTitle": "{count, plural, one{A new reciter} other{New reciters}}",
+  "@wn210RecitersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersBody": "{count, plural, one{A new murattal recitation in the riwaya of Hafs from Asim.} other{New murattal recitations in the riwaya of Hafs from Asim.}}",
+  "@wn210RecitersBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersSheikh": "Sheikh {name}",
+  "@wn210RecitersSheikh": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wn210RecitersListen": "Listen now",
   "wn210Hidden": "Hidden words leave no trace",
   "wn210HiddenBody": "When you memorise with hidden words, nothing of a hidden word stays on the page, in every mushaf.",
   "wn210Writing": "Writing lines and faint text",
