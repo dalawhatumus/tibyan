@@ -365,6 +365,55 @@ class RiwayaData {
   static String wordLetters(String word) =>
       word.replaceAll(_notLetter, '').replaceAll('ٱ', 'ا').replaceAll('ے', 'ي');
 
+  static final _pauseSigns = RegExp('[\u06D6-\u06DB\u06DD\u06DE\u06E9]');
+  static final _sukunAndMadd = RegExp('[\u0652\u06E1\u0653]');
+  static final _vowelBeforeShadda = RegExp('([\u064B-\u0650])\u0651');
+  static final _waslSigns = RegExp(
+    'ا(?:[\u064E\u064F\u0650]?[\u06EC\u06EA\u06DF]|[\u064E\u064F\u0650])',
+  );
+  static final _tanwinAfterAlif = RegExp('([اى])(\u064B)');
+  static final _lamsOfTheName = RegExp('ل(\u0650?)ل\u0651\u064E?ه');
+  static final _firstShadda = RegExp('^(.)\u0651');
+
+  /// Whether two words are read the same: the same letters with the same
+  /// vowels. The KFGQPC texts of the riwayat draw some signs their own way
+  /// (the Maghribi hamzat wasl, sukun and yeh, tanwin after its alif, one
+  /// lam sign fewer in the Name) and pause at other places; only those are
+  /// set aside. Any other difference counts, so words that are the same may
+  /// be told apart, never the other way round.
+  static bool sameReading(String a, String b) => _reading(a) == _reading(b);
+
+  static String _reading(String word) => word
+      .replaceAll(_pauseSigns, '')
+      // A letter without a vowel is one with a sukun.
+      .replaceAll(_sukunAndMadd, '')
+      .replaceAll('ٱ', 'ا')
+      .replaceAll('ے', 'ي')
+      .replaceAll('\u06ED', '\u06E2')
+      .replaceAll('\u0657', '\u064B')
+      .replaceAll('\u065E', '\u064C')
+      .replaceAll('\u0656', '\u064D')
+      .replaceAllMapped(_vowelBeforeShadda, (m) => '\u0651${m[1]}')
+      .replaceAll(_waslSigns, 'ا')
+      .replaceAllMapped(_tanwinAfterAlif, (m) => '${m[2]}${m[1]}')
+      .replaceAllMapped(_lamsOfTheName, (m) => 'ل${m[1]}له')
+      // The first letter's shadda joins it to the word before.
+      .replaceFirstMapped(_firstShadda, (m) => m[1]!);
+
+  /// The words of Hafs verse [ayah] of [surah] ([hafsWords]) that this
+  /// riwaya reads the same at the same place, by number: those [hafsWord]
+  /// is certain of, with the same vowels ([sameReading]).
+  Set<int> wordsReadAsHafs(int surah, int ayah, List<String> hafsWords) {
+    final v = fromHafs(surah, ayah);
+    final own = words(v.surah, v.ayah);
+    return {
+      for (var w = 1; w <= hafsWords.length; w++)
+        if (hafsWord(v.surah, v.ayah, w, hafsWords) == (surah, ayah, w) &&
+            sameReading(own[w - 1], hafsWords[w - 1]))
+          w,
+    };
+  }
+
   static Rect _rect(List<dynamic> v) => Rect.fromLTRB(
     (v[0] as num).toDouble(),
     (v[1] as num).toDouble(),

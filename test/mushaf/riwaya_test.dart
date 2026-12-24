@@ -155,6 +155,52 @@ void main() {
       expect(data.hafsWord(2, 1, 1, hafs), isNull);
     });
 
+    test('read the same: signs of the Maghribi script set aside, vowels '
+        'kept', () {
+      for (final (hafs, warsh) in [
+        ('ٱلۡحَمۡدُ', 'اِ۬لْحَمْدُ'),
+        ('لِلَّهِ', 'لِلهِ'),
+        ('ٱلدِّينِ', 'اِ۬لدِّينِۖ'),
+        ('مَرَضٗاۖ', 'مَرَضاٗۖ'),
+        ('فِي', 'فِے'),
+        ('مَن', 'مَنْ'),
+        ('يَقُولُ', 'يَّقُولُ'),
+      ]) {
+        expect(RiwayaData.sameReading(hafs, warsh), isTrue, reason: hafs);
+      }
+      for (final (hafs, other) in [
+        ('مَٰلِكِ', 'مَلِكِ'),
+        ('ٱلۡبِرَّ', 'اَ۬لْبِرُّ'),
+        ('فَتَلَقَّىٰٓ', 'فَتَلَقَّيٰٓ'),
+        ('وَهُوَ', 'وَهْوَ'),
+        ('إِنِّيٓ', 'إِنِّيَ'),
+        ('وَأَرۡجُلَكُمۡ', 'وَأَرۡجُلِكُمۡ'),
+        ('يَكۡذِبُونَ', 'يُكَذِّبُونَ'),
+      ]) {
+        expect(RiwayaData.sameReading(hafs, other), isFalse, reason: hafs);
+      }
+    });
+
+    test('the words of a Hafs verse a riwaya reads the same', () {
+      expect(
+        data.wordsReadAsHafs(1, 2, [
+          'ٱلۡحَمۡدُ',
+          'لِلَّهِ',
+          'رَبِّ',
+          'ٱلۡعَٰلَمِينَ',
+        ]),
+        {1, 2, 3, 4},
+      );
+      // Warsh reads مَلِكِ: same letters, another word.
+      expect(data.wordsReadAsHafs(1, 4, ['مَٰلِكِ', 'يَوۡمِ', 'ٱلدِّينِ']), {
+        2,
+        3,
+      });
+      // The basmala is no Warsh verse, and 2:1 is joined to 2:2 there.
+      expect(data.wordsReadAsHafs(1, 1, ['بِسۡمِ']), isEmpty);
+      expect(data.wordsReadAsHafs(2, 1, ['الٓمٓ']), isEmpty);
+    });
+
     test('letters compared: marks dropped, hamza seats kept', () {
       expect(
         RiwayaData.wordLetters('يُومِنُونَ'),
