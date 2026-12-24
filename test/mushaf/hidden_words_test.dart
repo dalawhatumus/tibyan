@@ -292,6 +292,59 @@ void main() {
       expect(unitAt(marker.center), InkPart.marker);
     });
 
+    testWidgets('a mark where two words that touch are cut stays whole', (
+      tester,
+    ) async {
+      final ink = (await tester.runAsync(() async {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        for (final r in const [
+          Rect.fromLTRB(300, 55, 480, 70), // a letter of the first word
+          Rect.fromLTRB(292, 44, 306, 56), // its mark, past the cut (299)
+          Rect.fromLTRB(290, 60, 300, 62), // where the words touch
+          Rect.fromLTRB(120, 55, 290, 70), // the next word
+        ]) {
+          canvas.drawRect(r, Paint());
+        }
+        final image = await recorder.endRecording().toImage(600, 200);
+        return imageInk(
+          (await image.toByteData())!.buffer.asUint8List(),
+          600,
+          const [
+            (
+              surah: 2,
+              ayah: 1,
+              word: 1,
+              rects: [Rect.fromLTRB(302, 40, 482, 74)],
+            ),
+            (
+              surah: 2,
+              ayah: 1,
+              word: 2,
+              rects: [Rect.fromLTRB(118, 40, 296, 74)],
+            ),
+          ],
+          lines,
+          markers: const [],
+          alphaInk: true,
+        );
+      }))!;
+      Set<int> unitsAt(Offset p) => {
+        for (final i in ink.parts)
+          for (var k = 0; k < i.runs!.length; k += 4)
+            if (Rect.fromLTRB(
+              i.runs![k],
+              i.runs![k + 1],
+              i.runs![k + 2],
+              i.runs![k + 3],
+            ).contains(p))
+              i.unit,
+      };
+      expect(unitsAt(const Offset(293.5, 48.5)), {0});
+      expect(unitsAt(const Offset(304.5, 48.5)), {0});
+      expect(unitsAt(const Offset(200.5, 60.5)), {1});
+    });
+
     testWidgets('hidden whole, then line by line', (tester) async {
       final files = TasmeeTestData.open(pages: const []);
       final c = await tasmeeContainer(tester, files);

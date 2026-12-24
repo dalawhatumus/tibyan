@@ -104,14 +104,14 @@ class _Place {
 
   void box(Canvas canvas, Paint paint) => canvas.drawRect(on, paint);
 
-  void ink(Canvas canvas, Paint paint, double by) =>
+  void ink(Canvas canvas, Paint paint, double by, {bool tips = true}) =>
       places.atLine(canvas, line, (c) {
         if (clip case final r?) {
           c
             ..save()
             ..clipRect(r);
         }
-        part!.draw(c, paint, by);
+        part!.draw(c, paint, by, tips: tips);
         if (clip != null) c.restore();
       });
 }
@@ -283,7 +283,8 @@ class HiddenWordsMask {
     if (ink != null) {
       for (final s in shown) {
         if (s.part != null && among.any((h) => h.on.overlaps(s.on))) {
-          s.ink(canvas, clear, rim * 0.3);
+          // Not past its tips, where a hidden mark can begin.
+          s.ink(canvas, clear, rim * 0.3, tips: false);
         }
       }
     }

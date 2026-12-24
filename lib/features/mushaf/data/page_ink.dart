@@ -115,10 +115,11 @@ class InkPart {
   final Float32List? runs;
 
   late final Path _path = contour!.toPath();
+  late final Float32List _corners = contour!.corners;
 
   /// Draws it with [paint], grown by [by] all round (edition units), so no
-  /// antialiased rim of it is missed.
-  void draw(Canvas canvas, Paint paint, double by) {
+  /// antialiased rim of it is missed; past its sharp [tips] too.
+  void draw(Canvas canvas, Paint paint, double by, {bool tips = true}) {
     final runs = this.runs;
     if (runs == null) {
       canvas.drawPath(_path, paint);
@@ -128,10 +129,18 @@ class InkPart {
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round;
       // The wide stroke can leave a pinhole at a sharp tip: narrower ones
-      // fill it.
+      // fill it, and a dot at each corner.
       for (final width in [by * 2, by * 1.4, by * 0.7]) {
         canvas.drawPath(_path, edge..strokeWidth = width);
       }
+      if (!tips) return;
+      canvas.drawRawPoints(
+        PointMode.points,
+        _corners,
+        edge
+          ..strokeWidth = by * 2
+          ..strokeCap = StrokeCap.round,
+      );
       // And past the tip, which the outline's chords cut short.
       canvas.drawPath(
         _path,
@@ -298,7 +307,7 @@ PageInk imageInk(
     final at = markers.where((m) => m.overlaps(b)).toList();
     var rest = runs;
     for (final m in at) {
-      final (inside, outside) = _cutOval(rest, m.inflate(1.5));
+      final (inside, outside) = _offRing(_cutOval(rest, m.inflate(1.5)));
       if (inside.isEmpty) continue;
       if (m.inflate(5).contains(b.topLeft) &&
           m.inflate(5).contains(b.bottomRight) &&
@@ -730,8 +739,44 @@ List<List<_Run>> _offFrame(List<_Run> runs, int width) {
   return (inside, outside);
 }
 
-/// Ink of several words that touch each other, cut between their boxes;
-/// ink of one word is given back whole.
+/// A marker's ring and the letters that touch it, [cut] by its oval: a
+/// letter's tip that is inside goes to the letter, a bit of the ring that is
+/// outside to the ring.
+(List<_Run>, List<_Run>) _offRing((List<_Run>, List<_Run>) cut) {
+  final (inside, outside) = cut;
+  if (inside.isEmpty || outside.isEmpty) return cut;
+  final ring = _joined(inside)..sort((a, b) => b.length.compareTo(a.length));
+  final tips = [
+    for (final t in ring.skip(1))
+      if (_contact(t, outside) != (0, 0)) t,
+  ];
+  final bits = [
+    for (final o in _joined(outside))
+      if (_boundsOf(o) case final b
+          when b.longestSide < 8 && _isSlice(b, _contact(o, ring.first)))
+        o,
+  ];
+  return (
+    [
+      for (final r in ring)
+        if (!tips.contains(r)) ...r,
+      for (final b in bits) ...b,
+    ],
+    [
+      for (final r in outside)
+        if (!bits.any((b) => b.contains(r))) r,
+      for (final t in tips) ...t,
+    ],
+  );
+}
+
+/// Whether a piece in [b] that meets another so ([_contact]), along half its
+/// width or height, is a slice of it.
+bool _isSlice(Rect b, (int, int) contact) =>
+    contact.$1 >= b.width / 2 || contact.$2 >= b.height / 2;
+
+/// Ink of several words that touch each other, cut between their boxes, each
+/// piece apart; ink of one word is given back whole.
 List<List<_Run>> _cutWords(List<_Run> runs, List<InkUnit> units) {
   final b = _boundsOf(runs);
   final near = <(int, Rect)>[];
@@ -783,5 +828,65 @@ List<List<_Run>> _cutWords(List<_Run> runs, List<InkUnit> units) {
       from = to;
     }
   }
-  return out.values.toList();
+  return _joinSlices([for (final o in out.values) ..._joined(o)]);
+}
+
+/// Whether [a] and [b] touch, and along how many pixels: over each other,
+/// and side by side.
+(int, int) _contact(List<_Run> a, List<_Run> b) {
+  var over = 0, beside = 0;
+  for (final (y, x0, x1) in a) {
+    for (final (v, u0, u1) in b) {
+      if (v == y) {
+        if (u0 == x1 || u1 == x0) beside++;
+      } else if ((v - y).abs() == 1) {
+        over += math.max(0, math.min(x1, u1) - math.max(x0, u0));
+      }
+    }
+  }
+  return (over, beside);
+}
+
+/// The connected pieces of [runs].
+List<List<_Run>> _joined(List<_Run> runs) {
+  final pieces = <List<_Run>>[];
+  for (final r in runs) {
+    final met = [
+      for (final l in pieces)
+        if (_contact([r], l) != (0, 0)) l,
+    ];
+    pieces
+      ..removeWhere(met.contains)
+      ..add([for (final l in met) ...l, r]);
+  }
+  return pieces;
+}
+
+/// A cut can go through a mark: a small piece that meets another along half
+/// its width or height is a slice of it, and goes back to it.
+List<List<_Run>> _joinSlices(List<List<_Run>> pieces) {
+  int area(List<_Run> p) => p.fold(0, (n, r) => n + r.$3 - r.$2);
+  final all = [...pieces]..sort((a, b) => area(a).compareTo(area(b)));
+  for (var i = 0; i < all.length - 1; i++) {
+    final b = _boundsOf(all[i]);
+    if (b.longestSide >= 30) continue;
+    List<_Run>? to;
+    var most = 0.5;
+    for (final o in all.skip(i + 1)) {
+      final (over, beside) = _contact(all[i], o);
+      final part = math.max(over / b.width, beside / b.height);
+      if (part >= most) {
+        most = part;
+        to = o;
+      }
+    }
+    if (to != null) {
+      to.addAll(all[i]);
+      all[i] = const [];
+    }
+  }
+  return [
+    for (final p in all)
+      if (p.isNotEmpty) p,
+  ];
 }

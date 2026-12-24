@@ -404,12 +404,20 @@ class Want:
                 yield p, w
 
 
+# What a letter too many or too few costs a word, and what the length of its
+# letters' outlines. In the Shamarly's scans letters of two words often
+# touch, so that length says less.
+WEIGHTS = (.8, 1.2)
+WEIGHTS_OF = {'shamarly': (1.5, .7)}
+
+
 # -- sharing a page anew ------------------------------------------------------
 
-def share(page, want, sigma, again=2):
+def share(page, want, sigma, weights=WEIGHTS, again=2):
     """The word of each outer piece, so that the words have what they
     [want]; None in it: a unit whose text is not known."""
     ink, verses = page.ink, [w[:2] for w in page.words]
+    letters_weigh, length_weighs = weights
     own = {i: o for i, o in page.own.items() if o >= 0}
     kind = {i: page.kind(i) for i in own}
     n_words = len(want)
@@ -426,10 +434,10 @@ def share(page, want, sigma, again=2):
         r = v - want[w]
         none = 20 if v[0] < 1 <= want[w][0] else 0  # a word without a letter
         both, side = r[1:5] + r[5:9], r[1:5] - r[5:9]
-        return (none + .8 * min(abs(r[0]) * 5, 8)
+        return (none + letters_weigh * min(abs(r[0]) * 5, 8)
                 + sum(min(abs(x) * 4, 8) for x in both.tolist())
                 + .1 * sum(min(abs(x), 4) for x in side.tolist())
-                + 1.2 * min(abs(r[AREA]) / sigma, 8))
+                + length_weighs * min(abs(r[AREA]) / sigma, 8))
 
     held = set()
     for group, w in page.signs:
@@ -646,7 +654,7 @@ def share(page, want, sigma, again=2):
         if new:
             before = page.own
             page.own = {**before, **new}
-            own = share(page, want, sigma, again - 1)
+            own = share(page, want, sigma, weights, again - 1)
             page.own = before
     return own
 
@@ -848,7 +856,7 @@ def main():
             for p, page in pages.items():
                 got = share(page, [want.of.get((p, w))
                                    for w in range(len(page.words))],
-                            want.sigma)
+                            want.sigma, WEIGHTS_OF.get(edition, WEIGHTS))
                 n += sum(page.own[i] != o for i, o in got.items())
                 new[p] = got
             for p, got in new.items():
