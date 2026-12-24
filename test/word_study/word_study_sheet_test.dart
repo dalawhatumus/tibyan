@@ -273,7 +273,7 @@ void main() {
         final e = await entry(tester, 1, 4, 2);
         expect(irab, findsNothing);
         expect(
-          find.textContaining('وفي هذه الآية كلمة تختلف في الرواية'),
+          find.textContaining('وليست كلمات هذه الآية كلها مطابقة لها يقينًا'),
           findsOneWidget,
         );
         expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
