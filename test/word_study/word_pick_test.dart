@@ -27,6 +27,15 @@ void main() {
     expect(wordUnder(boxes, const Offset(20, 5), slop: 2), isNull);
   });
 
+  test('the edge of a long word is its own, however near a short one is', () {
+    final boxes = <(int, int, int), List<Rect>>{
+      (1, 1, 1): [const Rect.fromLTRB(80, 0, 90, 10)],
+      (1, 1, 2): [const Rect.fromLTRB(20, 0, 79, 10)],
+    };
+    expect(wordUnder(boxes, const Offset(78.5, 5), slop: 2), (1, 1, 2));
+    expect(wordUnder(boxes, const Offset(80.5, 5), slop: 2), (1, 1, 1));
+  });
+
   test('a known verse limits the choice to its words', () {
     expect(
       wordUnder(
