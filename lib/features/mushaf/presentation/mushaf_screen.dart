@@ -76,8 +76,13 @@ import '../data/mushaf_repository.dart';
 import '../data/tajweed.dart';
 import '../data/riwaya_data.dart';
 import '../data/verse_share.dart';
+import '../data/writing_lines.dart';
 import '../../share_image/share_preview_screen.dart';
 import '../../share_video/share_video_screen.dart';
+import '../../print/print_page.dart';
+import '../../print/print_scope.dart';
+import '../../print/print_screen.dart';
+import '../../print/scope_sheet.dart';
 import '../../reading/under_verse.dart';
 import '../../sajdah/sajdah_card.dart';
 import '../../sajdah/sajdah_positions.dart';
@@ -908,6 +913,19 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       Icons.keyboard_double_arrow_down,
                       l.autoScroll,
                       then(_startAutoScroll),
+                    ),
+                    (
+                      Icons.print_outlined,
+                      l.printPdf,
+                      then(
+                        () => unawaited(
+                          showPrintScreen(
+                            screen,
+                            page: page,
+                            scope: PrintScope(PrintScopeKind.page, page),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                   bar: info == null
@@ -1896,6 +1914,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : null,
         coveredWords: memo?.hiddenOn(memoBoxes) ?? const {},
         cueWords: memo?.cuesOn(memoBoxes) ?? const {},
+        hiddenPlace: memo == null
+            ? HiddenPlace.blank
+            : ref.watch(memorizePrefsProvider.select((p) => p.place)),
         onPickDrag: memo == null || _pickWord
             ? null
             : (a, b) => _memoDrag(pg, a, b),
@@ -1988,7 +2009,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             surah: openingSurah,
             onPageTap: _goToPage,
             onSurahTap: () => openIndex('surahs'),
-            onSurahLongPress: () => _shareSurahImage(pg),
+            onSurahLongPress: () => _surahSheet(pg),
             child: pageWidget,
           ),
         );
@@ -2001,8 +2022,18 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
           onJuzTap: () => openIndex('juz'),
           onHizbTap: () => openIndex('hizb'),
           onSurahTap: () => openIndex('surahs'),
-          onSurahLongPress: () => _shareSurahImage(pg),
-          onBannerLongPress: _shareSurah,
+          onSurahLongPress: () => _surahSheet(pg),
+          onJuzLongPress: info == null
+              ? null
+              : () => _scopeSheet(PrintScope(PrintScopeKind.juz, info.juz), pg),
+          onHizbLongPress: info?.hizb == null
+              ? null
+              : () => _scopeSheet(
+                  PrintScope(PrintScopeKind.hizb, info!.hizb!),
+                  pg,
+                ),
+          onBannerLongPress: (surah) =>
+              _scopeSheet(PrintScope(PrintScopeKind.surah, surah), pg),
           onPageTap: _goToPage,
           linePadding: edition == MushafEdition.shamarly
               ? shamarlyLinePadding
@@ -2084,6 +2115,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             key: const ValueKey('focus-bar'),
             onIndex: () => context.push('/mushaf/index'),
             onGoTo: _goToPage,
+            onLongPress: (kind, info) => kind == PrintScopeKind.surah
+                ? _surahSheet(info.page)
+                : _scopeSheet(
+                    PrintScope(
+                      kind,
+                      kind == PrintScopeKind.juz ? info.juz : info.hizb!,
+                    ),
+                    info.page,
+                  ),
             wird: const WirdIndicator(dense: true),
             infos: [
               for (final pg in shownPages)
@@ -3883,6 +3923,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         child: _MemorizeStylesSheet(
           voice: voice,
           onStyle: (s) => setState(() => _memo?.style = s),
+          onPrint: () => unawaited(
+            showPrintScreen(
+              context,
+              page: _page,
+              scope: PrintScope(PrintScopeKind.page, _page),
+              content:
+                  ref.read(memorizePrefsProvider).place == HiddenPlace.faint
+                  ? PrintContent.faint
+                  : PrintContent.lines,
+            ),
+          ),
         ),
       ),
     );
@@ -4072,17 +4123,21 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
   /// The selected verses as Tanzil's rows (Hafs editions).
   String _verseText(List<VerseKey> range) {
-    final l = AppLocalizations.of(context);
-    final surahs = ref.read(surahsProvider).value;
     final ayahs = [
       for (var p = _firstSelPage; p <= _lastSelPage; p++)
         ...?ref.read(pageAyahsProvider(p)).value,
     ];
+    return _composed([
+      for (final k in range)
+        ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
+    ]);
+  }
+
+  String _composed(List<AyahRow> verses) {
+    final l = AppLocalizations.of(context);
+    final surahs = ref.read(surahsProvider).value;
     return composeVerseText(
-      verses: [
-        for (final k in range)
-          ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
-      ],
+      verses: verses,
       surahLabel: (s) =>
           l.surahWord(surahs == null ? '' : surahName(context, surahs[s - 1])),
       digits: NumberFormatter(Localizations.localeOf(context)).call,
@@ -4115,21 +4170,70 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   Future<void> _shareVerseImage(List<VerseKey> range) =>
       showSharePreview(context, range);
 
-  /// A long press on the surah's name in the frame: the whole surah as
-  /// pictures.
-  Future<void> _shareSurahImage(int page) async {
+  /// A long press on the surah's name: sharing and printing the surah.
+  Future<void> _surahSheet(int page) async {
     final a = ref.read(pageAyahsProvider(page)).value?.firstOrNull;
     if (a == null) return;
-    await _shareSurah(a.surah);
+    await _scopeSheet(PrintScope(PrintScopeKind.surah, a.surah), page);
   }
 
-  /// A whole surah as pictures (a long press on its banner in the page).
-  Future<void> _shareSurah(int surah) async {
-    final count = await ref.read(surahAyahCountProvider(surah).future);
+  /// A long press on the name of a surah, a juz or a hizb: sharing it (as
+  /// pictures, text or a reel) and printing it.
+  Future<void> _scopeSheet(PrintScope scope, int page) async {
+    unawaited(HapticFeedback.selectionClick());
+    final l = AppLocalizations.of(context);
+    final digits = NumberFormatter(Localizations.localeOf(context));
+    final (all, surahs) = await (
+      ref.read(mushafDivisionsProvider.future),
+      ref.read(surahsProvider.future),
+    ).wait;
     if (!mounted) return;
-    await showSharePreview(context, [
-      for (var i = 1; i <= count; i++) (surah: surah, ayah: i),
-    ]);
+    final range = all.versesOf(scope);
+    if (range.isEmpty) return;
+    void print(PrintContent content, {required bool start}) => unawaited(
+      showPrintScreen(
+        context,
+        page: page,
+        scope: scope,
+        content: content,
+        start: start,
+      ),
+    );
+    await showScopeSheet(
+      context,
+      title: switch (scope.kind) {
+        PrintScopeKind.juz => l.juzLabel(digits(scope.number)),
+        PrintScopeKind.hizb => l.hizbLabel(digits(scope.number)),
+        _ => l.surahWord(surahName(context, surahs[scope.number - 1])),
+      },
+      onImage: () => unawaited(showSharePreview(context, range)),
+      onText: _riwaya == null ? () => unawaited(_shareScopeText(range)) : null,
+      // A reel is of one surah: the part of the first one.
+      onVideo: () => unawaited(
+        showShareVideo(context, [
+          for (final v in range)
+            if (v.surah == range.first.surah) v,
+        ]),
+      ),
+      onPrint: (content) => print(content, start: true),
+      onPrintOptions: () => print(PrintContent.asIs, start: false),
+    );
+  }
+
+  Future<void> _shareScopeText(List<VerseKey> range) async {
+    final origin = _shareOrigin();
+    final wanted = range.toSet();
+    final rows = await ref.read(mushafRepositoryProvider).searchRows();
+    if (!mounted) return;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: _composed([
+          for (final a in rows)
+            if (wanted.contains((surah: a.surah, ayah: a.number))) a,
+        ]),
+        sharePositionOrigin: origin,
+      ),
+    );
   }
 
   /// Where another view opens: the verse a jump landed on, while its page
