@@ -92,7 +92,8 @@ dependencies:
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
   pdf: ^3.14.0
-  printing: ^6.0.0
+  # 5.16: from 6.0 on it needs a newer material_ui, which go_router uses too.
+  printing: ^5.16.0
 dev_dependencies:
   fake_async: ^1.3.0
   flutter_test:
