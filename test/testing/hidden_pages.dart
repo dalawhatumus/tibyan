@@ -608,8 +608,9 @@ int _distance(PageShot s, int i, int r, int g, int b) =>
     (s.bytes.getUint8(i + 2) - b).abs();
 
 /// A page with [hidden] words and whole [verses] hidden (null: all) against
-/// what must be on it, piece of ink by piece of ink: [left], ink of [shot] that is none of the
-/// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot] not.
+/// what must be on it, piece of ink by piece of ink: [left], ink of [shot]
+/// that is none of the kept pieces'; [lost], ink of the kept ones that
+/// [whole] has and [shot] not.
 Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
   WidgetTester tester,
   PageShot whole,
