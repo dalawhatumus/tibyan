@@ -1,0 +1,503 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tibyan/app.dart';
+import 'package:tibyan/core/db/ayahinfo_database.dart';
+import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/db/user_database.dart';
+import 'package:tibyan/core/flags/feature_flags.dart';
+import 'package:tibyan/core/router/app_router.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/core/settings/settings_controller.dart';
+import 'package:tibyan/core/theme/theme_registry.dart';
+import 'package:tibyan/features/home/whats_new.dart';
+import 'package:tibyan/features/mushaf/data/page_pack.dart';
+import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/navigation.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/image_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/verse_services.dart';
+import 'package:tibyan/features/word_study/data/word_grammar.dart';
+import 'package:tibyan/features/word_study/data/word_study_repository.dart';
+import 'package:tibyan/features/word_study/word_study_providers.dart';
+import 'package:tibyan/features/word_study/word_study_sheet.dart';
+
+import '../testing/bundled_pages.dart';
+
+/// The word tapped on the page is the word whose i'rab opens, through the
+/// whole app: a verse's services, «دراسة الكلمة», a tap on a word, and what
+/// its sheet shows.
+///
+/// With the pages the repository has, three editions. With the installed
+/// packs, all seven, over more pages, and pictures for a person to look at:
+///   TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_TAPS_OUT=<folder>
+///     flutter test test/flows/word_tap_flow_test.dart
+void main() {
+  final packs = Platform.environment['TIBYAN_PACKS'];
+  final picturesTo = Platform.environment['TIBYAN_TAPS_OUT'];
+
+  late ContentDatabase db;
+  late Directory root;
+  final riwayat = <MushafEdition, RiwayaData>{};
+
+  PagePackSpec specOf(MushafEdition e) => switch (e) {
+    MushafEdition.madina1441 => PagePackSpec.madina1441,
+    MushafEdition.madina1405 => PagePackSpec.madina1405,
+    MushafEdition.shamarly => PagePackSpec.shamarly,
+    MushafEdition.warsh => PagePackSpec.warsh,
+    MushafEdition.qalun => PagePackSpec.qalun,
+    MushafEdition.douri => PagePackSpec.douri,
+    MushafEdition.shubah => PagePackSpec.shubah,
+  };
+
+  setUpAll(() async {
+    db = ContentDatabase(
+      NativeDatabase(
+        File('assets/db/content.db'),
+        setup: (raw) => raw.execute('PRAGMA query_only = ON'),
+      ),
+    );
+    root = Directory.systemTemp.createTempSync('taps');
+    Directory pack(MushafEdition e) {
+      final dir = Directory(p.join(root.path, 'packs', specOf(e).id))
+        ..createSync(recursive: true);
+      File(p.join(dir.path, '.installed')).writeAsStringSync('test');
+      return dir;
+    }
+
+    if (packs != null) {
+      // Links and a copy of the glyph database: the packs are not touched.
+      for (final e in MushafEdition.values) {
+        final from = Directory(p.join(packs, 'packs', specOf(e).id));
+        final to = pack(e);
+        for (final f in from.listSync().whereType<File>()) {
+          final name = p.basename(f.path);
+          if (name == '.installed') continue;
+          name.endsWith('.db')
+              ? f.copySync(p.join(to.path, name))
+              : Link(p.join(to.path, name)).createSync(f.path);
+        }
+        if (e.isRiwaya) riwayat[e] = await RiwayaData.load(from);
+      }
+      return;
+    }
+    final warsh = pack(MushafEdition.warsh);
+    final madina = pack(MushafEdition.madina1441);
+    for (final f in bundledPagesArchive().files) {
+      for (final dir in [warsh, madina]) {
+        File(p.join(dir.path, f.name)).writeAsBytesSync(f.content);
+      }
+    }
+    final shamarly = pack(MushafEdition.shamarly);
+    for (var i = 1; i <= 522; i++) {
+      File(p.join(shamarly.path, '${'$i'.padLeft(3, '0')}.png'))
+          .writeAsBytesSync(_blank);
+    }
+    riwayat[MushafEdition.warsh] = RiwayaData.parse(
+      File('test/fixtures/riwaya_warsh_sample.json').readAsStringSync(),
+      File('test/fixtures/riwaya_warsh_words_sample.json').readAsStringSync(),
+    );
+  });
+  tearDownAll(() async {
+    await db.close();
+    root.deleteSync(recursive: true);
+  });
+
+  Future<void> settle(WidgetTester tester, [Finder? until]) async {
+    for (var i = 0; i < 40; i++) {
+      if (until != null && until.evaluate().isNotEmpty) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<ProviderContainer> start(
+    WidgetTester tester,
+    MushafEdition edition,
+  ) async {
+    for (final m in ['toggle', 'isEnabled']) {
+      tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+        'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.$m',
+        (_) async => const StandardMessageCodec().encodeMessage(<Object?>[
+          m == 'isEnabled' ? false : null,
+        ]),
+      );
+    }
+    SharedPreferences.setMockInitialValues({
+      'settings.onboardingDone': true,
+      'settings.language': 'ar',
+      'settings.edition': edition.name,
+      whatsNewSeenKey: whatsNewId,
+    });
+    final registry = (await tester.runAsync(
+      () => ThemeRegistry.load(rootBundle),
+    ))!;
+    final flags = (await tester.runAsync(() => FeatureFlags.load(rootBundle)))!;
+    final prefs = await SharedPreferences.getInstance();
+    final user = UserDatabase(NativeDatabase.memory());
+    addTearDown(() => tester.runAsync(user.close));
+    AyahInfoDatabase? glyphs;
+    if (edition == MushafEdition.madina1405) {
+      glyphs = AyahInfoDatabase(
+        NativeDatabase(
+          File(p.join(root.path, 'packs', specOf(edition).id, 'ayahinfo.db')),
+        ),
+      );
+      addTearDown(() => tester.runAsync(glyphs!.close));
+    }
+    tester.view
+      ..physicalSize = const Size(700, 1160)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        themeRegistryProvider.overrideWithValue(registry),
+        featureFlagsProvider.overrideWithValue(flags),
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        contentDatabaseProvider.overrideWithValue(db),
+        userDatabaseProvider.overrideWithValue(user),
+        packRootProvider.overrideWithValue(root),
+        ayahInfoDatabaseProvider.overrideWithValue(glyphs),
+        readingPositionProvider.overrideWith((ref) => Stream.value(null)),
+        riwayaDataProvider.overrideWith(
+          (ref) async => riwayat[ref.watch(editionProvider)],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const TibyanApp()),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    return container;
+  }
+
+  Finder pageOf(int page) => find.byWidgetPredicate(
+    (w) =>
+        w is MushafPage && w.page == page ||
+        w is ImageMushafPage && w.page == page,
+  );
+
+  /// Where each of [targets] (points in the edition's units) is on the
+  /// screen. A second page of the same size lies over the app's for a
+  /// moment and says which point each tap on it is: the page's own answer,
+  /// not a copy of its arithmetic.
+  Future<List<Offset>> onScreen(
+    WidgetTester tester,
+    int page,
+    List<Offset> targets,
+  ) async {
+    final element = tester.element(pageOf(page));
+    final rect = tester.getRect(pageOf(page));
+    final (app, load) = switch (element.widget) {
+      MushafPage(:final interaction) => (interaction, null),
+      ImageMushafPage(:final interaction, :final load) => (interaction, load),
+      _ => throw StateError('no page'),
+    };
+    Offset? told;
+    final x = PageInteraction(
+      selection: const {},
+      marks: const {},
+      onTap: () {},
+      onVerseLongPress: (_) {},
+      onMarkerTap: (_) {},
+      onHandleDrag: (_, _) {},
+      ornateOpening: app.ornateOpening,
+      fill: app.fill,
+      onPick: (point, _) => told = point,
+    );
+    final themes = InheritedTheme.capture(
+      from: element,
+      to: Navigator.of(element, rootNavigator: true).context,
+    );
+    final media = MediaQuery.of(element);
+    final entry = OverlayEntry(
+      builder: (_) => Positioned.fromRect(
+        rect: rect,
+        child: themes.wrap(
+          MediaQuery(
+            data: media,
+            child: Material(
+              child: load == null
+                  ? MushafPage(page: page, interaction: x)
+                  : ImageMushafPage(page: page, interaction: x, load: load),
+            ),
+          ),
+        ),
+      ),
+    );
+    Navigator.of(element, rootNavigator: true).overlay!.insert(entry);
+    await settle(tester);
+    Future<Offset> ask(Offset at) async {
+      told = null;
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 400));
+      return told!;
+    }
+
+    final a = rect.topLeft + Offset(rect.width * .3, rect.height * .3);
+    final b = rect.topLeft + Offset(rect.width * .7, rect.height * .7);
+    final from = await ask(a), to = await ask(b);
+    final scale = Offset(
+      (b.dx - a.dx) / (to.dx - from.dx),
+      (b.dy - a.dy) / (to.dy - from.dy),
+    );
+    final out = <Offset>[];
+    for (final target in targets) {
+      var at = a, point = from;
+      for (var i = 0; i < 12; i++) {
+        final off = target - point;
+        if ((off.dx * scale.dx).abs() < .6 && (off.dy * scale.dy).abs() < .6) {
+          break;
+        }
+        at += Offset(off.dx * scale.dx, off.dy * scale.dy);
+        at = Offset(
+          at.dx.clamp(rect.left + 1, rect.right - 1),
+          at.dy.clamp(rect.top + 1, rect.bottom - 1),
+        );
+        point = await ask(at);
+      }
+      out.add(at);
+    }
+    entry.remove();
+    await tester.pump(const Duration(milliseconds: 100));
+    return out;
+  }
+
+  /// The verse services of the verse at [at], then «دراسة الكلمة».
+  Future<void> chooseWordStudy(WidgetTester tester, Offset at) async {
+    await tester.longPressAt(at);
+    final tile = find.descendant(
+      of: find.byType(VerseServicesPanel),
+      matching: find.text('دراسة الكلمة'),
+    );
+    await settle(tester, tile);
+    await tester.ensureVisible(tile);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(tile);
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> picture(WidgetTester tester, String name, [Offset? dot]) async {
+    if (picturesTo == null) return;
+    await tester.runAsync(() async {
+      final shot = await captureImage(tester.element(find.byType(TibyanApp)));
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..drawImage(shot, Offset.zero, Paint());
+      if (dot != null) {
+        canvas.drawCircle(
+          dot,
+          9,
+          Paint()
+            ..color = const Color(0xFFD00000)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5,
+        );
+      }
+      final image = await recorder.endRecording().toImage(
+        shot.width,
+        shot.height,
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      Directory(picturesTo).createSync(recursive: true);
+      File(p.join(picturesTo, '$name.png'))
+          .writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  final pages = packs == null
+      ? const {
+          MushafEdition.madina1441: [2, 50],
+          MushafEdition.shamarly: [4, 100],
+          MushafEdition.warsh: [1],
+        }
+      : const {
+          MushafEdition.madina1441: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.madina1405: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.shamarly: [2, 3, 4, 24, 92, 203, 264, 325, 380, 522],
+          MushafEdition.warsh: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.qalun: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.douri: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.shubah: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+        };
+
+  for (final MapEntry(key: edition, value: on) in pages.entries) {
+    testWidgets('${edition.name}: the word tapped is the word studied', (
+      tester,
+    ) async {
+      final c = await start(tester, edition);
+      final log = StringBuffer(
+        'page\ttapped\tword on the page\topened\tword studied\tirab\tsarf\n',
+      );
+      var studied = 0, refused = 0, shown = 0;
+      for (final page in on) {
+        c.read(appRouterProvider).go(mushafLocation(page));
+        await settle(tester, pageOf(page));
+        await settle(tester);
+        final boxes = (await tester.runAsync(
+          () => c.read(pageWordBoxesProvider(page).future),
+        ))!;
+        expect(boxes, isNotEmpty, reason: '${edition.name} $page');
+        // First, last, and between.
+        final keys = boxes.keys.toList()
+          ..sort((a, b) {
+            for (final d in [a.$1 - b.$1, a.$2 - b.$2, a.$3 - b.$3]) {
+              if (d != 0) return d;
+            }
+            return 0;
+          });
+        final n = keys.length;
+        final picked = {
+          for (final at in [
+            0,
+            n ~/ 5,
+            n * 2 ~/ 5,
+            n * 3 ~/ 5,
+            n * 4 ~/ 5,
+            n - 1,
+          ])
+            keys[at],
+        }.toList();
+        final spots = await onScreen(tester, page, [
+          for (final k in picked)
+            boxes[k]!
+                .reduce(
+                  (a, b) => a.width * a.height >= b.width * b.height ? a : b,
+                )
+                .center,
+        ]);
+        for (final (i, key) in picked.indexed) {
+          final name = '${edition.name}-$page-${key.$1}-${key.$2}-${key.$3}';
+          final riwaya = riwayat[edition];
+          // What must open: this very word, or for a riwaya the Hafs word
+          // that it is.
+          final hafsVerse = riwaya == null
+              ? [(surah: key.$1, ayah: key.$2)]
+              : riwaya.toHafs(key.$1, key.$2);
+          final row = (await tester.runAsync(
+            () => c.read(verseRowProvider(hafsVerse.first).future),
+          ))!;
+          final words = verseWords(row);
+          final expected = riwaya == null
+              ? key
+              : hafsVerse.length == 1
+              ? riwaya.hafsWord(key.$1, key.$2, key.$3, words)
+              : null;
+          final onPage = riwaya == null
+              ? words[key.$3 - 1]
+              : riwaya.words(key.$1, key.$2)[key.$3 - 1];
+
+          await chooseWordStudy(tester, spots[i]);
+          if (i == 2) await picture(tester, '$name-tap', spots[i]);
+          await tester.tapAt(spots[i]);
+          final sheet = find.byType(WordStudySheet);
+          await settle(
+            tester,
+            expected == null ? find.byType(SnackBar) : sheet,
+          );
+          if (expected == null) {
+            expect(sheet, findsNothing, reason: name);
+            refused++;
+            log.writeln('$page\t$key\t$onPage\tnothing\t\t\t');
+            ScaffoldMessenger.of(tester.element(pageOf(page))).clearSnackBars();
+            await settle(tester);
+            continue;
+          }
+          final open = tester.widget<WordStudySheet>(sheet);
+          expect((open.surah, open.ayah, open.word), expected, reason: name);
+          final word = words[expected.$3 - 1];
+          if (riwaya != null) {
+            expect(
+              RiwayaData.wordLetters(onPage),
+              RiwayaData.wordLetters(word),
+              reason: name,
+            );
+          }
+          await settle(tester);
+          if (i == 2) await picture(tester, '$name-sheet');
+
+          // The texts shown are that word's own; on a riwaya's page only
+          // where it reads the word, and the verse, as Hafs does.
+          final entry = (await tester.runAsync(
+            () => SurahGrammar.load(expected.$1),
+          ))!.of(expected.$2, expected.$3, words: words.length)!;
+          final same =
+              riwaya == null ||
+              riwaya
+                  .wordsReadAsHafs(expected.$1, expected.$2, words)
+                  .contains(expected.$3);
+          final irab =
+              same &&
+                  (riwaya == null ||
+                      riwaya.irabHolds(expected.$1, expected.$2, words))
+              ? entry.irab
+              : null;
+          final sarf = same ? entry.sarf : null;
+          final list = find
+              .descendant(of: sheet, matching: find.byType(Scrollable))
+              .first;
+          Future<void> expectText(String key, String? text) async {
+            final f = find.byKey(ValueKey(key));
+            for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) {
+              await tester.drag(list, const Offset(0, -160));
+              await tester.pump(const Duration(milliseconds: 200));
+            }
+            if (text == null) return expect(f, findsNothing, reason: name);
+            expect(
+              find.descendant(
+                of: f,
+                matching: find.text(text, findRichText: true),
+              ),
+              findsOneWidget,
+              reason: '$name $key',
+            );
+          }
+
+          await expectText('irab', irab);
+          await expectText('sarf', sarf);
+          studied++;
+          if (irab != null) shown++;
+          log.writeln(
+            '$page\t$key\t$onPage\t$expected\t$word\t${irab ?? '-'}\t${sarf ?? '-'}',
+          );
+          Navigator.of(tester.element(sheet)).pop();
+          await settle(tester);
+          expect(sheet, findsNothing);
+        }
+      }
+      debugPrint(
+        '${edition.name}: $studied words opened their own study ($shown with '
+        "an i'rab), $refused had none",
+      );
+      expect(studied, greaterThan(on.length));
+      if (picturesTo != null) {
+        File(p.join(picturesTo, 'taps-${edition.name}.tsv'))
+            .writeAsStringSync('$log');
+      }
+    }, timeout: const Timeout(Duration(minutes: 10)));
+  }
+}
+
+/// A 1×1 transparent picture: the Shamarly pages take their lines and touch
+/// areas from the data, not from the picture.
+final _blank = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6'
+  'kgAAAABJRU5ErkJggg==',
+);
