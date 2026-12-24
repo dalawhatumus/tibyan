@@ -575,7 +575,7 @@ class RiwayaData {
   ///    of the word before;
   ///  - هۡوَ and هۡيَ after و, ف or ل;
   ///  - ذ or ث joined into the ta after it (ٱتَّخَذتُّمُ);
-  ///  - the alif of أَنَا۠ without the sign that it is said only in pause.
+  ///  - an alif without the sign that it is said only in pause (أَنَا۠).
   static bool _pronunciation(
     _Letters a,
     _Letters b,

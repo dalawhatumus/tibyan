@@ -161,6 +161,8 @@ WITH_HAMZA = {'ا': 'أ', 'و': 'ؤ', 'ي': 'ئ', 'ے': 'ئ'}
 
 
 BARE_LAM = 'the doubled lam written bare'
+# As in أَنَا۠: the Hafs print has a sign on it, the others do not.
+PAUSED = 'an alif said in pause only, without its sign'
 PAUSE = set('\u06d6\u06d7\u06d8\u06d9\u06da\u06db\u06dd\u06de\u06e9')
 SAME_SIGN = {'\u0657': '\u064b', '\u065e': '\u064c', '\u0656': '\u064d', '\u06ed': '\u06e2'}
 
@@ -272,7 +274,7 @@ def pronounced(own, hafs):
         elif c == 'ت' and i and not less and more == {'\u0651'} and a[i - 1][0] in 'ذث':
             kinds.add('joined into the ta')
         elif c == 'ا' and last and not more and less == {'\u06e0'}:
-            kinds.add('the alif of ana')
+            kinds.add(PAUSED)
         elif c == 'ي' and last and not less and more == {'\u064e'} and '\u0650' in a[i - 1][1]:
             kinds.add("the speaker's ya")
         elif not less and len(more) == 1 and more <= set('\u064e\u064f\u0650'):
@@ -298,7 +300,7 @@ TOLD = {
     'ha with a sukun': 'بإسكان الهاء',
     'the mim before a hamzat wasl': 'كسر',
     'joined into the ta': 'إدغام|أدغم',
-    'the alif of ana': '',  # A sign of the Hafs print; a difference only before a hamza.
+    PAUSED: '',
 }
 # Words of that table for more than a way of pronouncing: where only one of two
 # wordings has one, the pair is listed first.
@@ -375,8 +377,9 @@ def check_readings(name, rows, readings, place, save):
     kinds = sorted({k for k, _ in counts})
     return [
         '  - each kind, and how often the source\'s table of the readings tells it there: '
-        + ('; '.join(f'{k} {counts[k, True]} of {counts[k, True] + counts[k, False]}' for k in kinds)
-           or 'none'),
+        + ('; '.join(f'{k} {counts[k, True]}' + (f' of {counts[k, True] + counts[k, False]}'
+                                                  if TOLD[k] else ' (nothing to tell)')
+                     for k in kinds) or 'none'),
         f'  - of another kind: {len(unknown)} {[tuple(r[:3]) for r in unknown[:20]]}',
         f'  - other wordings than for Hafs in that table, at the words whose sarf or i\'rab '
         f'shows: {sum(wordings.values())} in {len(wordings)} forms (riwaya-{name}-readings-table.tsv); '
