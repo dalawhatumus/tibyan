@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
+
 import 'day.dart';
 import 'interval_set.dart';
 import 'quran_index.dart';
@@ -52,6 +54,15 @@ enum EntryPoint {
 /// How an attribution was made. [declined]: an «ask» answered no, kept so
 /// it is not asked again (it counts for nothing).
 enum DecidedBy { auto, userAccepted, manual, declined }
+
+/// A uuid made from [name], the same on every device: what two devices
+/// each add for the same reason is one record once they sync.
+String stableUuid(String name) {
+  final h = sha1.convert(utf8.encode(name)).toString();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
+      '5${h.substring(13, 16)}-8${h.substring(17, 20)}-'
+      '${h.substring(20, 32)}';
+}
 
 T? enumNamed<T extends Enum>(List<T> values, String? name) {
   if (name == null) return null;

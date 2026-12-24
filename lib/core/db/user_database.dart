@@ -159,13 +159,23 @@ class UserDatabase extends _$UserDatabase {
   UserDatabase.open() : super(driftDatabase(name: 'user'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        // Guarded like the later steps: an upgrade cut short before its
+        // version was written runs again from here.
+        final have = {
+          for (final r in await customSelect(
+            'PRAGMA table_info("bookmark_sets")',
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains('kind')) {
+          await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        }
       }
       if (from < 3) {
         // Khatma, reading reports, tadabbur journal and the sync outbox.
@@ -282,19 +292,6 @@ class UserDatabase extends _$UserDatabase {
         }
         if (!have.contains('feature_usage')) {
           await m.createTable(featureUsages);
-        }
-      }
-      if (from < 15) {
-        // Several khatmas, each in its own mushaf. A table made by an
-        // earlier step of this same upgrade already has the column.
-        final have = {
-          for (final r in await customSelect(
-            'PRAGMA table_info("khatma")',
-          ).get())
-            r.read<String>('name'),
-        };
-        if (have.isNotEmpty && !have.contains(khatmas.editionOwn.name)) {
-          await m.addColumn(khatmas, khatmas.editionOwn);
         }
       }
     },

@@ -58,11 +58,11 @@ void main() {
       ),
     );
     addTearDown(db.close);
-    expect(db.schemaVersion, 15);
+    expect(db.schemaVersion, 14);
     expect(await db.select(db.qiblaPlaces).get(), isEmpty);
     expect(await db.select(db.qiblaSpots).get(), isEmpty);
     final v = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(v.data.values.single, 15);
+    expect(v.data.values.single, 14);
     expect(await db.select(db.suggestionStates).get(), isEmpty);
     expect(await db.select(db.featureUsages).get(), isEmpty);
   });

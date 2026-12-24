@@ -1477,21 +1477,6 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, KhatmaRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _editionOwnMeta = const VerificationMeta(
-    'editionOwn',
-  );
-  @override
-  late final GeneratedColumn<bool> editionOwn = GeneratedColumn<bool>(
-    'edition_own',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("edition_own" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
   @override
   List<GeneratedColumn> get $columns => [
     uuid,
@@ -1524,7 +1509,6 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, KhatmaRow> {
     aheadChoice,
     reminderKinds,
     recovery,
-    editionOwn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1753,12 +1737,6 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, KhatmaRow> {
         recovery.isAcceptableOrUnknown(data['recovery']!, _recoveryMeta),
       );
     }
-    if (data.containsKey('edition_own')) {
-      context.handle(
-        _editionOwnMeta,
-        editionOwn.isAcceptableOrUnknown(data['edition_own']!, _editionOwnMeta),
-      );
-    }
     return context;
   }
 
@@ -1888,10 +1866,6 @@ class $KhatmasTable extends Khatmas with TableInfo<$KhatmasTable, KhatmaRow> {
         DriftSqlType.string,
         data['${effectivePrefix}recovery'],
       ),
-      editionOwn: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}edition_own'],
-      )!,
     );
   }
 
@@ -1971,11 +1945,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
 
   /// A catch-up the reader chose (JSON), or null.
   final String? recovery;
-
-  /// Whether the khatma is read in [edition], its own mushaf: its pages are
-  /// shown in it and continuing opens it. False (every khatma made before
-  /// v15) follows the mushaf open, as those always did.
-  final bool editionOwn;
   const KhatmaRow({
     required this.uuid,
     required this.updatedAt,
@@ -2007,7 +1976,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
     this.aheadChoice,
     required this.reminderKinds,
     this.recovery,
-    required this.editionOwn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2066,7 +2034,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
     if (!nullToAbsent || recovery != null) {
       map['recovery'] = Variable<String>(recovery);
     }
-    map['edition_own'] = Variable<bool>(editionOwn);
     return map;
   }
 
@@ -2126,7 +2093,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
       recovery: recovery == null && nullToAbsent
           ? const Value.absent()
           : Value(recovery),
-      editionOwn: Value(editionOwn),
     );
   }
 
@@ -2166,7 +2132,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
       aheadChoice: serializer.fromJson<String?>(json['aheadChoice']),
       reminderKinds: serializer.fromJson<String>(json['reminderKinds']),
       recovery: serializer.fromJson<String?>(json['recovery']),
-      editionOwn: serializer.fromJson<bool>(json['editionOwn']),
     );
   }
   @override
@@ -2203,7 +2168,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
       'aheadChoice': serializer.toJson<String?>(aheadChoice),
       'reminderKinds': serializer.toJson<String>(reminderKinds),
       'recovery': serializer.toJson<String?>(recovery),
-      'editionOwn': serializer.toJson<bool>(editionOwn),
     };
   }
 
@@ -2238,7 +2202,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
     Value<String?> aheadChoice = const Value.absent(),
     String? reminderKinds,
     Value<String?> recovery = const Value.absent(),
-    bool? editionOwn,
   }) => KhatmaRow(
     uuid: uuid ?? this.uuid,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -2270,7 +2233,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
     aheadChoice: aheadChoice.present ? aheadChoice.value : this.aheadChoice,
     reminderKinds: reminderKinds ?? this.reminderKinds,
     recovery: recovery.present ? recovery.value : this.recovery,
-    editionOwn: editionOwn ?? this.editionOwn,
   );
   KhatmaRow copyWithCompanion(KhatmasCompanion data) {
     return KhatmaRow(
@@ -2330,9 +2292,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
           ? data.reminderKinds.value
           : this.reminderKinds,
       recovery: data.recovery.present ? data.recovery.value : this.recovery,
-      editionOwn: data.editionOwn.present
-          ? data.editionOwn.value
-          : this.editionOwn,
     );
   }
 
@@ -2368,8 +2327,7 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
           ..write('presetId: $presetId, ')
           ..write('aheadChoice: $aheadChoice, ')
           ..write('reminderKinds: $reminderKinds, ')
-          ..write('recovery: $recovery, ')
-          ..write('editionOwn: $editionOwn')
+          ..write('recovery: $recovery')
           ..write(')'))
         .toString();
   }
@@ -2406,7 +2364,6 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
     aheadChoice,
     reminderKinds,
     recovery,
-    editionOwn,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2441,8 +2398,7 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
           other.presetId == this.presetId &&
           other.aheadChoice == this.aheadChoice &&
           other.reminderKinds == this.reminderKinds &&
-          other.recovery == this.recovery &&
-          other.editionOwn == this.editionOwn);
+          other.recovery == this.recovery);
 }
 
 class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
@@ -2476,7 +2432,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
   final Value<String?> aheadChoice;
   final Value<String> reminderKinds;
   final Value<String?> recovery;
-  final Value<bool> editionOwn;
   const KhatmasCompanion({
     this.uuid = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -2508,7 +2463,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
     this.aheadChoice = const Value.absent(),
     this.reminderKinds = const Value.absent(),
     this.recovery = const Value.absent(),
-    this.editionOwn = const Value.absent(),
   });
   KhatmasCompanion.insert({
     this.uuid = const Value.absent(),
@@ -2541,7 +2495,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
     this.aheadChoice = const Value.absent(),
     this.reminderKinds = const Value.absent(),
     this.recovery = const Value.absent(),
-    this.editionOwn = const Value.absent(),
   }) : title = Value(title),
        edition = Value(edition),
        startDate = Value(startDate),
@@ -2577,7 +2530,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
     Expression<String>? aheadChoice,
     Expression<String>? reminderKinds,
     Expression<String>? recovery,
-    Expression<bool>? editionOwn,
   }) {
     return RawValuesInsertable({
       if (uuid != null) 'uuid': uuid,
@@ -2610,7 +2562,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
       if (aheadChoice != null) 'ahead_choice': aheadChoice,
       if (reminderKinds != null) 'reminder_kinds': reminderKinds,
       if (recovery != null) 'recovery': recovery,
-      if (editionOwn != null) 'edition_own': editionOwn,
     });
   }
 
@@ -2645,7 +2596,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
     Value<String?>? aheadChoice,
     Value<String>? reminderKinds,
     Value<String?>? recovery,
-    Value<bool>? editionOwn,
   }) {
     return KhatmasCompanion(
       uuid: uuid ?? this.uuid,
@@ -2678,7 +2628,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
       aheadChoice: aheadChoice ?? this.aheadChoice,
       reminderKinds: reminderKinds ?? this.reminderKinds,
       recovery: recovery ?? this.recovery,
-      editionOwn: editionOwn ?? this.editionOwn,
     );
   }
 
@@ -2775,9 +2724,6 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
     if (recovery.present) {
       map['recovery'] = Variable<String>(recovery.value);
     }
-    if (editionOwn.present) {
-      map['edition_own'] = Variable<bool>(editionOwn.value);
-    }
     return map;
   }
 
@@ -2813,8 +2759,7 @@ class KhatmasCompanion extends UpdateCompanion<KhatmaRow> {
           ..write('presetId: $presetId, ')
           ..write('aheadChoice: $aheadChoice, ')
           ..write('reminderKinds: $reminderKinds, ')
-          ..write('recovery: $recovery, ')
-          ..write('editionOwn: $editionOwn')
+          ..write('recovery: $recovery')
           ..write(')'))
         .toString();
   }
@@ -16287,7 +16232,6 @@ typedef $$KhatmasTableCreateCompanionBuilder = KhatmasCompanion Function({
   Value<String?> aheadChoice,
   Value<String> reminderKinds,
   Value<String?> recovery,
-  Value<bool> editionOwn,
 });
 typedef $$KhatmasTableUpdateCompanionBuilder = KhatmasCompanion Function({
   Value<String> uuid,
@@ -16320,7 +16264,6 @@ typedef $$KhatmasTableUpdateCompanionBuilder = KhatmasCompanion Function({
   Value<String?> aheadChoice,
   Value<String> reminderKinds,
   Value<String?> recovery,
-  Value<bool> editionOwn,
 });
 
 class $$KhatmasTableFilterComposer
@@ -16479,11 +16422,6 @@ class $$KhatmasTableFilterComposer
 
   ColumnFilters<String> get recovery => $composableBuilder(
     column: $table.recovery,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get editionOwn => $composableBuilder(
-    column: $table.editionOwn,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -16646,11 +16584,6 @@ class $$KhatmasTableOrderingComposer
     column: $table.recovery,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<bool> get editionOwn => $composableBuilder(
-    column: $table.editionOwn,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$KhatmasTableAnnotationComposer
@@ -16777,11 +16710,6 @@ class $$KhatmasTableAnnotationComposer
 
   GeneratedColumn<String> get recovery =>
       $composableBuilder(column: $table.recovery, builder: (column) => column);
-
-  GeneratedColumn<bool> get editionOwn => $composableBuilder(
-    column: $table.editionOwn,
-    builder: (column) => column,
-  );
 }
 
 class $$KhatmasTableTableManager
@@ -16842,7 +16770,6 @@ class $$KhatmasTableTableManager
                 Value<String?> aheadChoice = const Value.absent(),
                 Value<String> reminderKinds = const Value.absent(),
                 Value<String?> recovery = const Value.absent(),
-                Value<bool> editionOwn = const Value.absent(),
               }) => KhatmasCompanion(
                 uuid: uuid,
                 updatedAt: updatedAt,
@@ -16874,7 +16801,6 @@ class $$KhatmasTableTableManager
                 aheadChoice: aheadChoice,
                 reminderKinds: reminderKinds,
                 recovery: recovery,
-                editionOwn: editionOwn,
               ),
           createCompanionCallback:
               ({
@@ -16908,7 +16834,6 @@ class $$KhatmasTableTableManager
                 Value<String?> aheadChoice = const Value.absent(),
                 Value<String> reminderKinds = const Value.absent(),
                 Value<String?> recovery = const Value.absent(),
-                Value<bool> editionOwn = const Value.absent(),
               }) => KhatmasCompanion.insert(
                 uuid: uuid,
                 updatedAt: updatedAt,
@@ -16940,7 +16865,6 @@ class $$KhatmasTableTableManager
                 aheadChoice: aheadChoice,
                 reminderKinds: reminderKinds,
                 recovery: recovery,
-                editionOwn: editionOwn,
               ),
           withReferenceMapper: (p0) => p0
               .map(
