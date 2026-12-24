@@ -47,6 +47,14 @@ void main() {
         }
         await loader.load();
       }
+      // The app's fonts have no ⌘: a Mac takes it from its own symbols.
+      final symbols = File('/System/Library/Fonts/Apple Symbols.ttf');
+      if (symbols.existsSync()) {
+        final bytes = symbols.readAsBytesSync();
+        await (FontLoader(
+          'Symbols',
+        )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+      }
     });
     final registry = (await tester.runAsync(
       () => ThemeRegistry.load(rootBundle),
@@ -85,6 +93,13 @@ void main() {
       tester.view
         ..physicalSize = size
         ..devicePixelRatio = 1;
+      final theme = buildTheme(
+        style: registry.byId(registry.defaultStyleId),
+        mode: night ? ThemeModeId.night : ThemeModeId.light,
+        uiFont: UiFont.changa,
+        interfaceStyle: style,
+        elderly: elderly,
+      );
       final boundary = GlobalKey();
       final router = GoRouter(
         routes: [GoRoute(path: '/', builder: (_, _) => const HomeScreen())],
@@ -121,17 +136,14 @@ void main() {
               locale: Locale(lang),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              theme: buildTheme(
-                style: registry.byId(registry.defaultStyleId),
-                mode: night ? ThemeModeId.night : ThemeModeId.light,
-                uiFont: UiFont.changa,
-                interfaceStyle: style,
-                elderly: elderly,
+              theme: theme.copyWith(
+                textTheme: theme.textTheme.apply(
+                  fontFamilyFallback: [...uiFallback(UiFont.changa), 'Symbols'],
+                ),
               ),
               builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(scale)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(scale)),
                 child: child!,
               ),
             ),
