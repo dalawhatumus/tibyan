@@ -209,7 +209,7 @@ void main() {
           expect(on(phone, large: true), isNot(contains('Ctrl')));
         }
         final mac = on(TargetPlatform.macOS, large: true);
-        expect(mac, contains('⌘W'));
+        expect(mac, contains(l.wn205ZoomBodyMac));
         expect(mac, isNot(contains('Ctrl')));
         for (final pc in [TargetPlatform.windows, TargetPlatform.linux]) {
           expect(on(pc, large: true), contains('Ctrl'));

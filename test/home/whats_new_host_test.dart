@@ -113,6 +113,8 @@ void main() {
   /// Home left alone long enough, and whatever opened, opened.
   Future<void> calm(WidgetTester tester) async {
     await tester.pump(whatsNewDelay);
+    // The frame that shows home again may start the wait anew.
+    await tester.pump(whatsNewDelay);
     await tester.pumpAndSettle();
   }
 
