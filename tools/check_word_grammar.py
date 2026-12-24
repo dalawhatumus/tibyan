@@ -146,6 +146,7 @@ def drawn(word):
     return out
 
 
+BARE_LAM = 'the doubled lam written bare'
 PAUSE = set('\u06d6\u06d7\u06d8\u06d9\u06da\u06db\u06dd\u06de\u06e9')
 SAME_SIGN = {'\u0657': '\u064b', '\u065e': '\u064c', '\u0656': '\u064d', '\u06ed': '\u06e2'}
 
@@ -179,14 +180,18 @@ def script_only(own, hafs):
             if (c, d) != ('ے', 'ي'):
                 return None
             kinds.add('the returning ya')
+        # The madd sign, but on an alif after a hamza, where it may be a word
+        # with two; and the shadda that joins a word to the one before.
+        for sign, kind, there in (
+                ('\u0653', 'the madd sign', not (c == 'ا' and i and b[i - 1][0] in 'ءأ')),
+                ('\u0651', "the first letter's shadda", i == 0)):
+            if there and sign in x ^ y:
+                kinds.add(kind)
+                x, y = x - {sign}, y - {sign}
         if x == y:
             continue
-        if x ^ y == {'\u0653'} and not (c == 'ا' and i and b[i - 1][0] in 'ءأ'):
-            kinds.add('the madd sign')
-        elif i == 0 and x ^ y == {'\u0651'}:
-            kinds.add("the first letter's shadda")
-        elif c == 'ل' and y - {'\u0653'} == {'\u0651', '\u064e'} and not x and i:
-            kinds.add('the doubled lam written bare')
+        if c == 'ل' and y - {'\u0653'} == {'\u0651', '\u064e'} and not x and i:
+            kinds.add(BARE_LAM)
         elif x ^ y == {'\u064b'} and (
                 c in 'اى' and '\u064b' in x and '\u064b' in {SAME_SIGN.get(k, k) for k in b[i - 1][1]}
                 or i + 1 < len(b) and b[i + 1][0] in 'اى'
@@ -203,13 +208,15 @@ def check_riwayat(folder, save):
         rows = [r.split('\t') for r in
                 (folder / f'riwaya-{name}.tsv').read_text(encoding='utf-8').splitlines()[1:]]
         same = [r for r in rows if r[5] == '1']
-        kinds, wrong = collections.Counter(), []
+        kinds, wrong, lam = collections.Counter(), [], collections.Counter()
         for r in same:
             k = script_only(r[8], r[7])
             if k is None:
                 wrong.append(r)
             else:
                 kinds.update(k or {'none: the same characters'})
+                if BARE_LAM in k:
+                    lam[g.letters(r[7])] += 1
         bad += len(wrong)
         pairs = collections.Counter((r[7], r[8]) for r in same if r[7] != r[8])
         save(f'riwaya-{name}-shown-forms.tsv', ('times', 'hafs', name),
@@ -225,6 +232,8 @@ def check_riwayat(folder, save):
             f'{[tuple(r[:3]) for r in wrong[:20]]}',
             '  - what differs in the shown words: '
             + '; '.join(f'{k} {n}' for k, n in kinds.most_common()),
+            '  - the words whose doubled lam is written bare: '
+            + ('، '.join(f'{w} {n}' for w, n in lam.most_common()) or 'none'),
             f'  - words read another way (pronunciation only) in verses whose i\'rab shows: '
             f'{sum(others.values())} in {len(others)} forms']
     return lines, bad
