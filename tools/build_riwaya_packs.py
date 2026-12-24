@@ -27,7 +27,7 @@ riwaya.json:
   grid     [first line centre, line pitch], opening [ink box, body box] of
            pages 1-2, all in the page's units
 
-words.json (tools/build_riwaya_word_boxes.py):
+words.json (tools/build_riwaya_word_boxes.py; al-Susi: tools/read_print_words.py):
   verses   [surah, ayah, exact, word count, [[page, x0, y0, x1, y1] per
            word]] with boxes in tenths of the page's units, words as the
            verse text of riwaya.json splits at its spaces (verse number and
@@ -49,6 +49,7 @@ import gzip
 import hashlib
 import json
 import lzma
+import pickle
 import re
 import statistics
 import sys
@@ -106,8 +107,14 @@ def opening_boxes(z, name, polygons):
 
 def word_boxes(riwaya, verses):
     """words.json: the word boxes of every verse whose words in the box
-    build are exactly the words of its text in riwaya.json."""
-    built = W.build(riwaya)
+    build are exactly the words of its text in riwaya.json. A traced print
+    was read back letter by letter (tools/read_print_words.py), which gives
+    its boxes."""
+    if riwaya in R.PRINT_PDF:
+        with open(R.RCACHE / f'{riwaya}-read.pkl', 'rb') as f:
+            built = pickle.load(f)['boxes']
+    else:
+        built = W.build(riwaya)
     keep, left_out = {}, []
     for s, a, *_, text in verses:
         entry = built.get((s, a))
