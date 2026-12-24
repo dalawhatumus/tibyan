@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Ink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/db/ayahinfo_database.dart';
@@ -443,5 +443,5 @@ Future<Ink> _artwork(
 
 void _savePgm(File file, Ink ink) => file.writeAsBytesSync([
   ...ascii.encode('P5\n${ink.width} ${ink.height}\n255\n'),
-  for (final v in ink.at) math.max(0, 255 - v),
+  for (final v in ink.at) (255 - v).clamp(0, 255),
 ]);
