@@ -20,15 +20,22 @@ opens with the word it describes between { }. Its consonants must be in our
 word; the few that are not are spelling (KNOWN_SPELLING), and any other stops
 the build.
 
+The i'rab of a verse can rest on other verses of its surah: rests_on() reads
+from the source's wording which. A riwaya's page shows it only when all of
+them are read there as in Hafs.
+
 Output, one file per surah: SSS.json.gz
-  {"irab": [texts], "sarf": [texts], "verses": {"1": [i, s, i, s, ...]}}
-with a pair of text numbers for each of our words, -1 for no entry.
+  {"irab": [texts], "sarf": [texts], "verses": {"1": [i, s, i, s, ...]},
+   "rests": {"2": [1]}}
+with a pair of text numbers for each of our words, -1 for no entry; and for
+each verse whose i'rab rests on others, which.
 
 Usage:
   python3 -I tools/build_word_grammar.py QURAN_DB [--report DIR]
 QURAN_DB: https://tibyan.ahmedhelal.dev/mirror/sources/tafsir-center/quran.db
---report also writes the alignment numbers, 20 random words, and how the
-rows of qeraat_info map to our words (nothing in the app uses them yet).
+--report also writes the alignment numbers, 20 random words, the verses each
+verse rests on, and how the rows of qeraat_info map to our words (nothing in
+the app uses them yet).
 """
 import argparse
 import collections
@@ -211,15 +218,136 @@ def check_quotes(match, ours, sarf):
         raise SystemExit(f'sarf of another word: {sorted(set(bad) - KNOWN_SPELLING)}')
     return seen, bad
 
+# ------------------------------------------------- what an i'rab rests on
 
-def write(match, ours, irab, sarf):
+def bare(text):
+    return re.sub('[\u064b-\u0652\u0670]', '', text)
+
+
+NEW_START = re.compile(r'(?:\([^)]*\)|﴿[^﴾]*﴾)?\s*حرف استئناف')
+# A verse that opens with one of these goes on from what was said before it.
+DEPENDENT = re.compile(
+    'نعت|حال(?!ة)|بدل|خبر|(?<!حرف )توكيد|معطوف|مفعول|تمييز|مستثنى|استثناء|متعلق|'
+    '(?<!حرف )جواب|حرف جر|مصدري|تفسير|تعليل|غاية|ظرف|جملة في محل')
+# A ﴿word﴾ after one of these is not the name of another word: it opens a
+# clause on a part of the word itself, or gives a meaning or an implied word.
+NOT_A_NAME = re.compile(r'(?:^|^و|[،.] ?و?|\)،? و?|المصدر المؤول من|عمل|بمعنى|حذف|'
+                        r'[ال]لضمير|تقدير\S*|أي|المعنى|مع)$')
+# After one of these it is never the word itself (﴿يوم﴾ معطوف على ﴿يوم﴾ السابق).
+ANOTHER = re.compile(r'(?:معطوف\S*(?: على (?:المصدر المؤول|محل|لفظ))? على|بدل من(?: محل)?|'
+                     r'(?:نعت|توكيد)(?: \S+)? لـ)$')
+NTH = {'ثان': 2, 'ثانية': 2, 'ثالث': 3, 'ثالثة': 3, 'رابع': 4, 'رابعة': 4, 'خامس': 5,
+       'خامسة': 5, 'سادس': 6, 'سابع': 7, 'ثامن': 8}
+COUNTED = re.compile(r'(نعت|حال|خبر|بدل)(?: لل\S+| كان| لـ﴿[^﴾]*﴾| ﴿[^﴾]*﴾)? ('
+                     + '|'.join(NTH) + r')(?=[\s،.])')
+JOINED_BEFORE = '[وفبلكسءي]*'
+JOINED_AFTER = '(?:هم?ا?|هن|كم?ا?|كن|نا?|ني|ي|ا|ما)?'
+# The other shapes of the shortest names: an assimilated nun, what ما is joined
+# to, and the verbs that lose their middle letter.
+SHAPED = {'ءن': 'ءلا?|ءلو|ءلن', 'عن': 'عما?', 'من': 'مما?|ممن',
+          'ما': '(?:م|ع|في|كل|رب|لكن|بءس|كي)*ما', 'كان': '[ءتني]?ك[او]?ن(?:تا?|تم|وا)?',
+          'ظن': 'ظننا|ظننتم?|ظنوا', 'ظل': 'ظلتم?|ظلوا', 'كاد': '[ءتني]?ك[اي]?د(?:ت|وا)?',
+          'ليس': 'لستم?|لسنا|لستن|ليسوا|ليست', 'عسا': 'عسيتم'}
+
+
+def plain(word):
+    """The letters of a word as said: a hamza whatever its seat, the alif drawn
+    as a waw or a ya an alif."""
+    w = re.sub('و\u0670|ى\u0670?', 'ا', word.replace('آ', 'ءا'))
+    w = ''.join(c for c, _ in sounds(w)).replace('ٱ', 'ا').replace('ة', 'ت')
+    return re.sub(r'([ليو])\1+', r'\1', w)
+
+
+def is_named(word, name, within=False):
+    """Whether [word] is the one an i'rab names [name], but for what is joined
+    to it; or, with [within], holds it. The names are in today's spelling: all
+    but the shortest are compared without their alifs."""
+    w, n, after = plain(word), plain(name), JOINED_AFTER
+    if n not in SHAPED and len(n.replace('ا', '')) > 2:
+        w, n, after = w.replace('ا', ''), n.replace('ا', ''), JOINED_AFTER.replace('ا?', '')
+        if within:
+            return n in w
+    shapes = '|'.join([re.escape(n), *([SHAPED[n]] if n in SHAPED else [])])
+    return bool(re.fullmatch(f'{JOINED_BEFORE}(?:{shapes}){after}', w))
+
+
+def holds_name(words, name, but=None):
+    """Whether [words] have the words of [name] in a row, other than at [but]."""
+    return any(all(is_named(words[i + k], n, within) for k, n in enumerate(name))
+               for within in (False, True)
+               for i in range(len(words) - len(name) + 1) if i != but)
+
+
+def rests_on(text, irab):
+    """{(surah, ayah): {other verse: why}}: the verses of its surah that what
+    the i'rab of a verse says is only true with. يَتِيمًا (90:15) is said to be
+    the object of ﴿إطعام﴾ (90:14): where that is read as a verb, it is not so.
+    Read from the source's wording:
+      - the verse before, unless the source opens the verse with a حرف استئناف,
+        or that verse is the basmala. When the verse opens with something that
+        goes on from before it (DEPENDENT), what that verse rests on too;
+      - the nearest verse that has a word the i'rab names between ﴿ ﴾ and this
+        verse has not, what that one rests on, and the verses between;
+      - for a second naat, a third khabar and so on, as many verses back as
+        those before it can take.
+    A verse too many does no harm: the i'rab is then shown less often."""
+    words, entries = collections.defaultdict(list), collections.defaultdict(list)
+    for key in sorted(text):
+        words[key[:2]].append(text[key])
+        entries[key[:2]].append(bare(irab[key]))
+    last = {s: a for s, a in sorted(words)}
+    out, nowhere = {}, []
+    for (s, a), said in sorted(entries.items()):
+        own, why, back = words[s, a], {}, set()
+        opening = said[0]
+        goes_on = bool(DEPENDENT.search(opening))
+        for i, entry in enumerate(said):
+            for m in re.finditer('﴿([^﴾]*)﴾', entry):
+                name = [w for w in m[1].split('...')[0].split() if letters(w)]
+                before = entry[:m.start()].rstrip(' :')
+                if before.endswith('جملة') and entry[m.end():].startswith(' في محل') \
+                        and name and is_named(own[0], name[0]):
+                    goes_on = True
+                if not name or NOT_A_NAME.search(before):
+                    continue
+                another = len(name) == 1 and ANOTHER.search(before)
+                spelled = ''.join(map(consonants, name))
+                if holds_name(own, name, i if another else None) or not another and \
+                        len(spelled) > 2 and spelled in ''.join(map(consonants, own)):
+                    continue
+                at = next((t for t in [*range(a - 1, 0, -1), *range(a + 1, last[s] + 1)]
+                           if holds_name(words[s, t], name)), None)
+                if at is None:
+                    nowhere.append((s, a, i + 1, own[i], m[1], entry))
+                    continue
+                for t in range(min(a, at), max(a, at) + 1):
+                    why.setdefault(t, f'word {i + 1} names {m[1]}')
+                back.add(at)
+            for m in COUNTED.finditer(entry):
+                firsts = sum(m[1] in e for e in said[:i]) + (m[1] in entry[:m.start()])
+                for t in range(max(1, a - (NTH[m[2]] - 1 - firsts)), a):
+                    why.setdefault(t, f'word {i + 1} is {m[0]}')
+                    back.add(t)
+        if a > 1 and (s, a) != (1, 2) and not NEW_START.match(opening):
+            why.setdefault(a - 1, 'the verse before')
+            if goes_on:
+                back.add(a - 1)
+        for t in back:
+            for u in out.get((s, t), ()):
+                why.setdefault(u, f'as verse {t}')
+        why.pop(a, None)
+        out[s, a] = why
+    return out, nowhere
+
+
+def write(match, ours, irab, sarf, rests):
     OUT.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob('*.json.gz'):
         old.unlink()
     raw = packed = 0
     for surah in range(1, 115):
         texts = ({}, {})
-        verses = {}
+        verses, others = {}, {}
         for (s, a), words in ours.items():
             if s != surah:
                 continue
@@ -231,8 +359,10 @@ def write(match, ours, irab, sarf):
                     row.append(-1 if not t or not t.strip()
                                else seen.setdefault(t, len(seen)))
             verses[str(a)] = row
-        data = json.dumps({'irab': list(texts[0]), 'sarf': list(texts[1]), 'verses': verses},
-                          ensure_ascii=False, separators=(',', ':')).encode()
+            if rests[s, a]:
+                others[str(a)] = sorted(rests[s, a])
+        data = json.dumps({'irab': list(texts[0]), 'sarf': list(texts[1]), 'verses': verses,
+                           'rests': others}, ensure_ascii=False, separators=(',', ':')).encode()
         blob = gzip.compress(data, 9, mtime=0)
         (OUT / f'{surah:03}.json.gz').write_bytes(blob)
         raw += len(data)
@@ -263,8 +393,14 @@ def qeraat_kind(content, note):
             else 'other wording, no note')
 
 
-def report(folder, ours, text, irab, sarf, qeraat, match, unused, quotes, sizes):
+def report(folder, ours, text, irab, sarf, qeraat, match, unused, quotes, sizes, rests, nowhere):
     folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'rests-on.tsv').write_text('surah\tayah\trests on\twhy\n' + ''.join(
+        f'{s}\t{a}\t{t}\t{why}\n' for (s, a), o in rests.items() for t, why in sorted(o.items())),
+        encoding='utf-8')
+    (folder / 'names-found-nowhere.tsv').write_text(
+        'surah\tayah\tword\ttext\tname\tirab\n'
+        + ''.join('\t'.join(map(str, r)) + '\n' for r in nowhere), encoding='utf-8')
     none = [k for k, v in match.items() if v is None]
     renumbered = [(k, v) for k, v in match.items() if v and k != v]
     lines = [
@@ -343,14 +479,19 @@ def main():
     ours = read_ours()
     match, unused = align_all(ours, text)
     quotes = check_quotes(match, ours, sarf)
-    sizes = write(match, ours, irab, sarf)
+    rests, nowhere = rests_on(text, irab)
+    sizes = write(match, ours, irab, sarf, rests)
     none = [k for k, v in match.items() if v is None]
     print(f'{len(match)} words: {len(match) - len(none)} aligned, {len(none)} uncertain {none}; '
           f'source words not used: {unused}')
     print(f'{quotes[0]} sarf entries name their word, {len(quotes[1])} in another spelling')
+    print(f'{sum(map(bool, rests.values()))} verses rest on others, '
+          f'{sum(len(o) > 1 for o in rests.values())} on more than one; names found in no verse '
+          f'of the surah: {len(nowhere)}')
     print(f'{sizes[0]} bytes, {sizes[1]} compressed')
     if args.report:
-        report(args.report, ours, text, irab, sarf, qeraat, match, unused, quotes, sizes)
+        report(args.report, ours, text, irab, sarf, qeraat, match, unused, quotes, sizes,
+               rests, nowhere)
 
 
 if __name__ == '__main__':

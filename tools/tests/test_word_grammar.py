@@ -49,6 +49,43 @@ class Align(unittest.TestCase):
         self.assertIsNone(g.quoted_word_fits('(x): y', 'وَسَس'))
 
 
+class RestsOn(unittest.TestCase):
+    def rests(self, *verses):
+        """What rests_on() says of a surah of [verses], each [(word, i'rab)]."""
+        text, irab = {}, {}
+        for a, verse in enumerate(verses, 1):
+            for w, (t, i) in enumerate(verse, 1):
+                text[2, a, w], irab[2, a, w] = t, i
+        out, nowhere = g.rests_on(text, irab)
+        return {a: sorted(o) for (_, a), o in out.items() if o}, len(nowhere)
+
+    def test_the_verse_before_unless_it_starts_anew(self):
+        self.assertEqual(self.rests([('سَبَب', 'مبتدأ.')], [('ضَرَب', 'فعل ماض.')],
+                                    [('جَلَس', '(الواو) حرف استئناف، وفعل ماض.')],
+                                    [('كَتَب', 'فعل ماض.')]), ({2: [1], 4: [3]}, 0))
+
+    def test_a_verse_that_goes_on_rests_on_what_the_one_before_rests_on(self):
+        self.assertEqual(self.rests([('سَبَب', 'مبتدأ.')], [('ضَرَب', 'فعل ماض.')],
+                                    [('جَلَس', 'نعت مجرور.')]), ({2: [1], 3: [1, 2]}, 0))
+
+    def test_a_word_named_from_another_verse(self):
+        new = 'حرف استئناف.'
+        self.assertEqual(self.rests([('سَبَبٌ', new)], [('ضَرَبَ', new)],
+                                    [('جَلَسَ', new), ('كِتَابٌ', 'معطوف على ﴿سبب﴾.')]),
+                         ({3: [1, 2]}, 0))
+        # Its own word, a part of it, a meaning, and a name that is nowhere.
+        self.assertEqual(self.rests([('سَبَبٌ', new)], [
+            ('جَلَسَ', new), ('كِتَابٌ', '﴿سبب﴾ خبر ﴿جلس﴾ بمعنى ﴿سبب﴾، نعت لـ﴿قمر﴾.')]), ({}, 1))
+        # The same word again is the other one.
+        self.assertEqual(self.rests([('سَبَبٌ', new)],
+                                    [('جَلَسَ', new), ('سَبَبٌ', 'بدل من ﴿سبب﴾.')]), ({2: [1]}, 0))
+
+    def test_a_third_counts_the_ones_before(self):
+        new = 'حرف استئناف.'
+        self.assertEqual(self.rests([('سَبَبٌ', new)], [('ضَرَبَ', new)], [('قَمَرٌ', new)],
+                                    [('كِتَابٌ', 'خبر ثالث.')]), ({4: [2, 3]}, 0))
+
+
 @unittest.skipUnless(g.CONTENT.exists() and g.CONTENT.read_bytes()[:15] == b'SQLite format 3',
                      'content.db is a Git LFS pointer here')
 class Bundled(unittest.TestCase):
@@ -67,6 +104,16 @@ class Bundled(unittest.TestCase):
                         d['irab'][i], d['sarf'][s]
         self.assertEqual(ours, {})
         self.assertEqual(none, [(2, 72, 4), (27, 20, 4), (36, 22, 1)])
+
+    def test_verses_that_rest_on_far_ones(self):
+        def rests(surah, ayah):
+            d = json.loads(gzip.decompress((g.OUT / f'{surah:03}.json.gz').read_bytes()))
+            return d['rests'].get(str(ayah), [])
+        for surah, ayah, on in ((90, 15, 14), (70, 17, 16), (53, 38, 36), (56, 34, 28),
+                                (23, 61, 57), (27, 87, 83), (44, 56, 51), (54, 6, 7),
+                                (88, 13, 10), (92, 7, 5), (114, 3, 1)):
+            self.assertIn(on, rests(surah, ayah), f'{surah}:{ayah}')
+        self.assertEqual(rests(1, 2), [])
 
 
 if __name__ == '__main__':
