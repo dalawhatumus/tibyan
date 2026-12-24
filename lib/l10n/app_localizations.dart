@@ -1895,8 +1895,14 @@ abstract class AppLocalizations {
   /// No description provided for @wordGrammarFromHafs.
   ///
   /// In ar, this message translates to:
-  /// **'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها، وقد يختلف ما حولها.'**
+  /// **'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.'**
   String get wordGrammarFromHafs;
+
+  /// No description provided for @wordIrabVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب في المصدر لرواية حفص عن عاصم، وفي هذه الآية كلمة تختلف في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لها، فلا يُعرض هنا.'**
+  String get wordIrabVerseDiffers;
 
   /// No description provided for @rootOccurrencesTitle.
   ///

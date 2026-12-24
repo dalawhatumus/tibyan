@@ -191,9 +191,7 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
         ? null
         : grammar?.value?.of(widget.ayah, word, words: words.length);
     // On a riwaya's pages: the words it reads as Hafs does.
-    final asHafs = word == null
-        ? null
-        : ref.watch(wordsReadAsHafsProvider(_verse));
+    final asHafs = word == null ? null : ref.watch(readAsHafsProvider(_verse));
     // al-Damghani's senses of this word here, from a reviewed pack.
     final BookQuery? wujuh = word == null
         ? null
@@ -312,10 +310,13 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                   },
                 section(l.wordIrabTitle),
                 if (asHafs != null && asHafs.hasValue)
-                  if (asHafs.value case final same? when !same.contains(word))
+                  if (asHafs.value case final same?
+                      when !same.words.contains(word))
                     note(l.wordGrammarHafsOnly)
                   else if (grammar != null && grammar.hasValue) ...[
-                    if (entry?.irab case final text?)
+                    if (asHafs.value case final same? when !same.irab)
+                      note(l.wordIrabVerseDiffers)
+                    else if (entry?.irab case final text?)
                       _GrammarText(text, key: const ValueKey('irab'))
                     else
                       note(l.wordNoIrab),

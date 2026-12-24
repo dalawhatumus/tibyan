@@ -1112,7 +1112,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wordGrammarFromHafs =>
-      'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها، وقد يختلف ما حولها.';
+      'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'الإعراب في المصدر لرواية حفص عن عاصم، وفي هذه الآية كلمة تختلف في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لها، فلا يُعرض هنا.';
 
   @override
   String get rootOccurrencesTitle => 'مواضع الجذر';

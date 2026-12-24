@@ -36,14 +36,20 @@ final rootOccurrencesProvider = FutureProvider.family<RootOccurrences, String>(
 final surahGrammarProvider = FutureProvider.autoDispose
     .family<SurahGrammar, int>((ref, surah) => SurahGrammar.load(surah));
 
-/// The words of a Hafs verse that the edition being read has too, read the
-/// same: what describes the Hafs reading holds for them. Null for a Hafs
-/// edition, where that is every word.
-final wordsReadAsHafsProvider = FutureProvider.autoDispose
-    .family<Set<int>?, VerseRef>((ref, v) async {
+/// What of a Hafs verse the edition being read has too: the words it reads
+/// the same, and whether the verse's i'rab can stand there. Null for a Hafs
+/// edition, where that is everything.
+typedef ReadAsHafs = ({Set<int> words, bool irab});
+
+final readAsHafsProvider = FutureProvider.autoDispose
+    .family<ReadAsHafs?, VerseRef>((ref, v) async {
       if (!ref.watch(editionProvider).isRiwaya) return null;
       final data = await ref.watch(riwayaDataProvider.future);
-      if (data == null) return const {};
+      if (data == null) return (words: const <int>{}, irab: false);
       final row = await ref.watch(verseRowProvider(v).future);
-      return data.wordsReadAsHafs(v.surah, v.ayah, verseWords(row));
+      final words = verseWords(row);
+      return (
+        words: data.wordsReadAsHafs(v.surah, v.ayah, words),
+        irab: data.irabHolds(v.surah, v.ayah, words),
+      );
     });

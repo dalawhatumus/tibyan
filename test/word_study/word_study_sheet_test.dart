@@ -250,15 +250,33 @@ void main() {
       ) async {
         await pump(
           tester,
-          const WordStudySheet(surah: 1, ayah: 4, word: 2),
+          const WordStudySheet(surah: 1, ayah: 2, word: 4),
           riwaya: warsh,
         );
-        final e = await entry(tester, 1, 4, 2);
+        final e = await entry(tester, 1, 2, 4);
         expect(find.text(e.irab!, findRichText: true), findsOneWidget);
+        expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
         expect(
           find.textContaining('المصدر على رواية حفص عن عاصم'),
           findsOneWidget,
         );
+      });
+
+      testWidgets('a word read as in Hafs, in a verse with one that is not: '
+          'the sarf, and why there is no i\'rab', (tester) async {
+        // Warsh reads مَلِكِ يَوْمِ اِ۬لدِّينِ.
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 4, word: 2),
+          riwaya: warsh,
+        );
+        final e = await entry(tester, 1, 4, 2);
+        expect(irab, findsNothing);
+        expect(
+          find.textContaining('وفي هذه الآية كلمة تختلف في الرواية'),
+          findsOneWidget,
+        );
+        expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
       });
 
       testWidgets('a word read otherwise, also when chosen in the sheet: a '

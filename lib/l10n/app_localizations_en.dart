@@ -1093,7 +1093,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordGrammarFromHafs =>
-      'The source follows the reading of Hafs from Asim. This word is the same in the riwaya you are reading, though the words around it may differ.';
+      'The source follows the reading of Hafs from Asim. This word is the same in the riwaya you are reading.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'The source gives the i\'rab of the reading of Hafs from Asim. A word of this verse differs in the riwaya you are reading, and the i\'rab may change with it, so it is not shown here.';
 
   @override
   String get rootOccurrencesTitle => 'Where the root occurs';
