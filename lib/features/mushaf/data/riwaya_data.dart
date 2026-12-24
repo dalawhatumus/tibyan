@@ -59,6 +59,18 @@ class RiwayaPageLines {
   final List<(int, String)> overflow;
 }
 
+/// The letters of a word, each with its signs.
+typedef _Letters = List<(String, Set<int>)>;
+
+/// The words beside a word in its verse, in a riwaya and in Hafs; null at the
+/// verse's ends.
+typedef _Around = ({
+  _Letters? ownBefore,
+  _Letters? hafsBefore,
+  _Letters? ownAfter,
+  _Letters? hafsAfter,
+});
+
 /// A riwaya edition's verses, verse map and page geometry, read from its
 /// page pack (`riwaya.json.xz`, built by tools/build_riwaya_packs.py).
 ///
@@ -360,21 +372,35 @@ class RiwayaData {
 
   /// A word's letters only (no marks, signs or small letters), as
   /// written: two words are the same word only when these are equal. The
-  /// alif wasla is an alif with a sign (ٱ = ا) and the yeh barree a form
-  /// of yeh (ے = ي); every other letter must be the same (يؤمنون and
-  /// يومنون differ).
-  static String wordLetters(String word) =>
-      word.replaceAll(_notLetter, '').replaceAll('ٱ', 'ا').replaceAll('ے', 'ي');
+  /// alif wasla is an alif with a sign (ٱ = ا), and [_signedLetters] sets
+  /// aside the ways the texts write one letter; every other letter must be
+  /// the same (يؤمنون and يومنون differ).
+  static String wordLetters(String word) => [
+    for (final (letter, _) in _signedLetters(word))
+      if (letter != 'ـ') letter == 'ٱ' ? 'ا' : letter,
+  ].join();
 
   // Marks of the KFGQPC texts, by code point.
   static const _shadda = 0x0651;
   static const _madd = 0x0653;
   static const _fatha = 0x064E, _damma = 0x064F, _kasra = 0x0650;
   static const _shortVowels = {_fatha, _damma, _kasra};
-  static const _vowels = {..._shortVowels, 0x064B, 0x064C, 0x064D};
+  static const _tanwin = {0x064B, 0x064C, 0x064D};
+  static const _vowels = {..._shortVowels, ..._tanwin};
+  static const _hamzaAbove = 0x0654, _hamzaBelow = 0x0655;
+  static const _smallAlif = 0x0670, _smallWaw = 0x06E5, _smallMim = 0x06E2;
 
-  /// The dots the other scripts put where a hamza is joined or eased.
-  static const _dots = {0x06EC, 0x06EA, 0x06DF};
+  /// Under a letter with a vowel, the small mim; under one without, a tilted
+  /// fatha.
+  static const _lowMim = 0x06ED;
+  static const _tilts = {_lowMim, 0x06EA, 0x065C};
+
+  /// Over an alif said only when one stops on it (أَنَا۠).
+  static const _saidInPause = 0x06E0;
+
+  /// The dots the other scripts put where a hamza is joined or eased, by
+  /// the vowel each stands for.
+  static const _dotOf = {_fatha: 0x06EC, _kasra: 0x06EA, _damma: 0x06DF};
 
   /// Pause and prostration signs, and the two shapes of the sukun: a letter
   /// without a vowel is one with a sukun.
@@ -382,35 +408,64 @@ class RiwayaData {
       (c >= 0x06D6 && c <= 0x06DB) ||
       const {0x06DD, 0x06DE, 0x06E9, 0x0652, 0x06E1}.contains(c);
 
-  /// Shapes of one sign: the tanwin before an assimilated letter, and the
-  /// small mim above or below.
+  /// Shapes of one sign: the tanwin before an assimilated letter.
   static int _sign(int c) => switch (c) {
     0x0657 => 0x064B,
     0x065E => 0x064C,
     0x0656 => 0x064D,
-    0x06ED => 0x06E2,
     _ => c,
   };
 
-  /// The letters of a word, each with its signs.
-  static List<(String, Set<int>)> _signedLetters(String word) {
-    final out = <(String, Set<int>)>[];
+  /// The letters of a word, each with its signs. What the KFGQPC texts of
+  /// the riwayat only write otherwise is made one:
+  ///  - the yeh barree is a yeh;
+  ///  - a hamza put right after a letter that can seat it is one letter
+  ///    with it (canonically so); put after that letter's own signs, it is
+  ///    a hamza without a seat, as is one over or under a tatweel;
+  ///  - a yeh with nothing but the small alif is the alif drawn as a yeh;
+  ///  - the small mim of a tanwin is above or below;
+  ///  - the tanwin before an alif may be put on that alif.
+  static _Letters _signedLetters(String word) {
+    final _Letters out = [];
+    var bare = false; // Nothing yet on the last letter.
     for (final c in word.runes) {
       final char = String.fromCharCode(c);
-      if (!_notLetter.hasMatch(char) || c == 0x0640) {
+      final after = bare;
+      bare = !_notLetter.hasMatch(char) || c == 0x0640;
+      if (bare) {
         out.add((char == 'ے' ? 'ي' : char, <int>{}));
       } else if (out.isNotEmpty && !_noSound(c)) {
-        out.last.$2.add(_sign(c));
+        final (letter, signs) = out.last;
+        if (c == _hamzaAbove && letter != 'ـ') {
+          final seated = const {'ا': 'أ', 'و': 'ؤ', 'ي': 'ئ'}[letter];
+          if (after && seated != null) {
+            out.last = (seated, signs);
+          } else {
+            out.add(('ـ', {_hamzaAbove}));
+          }
+        } else {
+          signs.add(c == _hamzaBelow && letter == 'ـ' ? _hamzaAbove : _sign(c));
+        }
       }
     }
-    // The Maghribi script puts the tanwin on the alif, not before it.
-    for (var i = 1; i < out.length; i++) {
-      final (letter, signs) = out[i];
-      if ((letter == 'ا' || letter == 'ى') &&
-          signs.contains(0x064B) &&
-          out[i - 1].$2.intersection(_shortVowels).isEmpty) {
-        signs.remove(0x064B);
-        out[i - 1].$2.add(0x064B);
+    for (final (i, (letter, signs)) in out.indexed) {
+      if (letter == 'ي' &&
+          signs.contains(_smallAlif) &&
+          signs.difference(const {_smallAlif, _madd}).isEmpty) {
+        out[i] = ('ى', signs);
+      }
+      if (signs.any(_vowels.contains) && signs.remove(_lowMim)) {
+        signs.add(_smallMim);
+      }
+      if (i == 0 || letter != 'ا' && letter != 'ى') continue;
+      final before = out[i - 1].$2;
+      final tanwin = signs.contains(0x064B)
+          ? const {0x064B}
+          : const {_fatha, _smallMim};
+      if (signs.containsAll(tanwin) &&
+          before.intersection(_shortVowels).isEmpty) {
+        signs.removeAll(tanwin);
+        before.addAll(tanwin);
       }
     }
     // The first letter's shadda joins it to the word before.
@@ -424,22 +479,34 @@ class RiwayaData {
   /// the Hafs text shows that it is that sound:
   ///  - where Hafs has a hamzat wasl (ٱ), an alif with the vowel and dot
   ///    the other scripts give it;
-  ///  - the Name, and the likes of ٱلَّذِينَ, written without the signs of
-  ///    the doubled lam;
+  ///  - the Name, and the likes of ٱلَّذِينَ and ٱلَّيۡلِ, written without the
+  ///    signs of the doubled lam;
   ///  - the length of a madd, except on an alif after a hamza, where the
   ///    sign may stand for a second hamza.
   /// Any other difference counts: words that are the same may be told
   /// apart, never the other way round.
   static bool sameReading(String own, String hafs) => _agree(own, hafs, null);
 
-  /// Whether [own] is the Hafs word [hafs], but for the differences known
-  /// to be only pronunciation ([_pronunciation]); [next] is the Hafs word
-  /// that follows, or ''.
-  static bool sameButPronounced(String own, String hafs, String next) =>
-      _agree(own, hafs, next);
+  /// Whether word [w] (from 0) of a riwaya's verse [own] is the word at its
+  /// place in the Hafs verse [hafs], but for the differences known to be
+  /// only pronunciation ([_pronunciation]). What stands around a word tells
+  /// a hamza dropped or eased in reading from another word.
+  static bool sameButPronounced(List<String> own, List<String> hafs, int w) {
+    _Letters? at(List<String> verse, int i) =>
+        i < 0 || i >= verse.length ? null : _signedLetters(verse[i]);
+    return _agree(own[w], hafs[w], (
+      ownBefore: at(own, w - 1),
+      hafsBefore: at(hafs, w - 1),
+      ownAfter: at(own, w + 1),
+      hafsAfter: at(hafs, w + 1),
+    ));
+  }
 
-  static bool _agree(String own, String hafs, String? next) {
+  static bool _agree(String own, String hafs, _Around? around) {
     final a = _signedLetters(own), b = _signedLetters(hafs);
+    if (around != null && _hamzaBeforeAlif(a, b, around)) {
+      a.replaceRange(0, 1, b.take(2));
+    }
     if (a.length != b.length || a.isEmpty) return false;
     for (var i = 0; i < a.length; i++) {
       final (letter, signs) = a[i];
@@ -447,7 +514,7 @@ class RiwayaData {
       if (hafsLetter == 'ٱ') {
         if (letter == 'ٱ' && signs.isEmpty && hafsSigns.isEmpty) continue;
         final vowels = signs.intersection(_shortVowels).length;
-        final dots = signs.intersection(_dots).length;
+        final dots = signs.where(_dotOf.containsValue).length;
         if (letter != 'ا' ||
             hafsSigns.isNotEmpty ||
             vowels > 1 ||
@@ -467,88 +534,105 @@ class RiwayaData {
       }
       if (letter == hafsLetter) {
         if (missing.isEmpty && added.isEmpty) continue;
-        final doubledLam =
-            letter == 'ل' &&
+        if (letter == 'ل' &&
             signs.isEmpty &&
-            i > 0 &&
-            i + 1 < b.length &&
-            (b[i - 1].$1 == 'ل' && b[i + 1].$1 == 'ه' ||
-                const {'ٱ', 'ل'}.contains(b[i - 1].$1) &&
-                    const {'ذ', 'ت'}.contains(b[i + 1].$1) &&
-                    !a[i + 1].$2.contains(_shadda)) &&
-            setEquals(missing, const {_shadda, _fatha});
-        if (doubledLam) continue;
+            setEquals(missing, const {_shadda, _fatha}) &&
+            _bareDoubledLam(a, b, i)) {
+          continue;
+        }
       }
-      if (next == null || !_pronunciation(a, b, i, missing, added, next)) {
+      if (around == null || !_pronunciation(a, b, i, missing, added, around)) {
         return false;
       }
     }
     return true;
   }
 
+  /// Whether lam [i], without a sign in [a], is the doubled one of [b], and
+  /// not the article's before another letter: in the Name, or before a
+  /// letter that is not doubled for it (ٱلَّذِينَ, ٱلَّتِي) or has no vowel
+  /// (ٱلَّيۡلِ).
+  static bool _bareDoubledLam(_Letters a, _Letters b, int i) {
+    if (i == 0 || i + 1 >= b.length) return false;
+    final before = b[i - 1].$1, after = b[i + 1].$1;
+    if (before == 'ل' && after == 'ه') return true;
+    if (before != 'ٱ' && before != 'ل') return false;
+    return const {'ذ', 'ت'}.contains(after) && !a[i + 1].$2.contains(_shadda) ||
+        after == 'ي' && a[i + 1].$2.isEmpty && b[i + 1].$2.isEmpty;
+  }
+
   /// Whether what tells letter [i] of a riwaya's word [a] from that of the
   /// Hafs word [b] ([missing] and [added] signs, or a hamza's seat) is one
   /// of the known ways the riwayat pronounce the same word:
   ///  - a fatha tilted (imala, taqlil), by its sign;
-  ///  - the plural mim at the end of a word given its damma;
-  ///  - a hamza eased into its seat, and its vowel given to the letter
-  ///    without a vowel before it, in the word or at the end of the one
-  ///    before;
-  ///  - هۡوَ and هۡيَ after و, ف or ل.
+  ///  - the plural mim given its damma and small waw, or a kasra after
+  ///    that of its ha before a hamzat wasl (بِهِمِ ٱلۡأَسۡبَابُ);
+  ///  - the speaker's ya given a fatha, after its kasra. The other way
+  ///    round is not accepted: a ya without its fatha may be a verb in
+  ///    another mood (فَيُوحِيَ in 42:51);
+  ///  - a hamza dropped or eased ([_easedHamza]), and its vowel given to the
+  ///    letter without a vowel before it: the lam of the article, or the end
+  ///    of the word before;
+  ///  - هۡوَ and هۡيَ after و, ف or ل;
+  ///  - ذ or ث joined into the ta after it (ٱتَّخَذتُّمُ);
+  ///  - the alif of أَنَا۠ without the sign that it is said only in pause.
   static bool _pronunciation(
-    List<(String, Set<int>)> a,
-    List<(String, Set<int>)> b,
+    _Letters a,
+    _Letters b,
     int i,
     Set<int> missing,
     Set<int> added,
-    String next,
+    _Around around,
   ) {
-    final (letter, signs) = a[i];
+    final (letter, _) = a[i];
     final (hafsLetter, hafsSigns) = b[i];
-    final last = i == b.length - 1;
-    if (letter != hafsLetter) {
-      final seat = switch (hafsLetter) {
-        'أ' || 'إ' => 'ا',
-        'ؤ' => 'و',
-        'ئ' => 'ي',
-        _ => null,
-      };
-      if (letter != seat) return false;
-      final vowel = hafsSigns.intersection(_vowels);
-      final rest = {...signs}..remove(_madd);
-      final dot = rest.intersection(_dots);
-      rest.removeAll(dot);
-      // A dot is where the vowel was: below for a kasra only.
-      if (dot.length > 1 ||
-          dot.contains(0x06EA) != vowel.contains(_kasra) && dot.isNotEmpty) {
-        return false;
-      }
-      if (setEquals(rest, {...hafsSigns}..remove(_madd))) return true;
-      // Its vowel has gone to the letter before, which had none: otherwise
-      // it may be a hamzat wasl (فَٱسۡرِ for فَأَسۡرِ).
-      return rest.isEmpty &&
-          (dot.isNotEmpty ||
-              i > 0 &&
-                  b[i - 1].$2.intersection(_vowels).isEmpty &&
-                  setEquals(a[i - 1].$2.intersection(_vowels), vowel));
-    }
+    if (letter != hafsLetter) return _easedHamza(a, b, i, around);
     if (setEquals(missing, const {_fatha}) &&
         added.length == 1 &&
-        const {0x06EA, 0x065C, 0x06E2}.contains(added.single)) {
+        _tilts.contains(added.single)) {
       return true;
     }
+    final last = i == b.length - 1;
+    if (setEquals(missing, const {_saidInPause})) {
+      return added.isEmpty && last && letter == 'ا';
+    }
+    if (setEquals(added, const {_shadda})) {
+      return missing.isEmpty &&
+          letter == 'ت' &&
+          i > 0 &&
+          const {'ذ', 'ث'}.contains(b[i - 1].$1) &&
+          b[i - 1].$2.isEmpty;
+    }
+    if (last &&
+        letter == 'م' &&
+        setEquals(missing, const {_damma}) &&
+        setEquals(added, const {_kasra})) {
+      return i > 0 &&
+          b[i - 1].$1 == 'ه' &&
+          b[i - 1].$2.contains(_kasra) &&
+          around.hafsAfter?.first.$1 == 'ٱ';
+    }
     if (missing.isEmpty && hafsSigns.intersection(_vowels).isEmpty) {
-      if (last && letter == 'م' && added.contains(_damma)) {
-        return added.difference(const {_damma, 0x06E5}).isEmpty;
+      if (last) {
+        if (letter == 'م' && setEquals(added, const {_damma, _smallWaw})) {
+          return true;
+        }
+        if (letter == 'ي' &&
+            i > 0 &&
+            setEquals(added, const {_fatha}) &&
+            a[i - 1].$2.contains(_kasra) &&
+            b[i - 1].$2.contains(_kasra)) {
+          return true;
+        }
       }
-      final after = last ? _signedLetters(next) : b.sublist(i + 1);
-      if (after.isEmpty || !const {'ء', 'أ', 'إ'}.contains(after.first.$1)) {
-        return false;
-      }
-      // An eased hamza within the word: its seat is left bare.
-      if (!last && a[i + 1].$1 != 'ا') return false;
-      final vowel = after.first.$2.intersection(_vowels);
-      return setEquals(added, vowel.isEmpty ? const {_fatha} : vowel);
+      final end = i == _lastSaid(b);
+      if (!end && letter != 'ل') return false;
+      final hamza = end ? around.hafsAfter?.first : b[i + 1];
+      final seat = end ? around.ownAfter?.first : a[i + 1];
+      return hamza != null &&
+          const {'ء', 'أ', 'إ'}.contains(hamza.$1) &&
+          seat?.$1 == 'ا' &&
+          setEquals(added, _vowelOf(hamza));
     }
     if (letter == 'ه' &&
         added.isEmpty &&
@@ -560,6 +644,102 @@ class RiwayaData {
           const {'و', 'ي'}.contains(b[2].$1);
     }
     return false;
+  }
+
+  /// Whether [a] is [b] without its first hamza, dropped before an alif:
+  /// one letter with the small alif is left of two (اٰمَنَ for ءَامَنَ).
+  static bool _hamzaBeforeAlif(_Letters a, _Letters b, _Around around) =>
+      a.length + 1 == b.length &&
+      a.isNotEmpty &&
+      a[0].$1 == 'ا' &&
+      setEquals(a[0].$2, const {_smallAlif}) &&
+      b[0].$1 == 'ء' &&
+      setEquals(b[0].$2, const {_fatha}) &&
+      b[1].$1 == 'ا' &&
+      b[1].$2.isEmpty &&
+      _passedBack(const {_fatha}, around);
+
+  /// Whether letter [i] of [a], a bare alif, waw or ya, is the hamza that
+  /// [b] has there, as the riwayat drop or ease it. The text must show it,
+  /// or it may be another word (فَٱسۡرِ for فَأَسۡرِ, أَوۡ أَمِنَ for أَوَأَمِنَ,
+  /// لِيَهَبَ for لِأَهَبَ, حَٰمِيَةٖ for حَمِئَةٖ):
+  ///  - without a vowel, it is a long vowel (يُومِنُونَ);
+  ///  - at the start of a word it keeps its vowel, or the dot that stands
+  ///    for it, and the word before ends as one a hamza is dropped or eased
+  ///    after;
+  ///  - after the lam of the article it is bare, and the lam has its vowel;
+  ///  - on a waw or a ya it has the dot of its vowel.
+  static bool _easedHamza(_Letters a, _Letters b, int i, _Around around) {
+    final (letter, signs) = a[i];
+    final (hafsLetter, hafsSigns) = b[i];
+    final seat = switch (hafsLetter) {
+      'أ' || 'إ' => 'ا',
+      'ؤ' => 'و',
+      'ئ' => 'ي',
+      _ => null,
+    };
+    if (letter != seat) return false;
+    final own = signs.difference(const {_madd});
+    final had = hafsSigns.difference(const {_madd});
+    final vowel = _vowelOf(b[i]);
+    final dot = _dotOf[vowel.firstOrNull];
+    final dotted = own.remove(dot);
+    final kept = setEquals(own, had) || dotted && own.isEmpty;
+    if (i == 0) {
+      return kept &&
+          (_passedBack(vowel, around) ||
+              dotted && _endsInHamza(around.hafsBefore!));
+    }
+    if (vowel.isEmpty) return own.isEmpty && had.isEmpty;
+    if (seat != 'ا') return dotted && kept;
+    return !dotted &&
+        own.isEmpty &&
+        b[i - 1].$1 == 'ل' &&
+        b[i - 1].$2.intersection(_vowels).isEmpty &&
+        setEquals(a[i - 1].$2.intersection(_vowels), vowel);
+  }
+
+  /// The vowel of a hamza: أٓ is one with a fatha, and an alif after it.
+  static Set<int> _vowelOf((String, Set<int>) hamza) {
+    final vowel = hamza.$2.intersection(_vowels);
+    return vowel.isEmpty && hamza.$2.contains(_madd) ? const {_fatha} : vowel;
+  }
+
+  /// Whether the [vowel] of a hamza that starts a word can have passed to
+  /// the word before: that word ends without a vowel in Hafs and with this
+  /// one here, or in a tanwin in both. The first word of a verse is joined
+  /// to the verse before, which is not looked at.
+  static bool _passedBack(Set<int> vowel, _Around around) {
+    final own = around.ownBefore, hafs = around.hafsBefore;
+    if (own == null || hafs == null) return true;
+    final e = _lastSaid(hafs) - hafs.length;
+    if (own.length + e < 0) return false;
+    final had = hafs[hafs.length + e].$2.intersection(_vowels);
+    final has = own[own.length + e].$2.intersection(_vowels);
+    if (had.any(_tanwin.contains)) return setEquals(had, has);
+    return had.isEmpty && setEquals(has, vowel);
+  }
+
+  /// Whether [word] ends in a hamza with a vowel.
+  static bool _endsInHamza(_Letters word) {
+    final (letter, signs) = word[_lastSaid(word)];
+    return const {'ء', 'أ', 'إ', 'ؤ', 'ئ'}.contains(letter) &&
+        signs.intersection(_vowels).isNotEmpty;
+  }
+
+  /// The place of the last letter of [word] that is said: a bare alif after
+  /// a tanwin, or after the waw of a plural or of a hamza, is not.
+  static int _lastSaid(_Letters word) {
+    final last = word.length - 1;
+    if (last == 0) return last;
+    final (letter, signs) = word[last];
+    final (before, its) = word[last - 1];
+    final silent =
+        (letter == 'ا' || letter == 'ى') &&
+        signs.intersection(_vowels).isEmpty &&
+        (its.contains(0x064B) ||
+            letter == 'ا' && const {'و', 'ؤ'}.contains(before));
+    return silent ? last - 1 : last;
   }
 
   /// The words of Hafs verse [ayah] of [surah] ([hafsWords]) that this
@@ -586,9 +766,8 @@ class RiwayaData {
     final v = fromHafs(surah, ayah);
     final own = words(v.surah, v.ayah);
     if (own.length != hafsWords.length) return false;
-    for (final (i, hafs) in hafsWords.indexed) {
-      final next = i + 1 < hafsWords.length ? hafsWords[i + 1] : '';
-      if (!sameButPronounced(own[i], hafs, next)) return false;
+    for (var w = 0; w < own.length; w++) {
+      if (!sameButPronounced(own, hafsWords, w)) return false;
     }
     return true;
   }
