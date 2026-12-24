@@ -26,6 +26,7 @@ import 'package:tibyan/features/mushaf/data/page_pack.dart';
 import 'package:tibyan/features/mushaf/data/svg_contours.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/data/svg_words.dart';
+import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
@@ -371,6 +372,7 @@ PageInteraction hiddenInteraction(
   PageFill? fill,
   void Function(Canvas, Rect Function(Rect))? overlay,
   MemorizeSession? memo,
+  HiddenPlace place = HiddenPlace.blank,
 }) {
   memo ??= switch (mode) {
     HideMode.memorize => MemorizeSession(),
@@ -397,6 +399,7 @@ PageInteraction hiddenInteraction(
     coveredWords: memo?.hiddenOn(d.boxes) ?? const {},
     cueWords: memo?.cuesOn(d.boxes) ?? const {},
     wordOverlay: overlay,
+    hiddenPlace: place,
   );
 }
 
@@ -420,7 +423,8 @@ Widget _pageWidget(MushafEdition e, int page, PageInteraction x) => switch (e) {
 
 final _places = <String, Rect Function(Rect)>{};
 
-/// Draws [page] in [mode] at [size] (logical), with [ratio] pixels each.
+/// Draws [page] in [mode] at [size] (logical), with [ratio] pixels each;
+/// [shift] moves it that much on the picture.
 Future<PageShot> shootHidden(
   WidgetTester tester,
   ProviderContainer container,
@@ -433,6 +437,8 @@ Future<PageShot> shootHidden(
   ThemeModeId theme = ThemeModeId.light,
   String style = 'zakhrafa',
   MemorizeSession? memo,
+  HiddenPlace hiddenPlace = HiddenPlace.blank,
+  Offset shift = Offset.zero,
   int rounds = 40,
 }) async {
   final edition = container.read(editionProvider);
@@ -445,6 +451,7 @@ Future<PageShot> shootHidden(
     data,
     fill: fill,
     memo: memo,
+    place: hiddenPlace,
     overlay: (_, f) => toScreen = f,
   );
   final Widget body;
@@ -472,7 +479,12 @@ Future<PageShot> shootHidden(
     body = ColoredBox(
       color: t.bg,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: EdgeInsets.fromLTRB(
+          6 + shift.dx,
+          4 + shift.dy,
+          6 - shift.dx,
+          4 - shift.dy,
+        ),
         child: _pageWidget(edition, page, interaction),
       ),
     );
@@ -519,7 +531,7 @@ Future<PageShot> shootHidden(
   final f = toScreen ?? _places[place];
   return PageShot(bytes, w, h, (r) {
     if (f == null) return Rect.zero;
-    final s = f(r).shift(const Offset(6, 4));
+    final s = f(r).shift(const Offset(6, 4) + shift);
     return Rect.fromLTRB(
       s.left * ratio,
       s.top * ratio,

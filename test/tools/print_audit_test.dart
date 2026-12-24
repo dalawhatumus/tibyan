@@ -1,0 +1,457 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tibyan/core/db/ayahinfo_database.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/features/mushaf/data/compiled_svg.dart';
+import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/data/writing_lines.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/image_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/shamarly_page.dart';
+import 'package:tibyan/features/print/pdf_file.dart';
+import 'package:tibyan/features/print/print_page.dart';
+
+import '../testing/hidden_pages.dart';
+import '../testing/print_checks.dart';
+
+/// Not a test of the suite: the audit of the writing lines, the faint text
+/// and the printed pages, over every page of an edition. tools/audit_print.sh
+/// sets it up and sums up.
+///
+///   PRINT_AUDIT=warsh       a [MushafEdition]'s name
+///   HIDE_PACK=folder        its unpacked pack; or HIDE_PACKS, a folder with
+///                           every pack as installed (`packs/<pack id>/`)
+///   PRINT_PAGES=3-60        the pages
+///   PRINT_OUT=folder        `<edition>.jsonl`, a line a page
+///   PRINT_SAVE=1            saves the pictures of each page
+///
+/// Each page is drawn by the app's own widget: whole, with nothing but what
+/// is never hidden, with lines, and faint. It is printed (lines, faint and
+/// the page as it is) on a sheet of the page's own size, turned back into
+/// pictures by poppler (pdftoppm), and these held against each other and
+/// against the edition's own artwork. See ../testing/print_checks.dart.
+void main() {
+  final env = Platform.environment;
+  final name = env['PRINT_AUDIT'];
+
+  testWidgets(
+    'writing lines and print of $name',
+    (tester) async {
+      final edition = editionNamed(name!);
+      final root = env['HIDE_PACK'] == null
+          ? Directory(env['HIDE_PACKS']!)
+          : packRootOf(Directory(env['HIDE_PACK']!), edition);
+      final range = env['PRINT_PAGES']!.split('-');
+      final out = Directory(env['PRINT_OUT'] ?? 'build/print_audit')
+        ..createSync(recursive: true);
+      final log = File('${out.path}/$name.jsonl');
+      final save = env['PRINT_SAVE'] == '1';
+      final pages = HiddenPages.open(root);
+      final c = await pages.container(tester, edition);
+      late WidgetRef ref;
+      final finder = UncontrolledProviderScope(
+        container: c,
+        child: Consumer(
+          builder: (_, r, _) {
+            ref = r;
+            return const SizedBox();
+          },
+        ),
+      );
+      MushafPage.clearBaked();
+      final work = Directory.systemTemp.createTempSync('print_audit');
+
+      for (
+        var page = int.parse(range.first);
+        page <= int.parse(range.last);
+        page++
+      ) {
+        final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
+        final screen = <String>[], print = <String>[];
+        final noText = data.verses.isEmpty;
+        var kept = const <Object>[];
+        late final List<_Row> rows;
+
+        if (!noText) {
+          rows = (await tester.runAsync(() => _rowsOf(c, page, data)))!;
+          debugLastInk = null;
+          Future<PageShot> shot(HideMode mode, [HiddenPlace? place]) =>
+              shootHidden(
+                tester,
+                c,
+                page,
+                mode,
+                data,
+                size: const Size(412, 860),
+                ratio: 1.5,
+                hiddenPlace: place ?? HiddenPlace.blank,
+              );
+          final whole = await shot(HideMode.none);
+          final only = await shot(HideMode.recite);
+          final lines = await shot(HideMode.memorize, HiddenPlace.lines);
+          final faint = await shot(HideMode.memorize, HiddenPlace.faint);
+          final [all, k, l, f] = [
+            for (final s in [whole, only, lines, faint])
+              Ink.ofRgba(s.bytes, s.width),
+          ];
+          Rect at(int line, Rect r) => data.drawnAt(lines, line, r);
+          final opening = data.lines.whole;
+          final markers = [
+            for (final m in data.markers)
+              at(data.lines.lineOf(m.center.dy), m),
+          ];
+          final bands = [
+            for (final (j, r) in rows.indexed)
+              (band: at(opening ? 0 : j, r.band), text: r.text),
+          ];
+          final pitch = opening ? bands.first.band.height : _pitchOf(bands);
+          screen
+            ..addAll(
+              checkWritingLines(
+                all: all,
+                kept: k,
+                lines: l,
+                rows: bands,
+                markers: markers,
+                pitch: pitch,
+                opening: opening,
+              ),
+            )
+            ..addAll(
+              checkFaint(all: all, kept: k, faint: f, strength: faintInk),
+            );
+          final same = await exactly(tester, whole, only, data, faint: 0);
+          if (same.left > 0) screen.add('ink left hidden: ${same.left} px');
+          if (same.lost > 0) screen.add('kept ink gone: ${same.lost} px');
+          if (keptInText(data).isNotEmpty) screen.add('text taken for a header');
+          kept = _keptPieces(data);
+          if (save) {
+            for (final (n, i) in [('s_all', all), ('s_lines', l), ('s_faint', f)]) {
+              _savePgm(File('${out.path}/${name}_p${page}_$n.pgm'), i);
+            }
+          }
+        }
+
+        // -- printed ------------------------------------------------------
+        await tester.pumpWidget(finder);
+        final (written, box) = (await tester.runAsync(() async {
+          final lines = await printedPage(
+            ref,
+            page,
+            content: PrintContent.lines,
+            original: true,
+            blackWhite: false,
+          );
+          final faint = await printedPage(
+            ref,
+            page,
+            content: PrintContent.faint,
+            original: false,
+            blackWhite: false,
+          );
+          final arts = [lines.original, lines.hidden, faint.hidden];
+          final file = File('${work.path}/$page.pdf');
+          final pdf = await PdfFile.create(file);
+          final box = arts.first!.box;
+          for (final art in arts.nonNulls) {
+            final id = await pdf.addDrawing(
+              art.drawing,
+              box: (art.box.left, art.box.top, art.box.right, art.box.bottom),
+              images: {
+                if (art.image case final i?) 'I': await pdf.addImage(i),
+              },
+            );
+            await pdf.addPage(
+              box.width,
+              box.height,
+              'q 1 0 0 -1 ${pdfNumber(-box.left, 4)} '
+              '${pdfNumber(box.bottom, 4)} cm /P Do Q',
+              {'P': id},
+            );
+          }
+          await pdf.finish();
+          return (file, box);
+        }))!;
+        // Three pixels to a unit of an outlined page; an image's own pixels.
+        final scale = edition.isSvg ? 3.0 : 1.0;
+        final w = (box.width * scale).round(), h = (box.height * scale).round();
+        final art = (await tester.runAsync(
+          () => _artwork(ref, edition, page, box, w, h),
+        ))!;
+        final made = (await tester.runAsync(() async {
+          final base = '${work.path}/$page';
+          final run = await Process.run('nice', [
+            ...['-n', '15', 'pdftoppm', '-gray'],
+            ...['-scale-to-x', '$w', '-scale-to-y', '$h'],
+            written.path,
+            base,
+          ]);
+          if (run.exitCode != 0) throw StateError('${run.stderr}');
+          final files = [
+            for (var i = 1; i <= 3; i++) File('$base-$i.pgm'),
+          ].where((f) => f.existsSync()).toList();
+          final out = [for (final f in files) Ink.ofPgm(f.readAsBytesSync())];
+          for (final f in [written, ...files]) {
+            f.deleteSync();
+          }
+          return out;
+        }))!;
+        final original = made.first;
+        print.addAll(checkSame(art, original, 'print against the artwork'));
+        if (noText) {
+          if (made.length != 1) print.add('${made.length} pictures of a cover');
+        } else {
+          final [_, l, f] = made;
+          final k = keptOf(original, f, faintInk);
+          Rect at(Rect r) => Rect.fromLTRB(
+            (r.left - box.left) * w / box.width,
+            (r.top - box.top) * h / box.height,
+            (r.right - box.left) * w / box.width,
+            (r.bottom - box.top) * h / box.height,
+          );
+          final opening = data.lines.whole;
+          final bands = [
+            for (final r in rows) (band: at(r.band), text: r.text),
+          ];
+          print
+            ..addAll(
+              checkWritingLines(
+                all: original,
+                kept: k,
+                lines: l,
+                rows: bands,
+                markers: [for (final m in data.markers) at(m)],
+                pitch: opening ? bands.first.band.height : _pitchOf(bands),
+                opening: opening,
+              ),
+            )
+            ..addAll(
+              checkFaint(all: original, kept: k, faint: f, strength: faintInk),
+            )
+            ..addAll(
+              checkKeptPlaces(k, [
+                for (final m in data.markers) at(m),
+                for (final p in debugLastInk!.parts)
+                  if (p.unit < 0) at(p.bounds),
+              ]),
+            );
+          if (save) {
+            for (final (n, i) in [
+              ('p_all', original),
+              ('p_lines', l),
+              ('p_faint', f),
+              ('p_kept', k),
+              ('p_art', art),
+            ]) {
+              _savePgm(File('${out.path}/${name}_p${page}_$n.pgm'), i);
+            }
+          }
+        }
+        log.writeAsStringSync(
+          '${jsonEncode({
+            'page': page,
+            if (noText) 'no text': true,
+            'rows': noText ? 0 : rows.where((r) => r.text).length,
+            'screen': screen,
+            'print': print,
+            if (kept.isNotEmpty) 'kept': kept,
+          })}\n',
+          mode: FileMode.append,
+        );
+      }
+      work.deleteSync(recursive: true);
+      await tester.runAsync(pages.close);
+    },
+    skip: name == null,
+    timeout: const Timeout(Duration(hours: 2)),
+  );
+}
+
+typedef _Row = ({Rect band, bool text});
+
+double _pitchOf(List<PageRow> bands) =>
+    (bands.last.band.top - bands[1].band.top) / (bands.length - 2);
+
+/// The page's lines, and which are text by the verses on them: not by the
+/// words' boxes, which the writing lines are made from.
+Future<List<_Row>> _rowsOf(
+  ProviderContainer c,
+  int page,
+  HiddenPageData data,
+) async {
+  final pieces = [
+    for (final u in data.units.values)
+      for (final piece in u.pieces) ...piece,
+  ];
+  if (!data.lines.whole) {
+    return [
+      for (var j = 0; j < data.lines.tops.length; j++)
+        (
+          band: Rect.fromLTRB(
+            0,
+            data.lines.tops[j],
+            1,
+            data.lines.bottoms[j],
+          ),
+          text: pieces.any((r) {
+            final middle = (data.lines.tops[j] + data.lines.bottoms[j]) / 2;
+            return r.top < middle && r.bottom > middle;
+          }),
+        ),
+    ];
+  }
+  // An opening page: the lines of the verses' boxes; or, of outlines, the
+  // heights their corners are at.
+  final edition = c.read(editionProvider);
+  final edges = <double>[];
+  if (edition.isSvg) {
+    final g = await c.read(svgPageGeometryProvider(page).future);
+    final ys = [
+      for (final p in g.polygons)
+        for (final r in outlineRects(p.path)) ...[r.top, r.bottom],
+    ]..sort();
+    for (final y in ys) {
+      if (edges.isEmpty || y - edges.last > 8) edges.add(y);
+    }
+  } else {
+    final lines = <int, Rect>{};
+    void add(int line, Rect r) =>
+        lines[line] = lines[line]?.expandToInclude(r) ?? r;
+    if (edition == MushafEdition.madina1405) {
+      final List<GlyphRow> rows = await c
+          .read(ayahInfoDatabaseProvider)!
+          .page(page);
+      for (final r in rows) {
+        add(
+          r.lineNumber,
+          Rect.fromLTRB(
+            r.minX.toDouble(),
+            r.minY.toDouble(),
+            r.maxX.toDouble(),
+            r.maxY.toDouble(),
+          ),
+        );
+      }
+    } else {
+      for (final b
+          in await c.read(mushafRepositoryProvider).shamarlyVerseBoxes(page)) {
+        add(
+          b.line,
+          Rect.fromLTRB(
+            b.x0.toDouble(),
+            b.y0.toDouble(),
+            b.x1.toDouble(),
+            b.y1.toDouble(),
+          ),
+        );
+      }
+    }
+    final order = [for (final j in lines.keys.toList()..sort()) lines[j]!];
+    edges
+      ..add(order.first.top)
+      ..addAll([
+        for (var i = 1; i < order.length; i++)
+          (order[i - 1].center.dy + order[i].center.dy) / 2,
+      ])
+      ..add(order.last.bottom);
+  }
+  return [
+    for (var i = 1; i < edges.length; i++)
+      (band: Rect.fromLTRB(0, edges[i - 1], 1, edges[i]), text: true),
+  ];
+}
+
+/// How many pieces of ink stay on each line that is no text (and, on an
+/// opening page, above the text): a surah's header, or a basmala, which has
+/// the same number on all pages.
+List<Object> _keptPieces(HiddenPageData data) {
+  final n = <int, int>{};
+  for (final p in debugLastInk!.parts) {
+    if (p.unit != InkPart.fixed || p.bounds.right < -20) continue;
+    if (data.markers.any((m) => m.contains(p.bounds.center))) continue;
+    final j = data.lines.whole ? -1 : data.lines.lineOf(p.bounds.center.dy);
+    n[j] = (n[j] ?? 0) + 1;
+  }
+  return [
+    for (final j in n.keys.toList()..sort()) [j, n[j]!],
+  ];
+}
+
+/// The edition's own artwork of [page], by Flutter, not by the print code:
+/// [box] of it, black on white, [w] by [h].
+Future<Ink> _artwork(
+  WidgetRef ref,
+  MushafEdition edition,
+  int page,
+  Rect box,
+  int w,
+  int h,
+) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..drawColor(const Color(0xFFFFFFFF), BlendMode.src)
+    ..scale(w / box.width, h / box.height)
+    ..translate(-box.left, -box.top);
+  if (edition.isSvg) {
+    final svg = await ref.read(pageStoreProvider).svg(page);
+    final view = svgViewBox(svg);
+    final info = await compiledSvgPicture(svg, name: 'artwork $page');
+    canvas
+      ..saveLayer(
+        null,
+        Paint()
+          ..colorFilter = const ColorFilter.mode(
+            Color(0xFF000000),
+            BlendMode.srcIn,
+          ),
+      )
+      ..translate(view.left, view.top)
+      ..drawPicture(info.picture)
+      ..restore();
+  } else {
+    final data = await (edition == MushafEdition.shamarly
+        ? loadShamarlyPage(ref, page)
+        : loadOldPage(ref, page));
+    canvas.drawImage(
+      data.image,
+      Offset.zero,
+      // The Shamarly cover is shown as it is, its paper too.
+      data.pieces.isEmpty || data.alphaInk
+          ? Paint()
+          : (Paint()
+              ..colorFilter = inkFilter(
+                const Color(0xFF000000),
+                alphaInk: false,
+              )),
+    );
+  }
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(w, h);
+  final px = (await image.toByteData())!;
+  image.dispose();
+  picture.dispose();
+  final out = Uint8List(w * h);
+  for (var i = 0; i < out.length; i++) {
+    out[i] =
+        255 -
+        (299 * px.getUint8(i * 4) +
+                587 * px.getUint8(i * 4 + 1) +
+                114 * px.getUint8(i * 4 + 2)) ~/
+            1000;
+  }
+  return Ink(out, w);
+}
+
+void _savePgm(File file, Ink ink) => file.writeAsBytesSync([
+  ...ascii.encode('P5\n${ink.width} ${ink.height}\n255\n'),
+  for (final v in ink.at) math.max(0, 255 - v),
+]);
