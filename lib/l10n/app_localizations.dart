@@ -3479,7 +3479,7 @@ abstract class AppLocalizations {
   /// No description provided for @tajweedNoDataRiwaya.
   ///
   /// In ar, this message translates to:
-  /// **'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.'**
+  /// **'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري والسوسي وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.'**
   String get tajweedNoDataRiwaya;
 
   /// No description provided for @tajweedHamzatWasl.
@@ -3608,6 +3608,12 @@ abstract class AppLocalizations {
   /// **'مصحف المدينة برواية الدوري عن أبي عمرو'**
   String get editionDouri;
 
+  /// No description provided for @editionSousi.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية السوسي عن أبي عمرو'**
+  String get editionSousi;
+
   /// No description provided for @editionShubah.
   ///
   /// In ar, this message translates to:
@@ -3631,6 +3637,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'رواية الدوري عن أبي عمرو'**
   String get riwayaDouri;
+
+  /// No description provided for @riwayaSousi.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية السوسي عن أبي عمرو'**
+  String get riwayaSousi;
 
   /// No description provided for @riwayaShubah.
   ///
@@ -3702,6 +3714,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'نص الآية في {riwaya}'**
   String riwayaVerseText(String riwaya);
+
+  /// No description provided for @riwayaNoRecitation.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد في التطبيق بعد تلاوة لهذه الرواية: {riwaya}.'**
+  String riwayaNoRecitation(String riwaya);
 
   /// No description provided for @riwayaRecitersNote.
   ///

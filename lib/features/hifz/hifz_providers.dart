@@ -137,6 +137,7 @@ Future<Map<VerseKey, List<Rect>>> _verseLines(
     case MushafEdition.warsh ||
         MushafEdition.qalun ||
         MushafEdition.douri ||
+        MushafEdition.sousi ||
         MushafEdition.shubah:
       break;
     case MushafEdition.shamarly:

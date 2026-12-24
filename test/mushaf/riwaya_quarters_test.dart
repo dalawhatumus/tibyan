@@ -5,7 +5,7 @@ import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
 import 'package:tibyan/features/mushaf/data/riwaya_quarters.dart';
 
 void main() {
-  const ids = ['warsh', 'qalun', 'douri', 'shubah'];
+  const ids = ['warsh', 'qalun', 'douri', 'sousi', 'shubah'];
 
   test('each riwaya has its 240 quarters, in order', () {
     for (final id in ids) {

@@ -15,7 +15,7 @@ enum LanguageSetting { system, ar, en }
 
 /// Mushaf edition shown in the page view: the two Madina prints and the
 /// Shamarly (Egyptian) print in the riwaya of Hafs, and the KFGQPC Madina
-/// mushafs of four other riwayat.
+/// mushafs of five other riwayat.
 enum MushafEdition {
   madina1441,
   madina1405,
@@ -23,13 +23,14 @@ enum MushafEdition {
   warsh,
   qalun,
   douri,
+  sousi,
   shubah,
 }
 
 /// The riwaya an edition is printed in. Verse numbers follow the riwaya's
 /// own count; tafsir, translation and bookmarks use Hafs numbers, reached
 /// through each riwaya's verse map.
-enum Riwaya { hafs, warsh, qalun, douri, shubah }
+enum Riwaya { hafs, warsh, qalun, douri, sousi, shubah }
 
 extension MushafEditionPages on MushafEdition {
   /// Pages of the printed mushaf, numbered from 1. Shamarly: page 1 is the
@@ -40,6 +41,7 @@ extension MushafEditionPages on MushafEdition {
     MushafEdition.warsh => Riwaya.warsh,
     MushafEdition.qalun => Riwaya.qalun,
     MushafEdition.douri => Riwaya.douri,
+    MushafEdition.sousi => Riwaya.sousi,
     MushafEdition.shubah => Riwaya.shubah,
     _ => Riwaya.hafs,
   };

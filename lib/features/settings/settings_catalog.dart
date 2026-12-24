@@ -235,7 +235,7 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
         'edition',
         (l) => l.onbEditionTitle,
         (c, r) => const _EditionPicker(),
-        keywords: 'طبعة مصحف المدينة الشمرلي ورش قالون الدوري شعبة رواية edition riwaya warsh qalun shamarly',
+        keywords: 'طبعة مصحف المدينة الشمرلي ورش قالون الدوري السوسي شعبة رواية edition riwaya warsh qalun douri sousi susi shamarly',
       ),
       SettingEntry(
         'downloadAllEditions',

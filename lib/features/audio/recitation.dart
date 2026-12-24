@@ -50,6 +50,20 @@ final currentReciterProvider = FutureProvider<ReciterRow?>((ref) async {
       reciters.firstOrNull;
 });
 
+/// Counts the times listening was asked for in a riwaya that has no
+/// recitation in the app (al-Susi's mushaf for now), so the page can say so
+/// instead of doing nothing.
+class NoRecitation extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void asked() => state++;
+}
+
+final noRecitationProvider = NotifierProvider<NoRecitation, int>(
+  NoRecitation.new,
+);
+
 /// The verse playing at [ms], or null before the first timed verse.
 int? ayahAt(List<AyahTimingRow> timings, int ms) {
   int? found;
@@ -820,6 +834,7 @@ class RecitationController extends Notifier<RecitationState> {
     _next = null;
     if (reciter == null) {
       _loading = false;
+      ref.read(noRecitationProvider.notifier).asked();
       return;
     }
     final hosts = ref.read(audioHostsProvider.notifier);

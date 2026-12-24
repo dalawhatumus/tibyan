@@ -166,7 +166,7 @@ void main() {
   });
 
   group('riwaya editions', () {
-    test('four riwayat, each its own pack on the mirror', () {
+    test('five riwayat, each its own pack on the mirror', () {
       final riwayat = [
         for (final e in MushafEdition.values)
           if (e.isRiwaya) e,
@@ -175,6 +175,7 @@ void main() {
         'warsh',
         'qalun',
         'douri',
+        'sousi',
         'shubah',
       ]);
       for (final e in riwayat) {

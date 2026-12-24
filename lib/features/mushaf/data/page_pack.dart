@@ -149,6 +149,13 @@ class PagePackSpec {
     '50f9614972b0142e469194c6ce6a3f9f69ea5bc9ab4957517750477f6abba0e9',
     79442809,
   );
+  /// Al-Susi: outlines traced from the Complex's own PDF of the print
+  /// (tools/trace_print_pages.py), which holds pictures and no vectors.
+  static final sousi = _riwaya(
+    'sousi',
+    '0000000000000000000000000000000000000000000000000000000000000000',
+    1,
+  );
   static final shubah = _riwaya(
     'shubah',
     '3c5ee135d7421ca6572384e55ee352c036a5997999aa84d8e81126bde1f71404',
@@ -176,6 +183,7 @@ class PagePackSpec {
     warsh,
     qalun,
     douri,
+    sousi,
     shubah,
     semantic,
   ];
@@ -187,6 +195,7 @@ class PagePackSpec {
     MushafEdition.warsh => warsh,
     MushafEdition.qalun => qalun,
     MushafEdition.douri => douri,
+    MushafEdition.sousi => sousi,
     MushafEdition.shubah => shubah,
   };
 }

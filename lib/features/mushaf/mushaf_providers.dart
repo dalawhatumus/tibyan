@@ -269,6 +269,7 @@ String editionName(AppLocalizations l, MushafEdition e) => switch (e) {
   MushafEdition.warsh => l.editionWarsh,
   MushafEdition.qalun => l.editionQalun,
   MushafEdition.douri => l.editionDouri,
+  MushafEdition.sousi => l.editionSousi,
   MushafEdition.shubah => l.editionShubah,
 };
 
@@ -278,6 +279,7 @@ String riwayaName(AppLocalizations l, Riwaya r) => switch (r) {
   Riwaya.warsh => l.riwayaWarsh,
   Riwaya.qalun => l.riwayaQalun,
   Riwaya.douri => l.riwayaDouri,
+  Riwaya.sousi => l.riwayaSousi,
   Riwaya.shubah => l.riwayaShubah,
 };
 

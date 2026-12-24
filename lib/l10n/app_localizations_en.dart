@@ -2059,7 +2059,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tajweedNoDataRiwaya =>
-      'No tajweed colouring in the riwaya mushafs (Warsh, Qalun, al-Duri, Shu‘bah): there is no reliable rule data for these riwayat yet, and we add no rule without a source. The colouring works in the Hafs mushafs.';
+      'No tajweed colouring in the riwaya mushafs (Warsh, Qalun, al-Duri, al-Susi, Shu‘bah): there is no reliable rule data for these riwayat yet, and we add no rule without a source. The colouring works in the Hafs mushafs.';
 
   @override
   String get tajweedHamzatWasl => 'Hamzat al-Wasl';
@@ -2125,6 +2125,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editionDouri => 'Madina Mushaf: al-Duri from Abu Amr';
 
   @override
+  String get editionSousi => 'Madina Mushaf: al-Susi from Abu Amr';
+
+  @override
   String get editionShubah => 'Madina Mushaf: Shu\'bah from Asim';
 
   @override
@@ -2135,6 +2138,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get riwayaDouri => 'al-Duri from Abu Amr';
+
+  @override
+  String get riwayaSousi => 'al-Susi from Abu Amr';
 
   @override
   String get riwayaShubah => 'Shu\'bah from Asim';
@@ -2184,6 +2190,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String riwayaVerseText(String riwaya) {
     return 'The verse in $riwaya';
+  }
+
+  @override
+  String riwayaNoRecitation(String riwaya) {
+    return 'The app has no recitation in this riwaya yet: $riwaya.';
   }
 
   @override
