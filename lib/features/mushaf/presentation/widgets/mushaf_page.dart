@@ -429,47 +429,6 @@ class MushafPage extends ConsumerStatefulWidget {
   /// screen to go quiet; one with no turn about (a page opened) does not.
   static DateTime? _lastTurn;
 
-  /// Completes once no page is being turned and the screen has stopped
-  /// drawing (the turn's last frames and what animates after it), or after
-  /// two seconds of waiting, so a page never stays unbaked.
-  static Future<void> settled() async {
-    bool recent() {
-      final t = _lastTurn;
-      return t != null &&
-          DateTime.now().difference(t) < const Duration(seconds: 1);
-    }
-
-    if (!turning.value && !recent()) return;
-    final until = DateTime.now().add(const Duration(seconds: 2));
-    while (DateTime.now().isBefore(until)) {
-      await _notTurning();
-      if (!SchedulerBinding.instance.hasScheduledFrame &&
-          SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
-        // One quiet beat more: a frame scheduled right after this one.
-        await Future<void>.delayed(const Duration(milliseconds: 60));
-        if (!turning.value &&
-            (!SchedulerBinding.instance.hasScheduledFrame || !recent())) {
-          return;
-        }
-      } else {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-    }
-  }
-
-  static Future<void> _notTurning() {
-    if (!turning.value) return Future.value();
-    final done = Completer<void>();
-    void check() {
-      if (turning.value) return;
-      turning.removeListener(check);
-      done.complete();
-    }
-
-    turning.addListener(check);
-    return done.future;
-  }
-
   /// Empties the shared pages (tests, a memory warning).
   static void clearBaked() {
     for (final (art, marker) in _baked.values) {
@@ -485,7 +444,81 @@ class MushafPage extends ConsumerStatefulWidget {
   ConsumerState<MushafPage> createState() => _MushafPageState();
 }
 
+/// A page's wait for a quiet moment to be baked in. It belongs to the page:
+/// [cancel], when the page goes or is to be drawn otherwise, leaves no timer
+/// and no listener behind.
+class _QuietWait {
+  Timer? _timer;
+  Completer<void>? _pending;
+  bool _cancelled = false;
+
+  /// Completes once no page is being turned and the screen has stopped
+  /// drawing (the turn's last frames and what animates after it), or after
+  /// two seconds of waiting, so a page never stays unbaked; and at once when
+  /// cancelled.
+  Future<void> done() async {
+    bool recent() {
+      final t = MushafPage._lastTurn;
+      return t != null &&
+          DateTime.now().difference(t) < const Duration(seconds: 1);
+    }
+
+    final turning = MushafPage.turning;
+    if (_cancelled || (!turning.value && !recent())) return;
+    final until = DateTime.now().add(const Duration(seconds: 2));
+    while (!_cancelled && DateTime.now().isBefore(until)) {
+      if (turning.value) await _notTurning();
+      if (_cancelled) return;
+      if (!SchedulerBinding.instance.hasScheduledFrame &&
+          SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+        // One quiet beat more: a frame scheduled right after this one.
+        await _delay(const Duration(milliseconds: 60));
+        if (!turning.value &&
+            (!SchedulerBinding.instance.hasScheduledFrame || !recent())) {
+          return;
+        }
+      } else {
+        await _delay(const Duration(milliseconds: 50));
+      }
+    }
+  }
+
+  void cancel() {
+    _cancelled = true;
+    _timer?.cancel();
+    MushafPage.turning.removeListener(_turned);
+    _complete();
+  }
+
+  Future<void> _delay(Duration time) {
+    final pending = _pending = Completer<void>();
+    _timer = Timer(time, _complete);
+    return pending.future;
+  }
+
+  Future<void> _notTurning() {
+    final pending = _pending = Completer<void>();
+    MushafPage.turning.addListener(_turned);
+    return pending.future;
+  }
+
+  void _turned() {
+    if (MushafPage.turning.value) return;
+    MushafPage.turning.removeListener(_turned);
+    _complete();
+  }
+
+  void _complete() {
+    final pending = _pending;
+    _pending = null;
+    pending?.complete();
+  }
+}
+
 class _MushafPageState extends ConsumerState<MushafPage> {
+  /// The wait of the bake asked for last.
+  _QuietWait? _wait;
+
   late Future<_PageData> _load;
   PictureInfo? _picture;
   PictureInfo? _markerPicture;
@@ -520,6 +553,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     // The colouring is still being read: bake once, when it is in.
     if (_tajweedPending || _artKey == key) return;
     _artKey = key;
+    _wait?.cancel();
+    _wait = null;
     MushafPage.debugBakes++;
     final width = (layout.size.width * dpr).ceil();
     final height = (layout.size.height * dpr).ceil();
@@ -542,7 +577,9 @@ class _MushafPageState extends ConsumerState<MushafPage> {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await MushafPage.settled();
+      if (!mounted || _artKey != key) return;
+      final wait = _wait = _QuietWait();
+      await wait.done();
       if (!mounted || _artKey != key) return;
       Future<ui.Image> render(void Function(Canvas, bool, int) draw) async {
         final recorder = ui.PictureRecorder();
@@ -674,6 +711,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
 
   @override
   void dispose() {
+    _wait?.cancel();
     _picture?.picture.dispose();
     _markerPicture?.picture.dispose();
     _art?.dispose();

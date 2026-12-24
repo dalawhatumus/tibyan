@@ -524,9 +524,22 @@ void main() {
     await visit(tester, c, 112, 2);
     final glow = tester.state<VerseGlowState>(find.byType(VerseGlow));
     expect(glow.glowing, isFalse);
-    // The page may still be drawing its picture in the background.
+  });
+
+  // The test framework fails a test that ends with a timer pending.
+  testWidgets('a page closed while it waits to be drawn leaves no timer', (
+    tester,
+  ) async {
+    MushafPage.clearBaked();
+    addTearDown(() => MushafPage.turning.value = false);
+    final c = await start(tester);
+    MushafPage.turning.value = true;
+    await visit(tester, c, 112, 2);
+    expect(find.byType(MushafPage), findsWidgets);
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    // The turn ends after the page has gone.
+    MushafPage.turning.value = false;
+    await tester.pump();
   });
 
   testWidgets('a recitation elsewhere neither moves the page nor the place', (
