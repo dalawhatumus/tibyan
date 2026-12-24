@@ -12,6 +12,7 @@ The page artwork is never modified; this only records geometry.
 Called by build_content_db.py.
 """
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -25,6 +26,7 @@ import xml.etree.ElementTree as ET  # noqa: E402
 ROOT = Path(__file__).resolve().parent
 IMAGES = ROOT / '.cache' / 'images_1024.zip'
 FIRST, PITCH, LINES = 26.2, 35.75, 15          # new edition line grid
+FIXES = ROOT / 'riwaya_line_fixes.json'
 OLD_TOP, OLD_PITCH = 8, 1594 / 15              # old edition line grid (px)
 
 
@@ -174,63 +176,105 @@ def svg_page_cuts(svg, first=FIRST, pitch=PITCH):
     return cuts, overflow
 
 
-def _item_lines(items, first, pitch):
-    """The line (0..14) each item belongs to.
+def _rows(bodies, first, pitch):
+    """The height of each of the page's 15 rows, from its [bodies] (boxes of
+    glyph bodies).
 
-    Glyph bodies (taller than 4 units) go to the nearest text row, measured
-    on the page itself (a row: 15 or more bodies centred within 8 units),
-    each row labelled with its nearest grid line. A smaller item (a mark,
-    a dot) goes with the body it sits closest to vertically among those it
-    overlaps horizontally: a fatha belongs to the letter under it, even
-    when it lies nearer the line above it than a cut would allow."""
-    def grid_line(y):
-        return min(range(LINES), key=lambda k: abs(first + k * pitch - y))
+    Every page has the same 15 rows; only how far each is off the grid
+    differs. So no row is looked for: each starts on the grid and moves to
+    the middle of the bodies nearest it, until none changes row. A row of
+    few bodies (a short last line, a surah's header, long joined words)
+    counts like any other, and one with none stays between its
+    neighbours."""
+    ys = sorted((b[1] + b[3]) / 2 for b in bodies)
+    rows = [first + k * pitch for k in range(LINES)]
+    for _ in range(20):
+        groups = [[] for _ in range(LINES)]
+        for y in ys:
+            groups[min(range(LINES), key=lambda k: abs(rows[k] - y))].append(y)
+        # A body or two alone may be a stray (a tall mark, a rosette).
+        off = {k: g[len(g) // 2] - first - k * pitch
+               for k, g in enumerate(groups) if len(g) >= 3}
+        off = {k: v for k, v in off.items() if abs(v) < pitch * 0.45}
+        moved = []
+        for k in range(LINES):
+            above = [i for i in off if i <= k]
+            below = [i for i in off if i >= k]
+            if above and below:
+                i, j = max(above), min(below)
+                t = (k - i) / (j - i) if j > i else 0
+                d = off[i] + (off[j] - off[i]) * t
+            else:
+                d = off[max(above)] if above else off[min(below)] if below else 0
+            moved.append(first + k * pitch + d)
+        if moved == rows:
+            break
+        rows = moved
+    return rows
 
-    ys = sorted((b[1] + b[3]) / 2 for b, _ in items if b[3] - b[1] > 4)
-    clusters = []
-    for y in ys:
-        if clusters and y - clusters[-1][-1] < 8:
-            clusters[-1].append(y)
-        else:
-            clusters.append([y])
-    rows = {}
-    for c in clusters:
-        if len(c) > 15:
-            centre = sorted(c)[len(c) // 2]
-            k = grid_line(centre)
-            # Two rows on one grid line (an off-grid page): keep the one
-            # nearer the grid.
-            if k not in rows or (abs(centre - first - k * pitch)
-                                 < abs(rows[k] - first - k * pitch)):
-                rows[k] = centre
 
-    def row_line(y):
-        if not rows:
-            return grid_line(y)
-        return min(rows, key=lambda k: abs(rows[k] - y))
+def line_fixes(riwaya, page):
+    """{item: line} of the marks [_item_lines] cannot place on a page of
+    [riwaya] (tools/riwaya_line_fixes.json)."""
+    global _fixes
+    if _fixes is None:
+        _fixes = json.loads(FIXES.read_text()) if FIXES.exists() else {}
+    return {int(i): line for i, line in _fixes.get(riwaya, {}).get(str(page), {}).items()}
 
-    lines = [None] * len(items)
-    bodies = []
-    for i, (b, _) in enumerate(items):
-        if b[3] - b[1] > 4:
-            lines[i] = row_line((b[1] + b[3]) / 2)
-            bodies.append((b, lines[i]))
-    for i, (b, _) in enumerate(items):
-        if lines[i] is not None:
-            continue
-        best = None
-        for bb, line in bodies:
-            if bb[2] < b[0] - 0.5 or bb[0] > b[2] + 0.5:
-                continue
-            gap = max(bb[1] - b[3], b[1] - bb[3], 0)
-            if best is None or gap < best[0]:
-                best = (gap, line)
-        cy = (b[1] + b[3]) / 2
-        lines[i] = best[1] if best and best[0] < pitch / 3 else row_line(cy)
+
+_fixes = None
+
+
+def _inside(x, y, points):
+    """Whether (x, y) lies in the closed outline [points]."""
+    inside = False
+    x0, y0 = points[-1]
+    for x1, y1 in points:
+        if (y1 > y) != (y0 > y) and x < (x0 - x1) * (y - y1) / (y0 - y1) + x1:
+            inside = not inside
+        x0, y0 = x1, y1
+    return inside
+
+
+def _holders(items):
+    """For each item, the item it lies in (the hole of a damma or a waw in
+    its letter, the digits in a verse marker), or None."""
+    order = sorted(range(len(items)), key=lambda i: items[i][0][0])
+    out = [None] * len(items)
+    wide = []
+    for i in order:
+        x0, y0, x1, y1 = items[i][0]
+        wide = [j for j in wide if items[j][0][2] > x0]
+        around = [j for j in wide
+                  if items[j][0][1] <= y0 and y1 <= items[j][0][3] and x1 <= items[j][0][2]
+                  and items[i][1] and items[j][1] and _inside(*items[i][1][0], items[j][1])]
+        if around:
+            out[i] = min(around, key=lambda j: items[j][0][2] - items[j][0][0])
+        wide.append(i)
+    return out
+
+
+def _item_lines(items, first, pitch, fixes=None):
+    """The line (0..14) each item belongs to: that of the nearer row
+    ([_rows]). What hangs from a row ends before the middle between it and
+    the next, and there what stands over the next begins. This tells every
+    letter, and all marks but a few hundred of a riwaya's 604 pages, where
+    marks of two rows meet; [fixes] ({item: line}, [line_fixes]) names
+    those. A hole goes with what it is in."""
+    rows = _rows([b for b, _ in items if b[3] - b[1] > 4], first, pitch)
+    lines = [min(range(LINES), key=lambda k: abs(rows[k] - (b[1] + b[3]) / 2))
+             for b, _ in items]
+    for i, line in (fixes or {}).items():
+        lines[i] = line
+    holders = _holders(items)
+    for i, j in enumerate(holders):
+        while j is not None:
+            lines[i] = lines[j]
+            j = holders[j]
     return lines
 
 
-def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH):
+def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH, fixes=None):
     """(cuts[14], overflow[(line, path_d)]) like [svg_page_cuts], but every
     contour is first given its own line ([_item_lines]), and the overflow
     holds every contour on the wrong side of a cut as well as those that
@@ -245,7 +289,7 @@ def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH):
     outlines = (_outlines(svg, 'content', skip_class='ayahPolygon')
                 + _outlines(svg, 'ayah_markers'))
     assert len(outlines) == len(items), (len(outlines), len(items))
-    lines = _item_lines(items, first, pitch)
+    lines = _item_lines(items, first, pitch, fixes)
 
     def misplaced(b, line, j, y):
         """True when the item must be in the overflow for cut j at y."""
