@@ -30,6 +30,7 @@ import pickle
 import re
 import sys
 import unicodedata
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -37,6 +38,7 @@ import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
+import build_line_cuts as L
 import build_riwaya_word_boxes as W
 import build_word_boxes as B
 import riwayat as R
@@ -99,6 +101,8 @@ def text_marks(word):
         elif c == 'ك':
             if i == letters[-1]:
                 out.append(('kaf', -3, at, c))
+        elif c == '\u0654' and t[i - 1] == '\u0650':
+            out.append(('hamza', 8, at, c))             # ئِ: under its seat, with the kasra
         else:
             out += [(kind, dy, at, c) for kind, dy in SIGNS.get(c, [])]
     return out
@@ -138,9 +142,14 @@ def area(p):
 
 
 def holes(cs):
-    """True for each contour that is a hole in another."""
+    """True for each contour that is a hole in another: most of its points
+    lie inside (not all: a thin ring's do not, the points being those of the
+    curves' controls)."""
+    def within(p, q):
+        some = p[::max(1, len(p) // 9)]
+        return sum(B.inside(x, q) for x in some) * 2 > len(some)
     return [sum(1 for c, q in cs if c is not b and c[0] <= b[0] and c[1] <= b[1] and c[2] >= b[2]
-                and c[3] >= b[3] and c != b and B.inside(p[0], q)) % 2 == 1 for b, p in cs]
+                and c[3] >= b[3] and c != b and within(p, q)) % 2 == 1 for b, p in cs]
 
 
 def draw(shape, inner, size, scale, centre):
@@ -152,27 +161,62 @@ def draw(shape, inner, size, scale, centre):
     return im
 
 
+def curves(svg):
+    """{box as build_word_boxes has it: (its true box, points along its
+    curves)}; that module keeps only the ends and controls of the curves."""
+    out = {}
+
+    def walk(el, m, inside):
+        m = B.compose(m, B.parse_transform(el.get('transform')))
+        inside = inside or el.get('id') == 'content'
+        if inside and el.tag == B.SVG_NS + 'path' and el.get('class') != 'ayahPolygon':
+            d = el.get('d')
+            for rough, segs in zip(B.contours(d), L._segments(d), strict=True):
+                q = [B.apply(m, p) for p in rough]
+                key = (min(x for x, _ in q), min(y for _, y in q), max(x for x, _ in q), max(y for _, y in q))
+                pts = [segs[0][0]]
+                for g in segs[1:]:
+                    if len(g) == 3:
+                        a, (b, c, e) = pts[-1], g
+                        for t in (.2, .4, .6, .8):
+                            u = 1 - t
+                            pts.append(tuple(u ** 3 * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i]
+                                             + t ** 3 * e[i] for i in (0, 1)))
+                    pts.append(g[-1])
+                q = [B.apply(m, p) for p in pts]
+                out[key] = ((min(x for x, _ in q), min(y for _, y in q),
+                             max(x for x, _ in q), max(y for _, y in q)), q)
+        for child in el:
+            walk(child, m, inside)
+    walk(ET.fromstring(svg), (1, 0, 0, 1, 0, 0), False)
+    return out
+
+
 def shapes(riwaya, pages):
     """Every ink shape of the pages: dict(page, line, verse, box, dy, small,
     pic). Lines are those of build_word_boxes.page_segments."""
     out = []
     with zipfile.ZipFile(R.RCACHE / f'{R.RIWAYAT[riwaya][0]}-kfqc-svg.zip') as z:
         for page in pages:
-            segs = B.page_segments(z.read(f'svg/{page:03d}.svg').decode())
+            svg = z.read(f'svg/{page:03d}.svg').decode()
+            segs, true = B.page_segments(svg), curves(svg)
             middle = {}
             for _, li, pieces, _ in segs:
                 middle.setdefault(li, []).extend((q[1] + q[3]) / 2 for p in pieces for q in p[2])
             middle = {li: float(np.median(v)) for li, v in middle.items() if v}
+            # A hole may be filed under another line or verse than its shape.
+            segs = [(v, li, ps, [true[b] for b, _ in cs]) for v, li, ps, cs in segs]
+            all_ = [c for *_, cs in segs for c in cs]
+            inner = [c for c, h in zip(all_, holes(all_)) if h]
+            hole = {id(c[0]) for c in inner}
             for verse, li, _, cs in segs:
-                inside = holes(cs)
-                inner = [c for c, h in zip(cs, inside) if h]
-                for (b, p), h in zip(cs, inside):
-                    if h:
+                for b, p in cs:
+                    if id(b) in hole:
                         continue
                     w, ht = b[2] - b[0], b[3] - b[1]
                     mine = [q for c, q in inner if c[0] >= b[0] and c[1] >= b[1] and c[2] <= b[2] and c[3] <= b[3]]
                     centre = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
-                    small = max(w, ht) <= 12.5
+                    small = ht <= 12.5 and w <= (18 if ht < 7.5 else 12.5)
                     out.append(dict(
                         page=page, line=li, verse=verse, box=b, small=small,
                         dy=centre[1] - middle.get(li, centre[1]), mid=middle.get(li, centre[1]),
@@ -208,6 +252,8 @@ def name_marks(rows):
         s['kind'] = ''
     for s, j, far in zip(small, lab, dist):
         s['kind'], s['far'] = kinds[j], float(far)
+        if s['box'][2] - s['box'][0] > 12.5 and s['kind'] != 'stroke':
+            s['kind'] = ''             # a flat letter
         s['pic'] = None
     # A dot among eight petals is the middle of a ۞.
     by_page = collections.defaultdict(list)
@@ -324,7 +370,7 @@ FAR = 9.0
 def match_marks(rows, text, cores):
     """Matches the marks of every page with the text's, by kind. cores:
     {(verse, word): [page, box, middle of its line]}. Returns (pairs, only in
-    the text, only in the print)."""
+    the text, only in the print, read as another kind)."""
     want, have = collections.defaultdict(list), collections.defaultdict(list)
     for (v, w), (page, b, mid) in cores.items():
         for kind, dy, at, sign in text_marks(text[v][w]):
@@ -354,7 +400,17 @@ def match_marks(rows, text, cores):
                 text_only.append((key, e[i]))
             elif j < m:
                 print_only.append(g[j])
-    return pairs, text_only, print_only
+    # Two marks that touch, or a small variant of one, are read as another
+    # kind: what is left on both sides in one place goes together, listed.
+    unlike = []
+    for key, e in list(text_only):
+        near = [(abs(s['c'][0] - e[3]) + abs(s['c'][1] - e[4]), k) for k, s in enumerate(print_only)
+                if s['page'] == key[0] and e[1] - 4 < s['c'][0] < e[2] + 4 and abs(s['c'][1] - e[4]) < 7]
+        if near:
+            s = print_only.pop(min(near)[1])
+            text_only.remove((key, e))
+            unlike.append((key, e, s))
+    return pairs, text_only, print_only, unlike
 
 
 def join(a, b):
@@ -379,11 +435,34 @@ def read(riwaya, pages=range(1, 605)):
                 if t == B.HIZB and (s['verse'], w) not in cores:
                     cores[(s['verse'], w)] = (s['page'], s['box'], s['mid'])
                     break
-    pairs, text_only, print_only = match_marks(rows, text, cores)
-    for e, s in pairs:
+    pairs, text_only, print_only, unlike = match_marks(rows, text, cores)
+    for e, s in pairs + [(e, s) for _, e, s in unlike]:
         s['word'] = e[0]
+    for s in rows:                    # what is left goes to the nearest word of its verse
+        if 'word' not in s:
+            near = [(max(b[0] - s['box'][2], s['box'][0] - b[2], 0) * 6
+                     + max(b[1] - s['box'][3], s['box'][1] - b[3], 0), k)
+                    for k, (page, b, _) in cores.items() if k[0] == s['verse'] and page == s['page']]
+            if near:
+                s['word'] = min(near)[1]
     return dict(text=text, rows=rows, steps=steps, cores=cores, pairs=pairs,
-                text_only=text_only, print_only=print_only)
+                text_only=text_only, print_only=print_only, unlike=unlike)
+
+
+def word_boxes(d):
+    """The word boxes as build_riwaya_word_boxes.build() gives them. A verse
+    is exact when its runs stand one to one with its text's."""
+    box = {}
+    for s in d['rows']:
+        if s['kind'] != 'part of a sign' and 'word' in s:
+            box[s['word']] = join(box.get(s['word']), s['box'])
+    odd = {v for v, s, w, r in d['steps'] if s is None or r is None}
+    out = {}
+    for v in sorted({x[0] for x in d['steps']}):
+        words = [(w, t) for w, t in enumerate(d['text'][v]) if t != B.HIZB]
+        out[v] = (v not in odd, [t for _, t in words],
+                  [(n, d['cores'][(v, w)][0], *box[(v, w)]) for n, (w, _) in enumerate(words, 1)])
+    return out
 
 
 def main(argv):
@@ -402,11 +481,14 @@ def main(argv):
           f"only in the print {len(extra)}, not read as the text's {len(other)} "
           f"({sum(count[x[3]] < 4 for x in other)} of them seen under 4 times)")
     print(f"marks: matched {len(d['pairs'])}, only in the text {len(d['text_only'])}, "
-          f"only in the print {len(d['print_only'])}")
+          f"only in the print {len(d['print_only'])}, read as another kind {len(d['unlike'])}")
+    print('  read as another kind', collections.Counter(
+        (k[1], s['kind']) for k, _, s in d['unlike']).most_common())
     print('  only in the text', collections.Counter(k[1] for k, _ in d['text_only']).most_common())
     print('  only in the print', collections.Counter(s['kind'] for s in d['print_only']).most_common())
     print('words without a run of their own', words - sum(
         1 for v, w in d['cores'] if d['text'][v][w] != B.HIZB))
+    d['boxes'] = word_boxes(d)
     with open(R.RCACHE / f'{riwaya}-read.pkl', 'wb') as f:
         pickle.dump(d, f)
     return 0
