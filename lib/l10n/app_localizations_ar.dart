@@ -8547,4 +8547,144 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get duaAudioName => 'دعاء الشيخ الشعراوي';
+
+  @override
+  String get memorizePlaceTitle => 'مكان الكلمات المخفية';
+
+  @override
+  String get placeBlank => 'فارغ';
+
+  @override
+  String get placeLines => 'أسطر للكتابة';
+
+  @override
+  String get placeFaint => 'نص باهت';
+
+  @override
+  String get printPdf => 'طباعة / PDF';
+
+  @override
+  String get printTitle => 'طباعة';
+
+  @override
+  String get printWhat => 'ما يُطبع';
+
+  @override
+  String get printScopePage => 'صفحة';
+
+  @override
+  String get printScopeQuarter => 'ربع';
+
+  @override
+  String get printScopeHizb => 'حزب';
+
+  @override
+  String get printScopeJuz => 'جزء';
+
+  @override
+  String get printScopeSurah => 'سورة';
+
+  @override
+  String get printScopeRange => 'من – إلى';
+
+  @override
+  String get printFrom => 'من صفحة';
+
+  @override
+  String get printTo => 'إلى صفحة';
+
+  @override
+  String get printContent => 'المحتوى';
+
+  @override
+  String get printAsIs => 'كما في المصحف';
+
+  @override
+  String get printOriginal => 'صفحة الأصل بعدها للتصحيح';
+
+  @override
+  String get printPaper => 'الورق';
+
+  @override
+  String get printPaperTwo => 'صفحتان على A4';
+
+  @override
+  String get printFrame => 'الإطار';
+
+  @override
+  String get printFrameLine => 'خط بسيط';
+
+  @override
+  String get printFrameTheme => 'إطار المظهر';
+
+  @override
+  String get printFrameNone => 'بلا إطار';
+
+  @override
+  String get printBlackWhite => 'أبيض وأسود';
+
+  @override
+  String printPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n صفحة',
+      few: '$n صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n ورقة',
+      few: '$n ورقات',
+      two: 'ورقتان',
+      one: 'ورقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printWithOriginal(String sheets) {
+    return '$sheets مع الأصل';
+  }
+
+  @override
+  String get printSavePdf => 'حفظ PDF';
+
+  @override
+  String printPreparing(String n, String total) {
+    return 'جارٍ تجهيز الصفحة $n من $total';
+  }
+
+  @override
+  String get printFailed => 'تعذر تجهيز الصفحات للطباعة';
+
+  @override
+  String get printUnavailable =>
+      'نافذة الطباعة غير متاحة على هذا الجهاز؛ احفظ ملف PDF واطبعه منه.';
+
+  @override
+  String get printTooLarge =>
+      'الملف كبير على نافذة الطباعة؛ احفظ ملف PDF واطبعه منه.';
+
+  @override
+  String get printSaved => 'حُفظ ملف PDF';
+
+  @override
+  String get printOptions => 'خيارات الطباعة';
+
+  @override
+  String get scopeShareImage => 'صورة';
+
+  @override
+  String get scopeShareText => 'نص';
+
+  @override
+  String get scopeShareVideo => 'فيديو';
 }

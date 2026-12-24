@@ -13968,6 +13968,234 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'دعاء الشيخ الشعراوي'**
   String get duaAudioName;
+
+  /// No description provided for @memorizePlaceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان الكلمات المخفية'**
+  String get memorizePlaceTitle;
+
+  /// No description provided for @placeBlank.
+  ///
+  /// In ar, this message translates to:
+  /// **'فارغ'**
+  String get placeBlank;
+
+  /// No description provided for @placeLines.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسطر للكتابة'**
+  String get placeLines;
+
+  /// No description provided for @placeFaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص باهت'**
+  String get placeFaint;
+
+  /// No description provided for @printPdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة / PDF'**
+  String get printPdf;
+
+  /// No description provided for @printTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة'**
+  String get printTitle;
+
+  /// No description provided for @printWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما يُطبع'**
+  String get printWhat;
+
+  /// No description provided for @printScopePage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة'**
+  String get printScopePage;
+
+  /// No description provided for @printScopeQuarter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربع'**
+  String get printScopeQuarter;
+
+  /// No description provided for @printScopeHizb.
+  ///
+  /// In ar, this message translates to:
+  /// **'حزب'**
+  String get printScopeHizb;
+
+  /// No description provided for @printScopeJuz.
+  ///
+  /// In ar, this message translates to:
+  /// **'جزء'**
+  String get printScopeJuz;
+
+  /// No description provided for @printScopeSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'سورة'**
+  String get printScopeSurah;
+
+  /// No description provided for @printScopeRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'من – إلى'**
+  String get printScopeRange;
+
+  /// No description provided for @printFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من صفحة'**
+  String get printFrom;
+
+  /// No description provided for @printTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى صفحة'**
+  String get printTo;
+
+  /// No description provided for @printContent.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحتوى'**
+  String get printContent;
+
+  /// No description provided for @printAsIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كما في المصحف'**
+  String get printAsIs;
+
+  /// No description provided for @printOriginal.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة الأصل بعدها للتصحيح'**
+  String get printOriginal;
+
+  /// No description provided for @printPaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'الورق'**
+  String get printPaper;
+
+  /// No description provided for @printPaperTwo.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحتان على A4'**
+  String get printPaperTwo;
+
+  /// No description provided for @printFrame.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإطار'**
+  String get printFrame;
+
+  /// No description provided for @printFrameLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'خط بسيط'**
+  String get printFrameLine;
+
+  /// No description provided for @printFrameTheme.
+  ///
+  /// In ar, this message translates to:
+  /// **'إطار المظهر'**
+  String get printFrameTheme;
+
+  /// No description provided for @printFrameNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا إطار'**
+  String get printFrameNone;
+
+  /// No description provided for @printBlackWhite.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبيض وأسود'**
+  String get printBlackWhite;
+
+  /// No description provided for @printPages.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{صفحة واحدة} two{صفحتان} few{{n} صفحات} other{{n} صفحة}}'**
+  String printPages(int count, String n);
+
+  /// No description provided for @printSheets.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{ورقة واحدة} two{ورقتان} few{{n} ورقات} other{{n} ورقة}}'**
+  String printSheets(int count, String n);
+
+  /// No description provided for @printWithOriginal.
+  ///
+  /// In ar, this message translates to:
+  /// **'{sheets} مع الأصل'**
+  String printWithOriginal(String sheets);
+
+  /// No description provided for @printSavePdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ PDF'**
+  String get printSavePdf;
+
+  /// No description provided for @printPreparing.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تجهيز الصفحة {n} من {total}'**
+  String printPreparing(String n, String total);
+
+  /// No description provided for @printFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تجهيز الصفحات للطباعة'**
+  String get printFailed;
+
+  /// No description provided for @printUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'نافذة الطباعة غير متاحة على هذا الجهاز؛ احفظ ملف PDF واطبعه منه.'**
+  String get printUnavailable;
+
+  /// No description provided for @printTooLarge.
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف كبير على نافذة الطباعة؛ احفظ ملف PDF واطبعه منه.'**
+  String get printTooLarge;
+
+  /// No description provided for @printSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ ملف PDF'**
+  String get printSaved;
+
+  /// No description provided for @printOptions.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات الطباعة'**
+  String get printOptions;
+
+  /// No description provided for @scopeShareImage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة'**
+  String get scopeShareImage;
+
+  /// No description provided for @scopeShareText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص'**
+  String get scopeShareText;
+
+  /// No description provided for @scopeShareVideo.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيديو'**
+  String get scopeShareVideo;
 }
 
 class _AppLocalizationsDelegate

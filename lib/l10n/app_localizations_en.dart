@@ -8437,4 +8437,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duaAudioName => 'Sheikh al-Shaarawy\'s dua';
+
+  @override
+  String get memorizePlaceTitle => 'In place of the hidden words';
+
+  @override
+  String get placeBlank => 'Blank';
+
+  @override
+  String get placeLines => 'Writing lines';
+
+  @override
+  String get placeFaint => 'Faint text';
+
+  @override
+  String get printPdf => 'Print / PDF';
+
+  @override
+  String get printTitle => 'Print';
+
+  @override
+  String get printWhat => 'What to print';
+
+  @override
+  String get printScopePage => 'Page';
+
+  @override
+  String get printScopeQuarter => 'Quarter';
+
+  @override
+  String get printScopeHizb => 'Hizb';
+
+  @override
+  String get printScopeJuz => 'Juz';
+
+  @override
+  String get printScopeSurah => 'Surah';
+
+  @override
+  String get printScopeRange => 'From – to';
+
+  @override
+  String get printFrom => 'From page';
+
+  @override
+  String get printTo => 'To page';
+
+  @override
+  String get printContent => 'Content';
+
+  @override
+  String get printAsIs => 'As in the mushaf';
+
+  @override
+  String get printOriginal => 'The original page after it, to check against';
+
+  @override
+  String get printPaper => 'Paper';
+
+  @override
+  String get printPaperTwo => 'Two pages on A4';
+
+  @override
+  String get printFrame => 'Frame';
+
+  @override
+  String get printFrameLine => 'Thin line';
+
+  @override
+  String get printFrameTheme => 'Theme frame';
+
+  @override
+  String get printFrameNone => 'No frame';
+
+  @override
+  String get printBlackWhite => 'Black and white';
+
+  @override
+  String printPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n sheets',
+      one: '1 sheet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printWithOriginal(String sheets) {
+    return '$sheets with the originals';
+  }
+
+  @override
+  String get printSavePdf => 'Save PDF';
+
+  @override
+  String printPreparing(String n, String total) {
+    return 'Preparing page $n of $total';
+  }
+
+  @override
+  String get printFailed => 'The pages could not be prepared';
+
+  @override
+  String get printUnavailable =>
+      'Printing is not available on this device; save the PDF and print from it.';
+
+  @override
+  String get printTooLarge =>
+      'The file is too large for the print dialog; save the PDF and print from it.';
+
+  @override
+  String get printSaved => 'The PDF was saved';
+
+  @override
+  String get printOptions => 'Print options';
+
+  @override
+  String get scopeShareImage => 'Image';
+
+  @override
+  String get scopeShareText => 'Text';
+
+  @override
+  String get scopeShareVideo => 'Video';
 }
