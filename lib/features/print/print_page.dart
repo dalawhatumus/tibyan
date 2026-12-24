@@ -222,7 +222,7 @@ class _SvgJob {
 
   PrintedPage run() {
     final text = pageContourGeometry(svg);
-    final marks = _paths(_markersAsContent(svg), (_) => true);
+    final marks = _paths(svgMarkersAsContent(svg), (_) => true);
     PageArt art(String operators) =>
         PageArt(box, deflate(ascii.encode(operators)));
 
@@ -269,15 +269,6 @@ class _SvgJob {
       ..write(marks)
       ..write(_paths(svg, fixed, text: text));
     return (original: original ? whole : null, hidden: art('$hidden'));
-  }
-
-  /// The page's markers alone, where the text's outlines are looked for.
-  static String _markersAsContent(String svg) {
-    final group = svg.indexOf('<g id="ayah_markers"');
-    final text = svg.indexOf('<g id="content"');
-    if (group < 0 || text < group) return '';
-    return '${svg.substring(0, group)}<g id="content">'
-        '${svg.substring(group, text)}';
   }
 
   /// The outlines [keep] accepts, each path of the artwork filled by its
@@ -393,8 +384,8 @@ class _ImageJob {
   PrintedPage run() {
     final px = rgba.materialize().asUint8List();
     final paper = _onWhite(px);
-    PageArt art(Uint8List rgb, [String lines = '']) {
-      final image = _packed(rgb);
+    PageArt art(Uint8List rgb, {String lines = '', bool fine = false}) {
+      final image = _packed(rgb, fine: fine);
       return PageArt(
         box,
         deflate(
@@ -465,7 +456,11 @@ class _ImageJob {
       original: original ? whole : null,
       hidden: art(
         paper,
-        faint ? '' : _writingOperators(units, lines, centres, pitch, markers),
+        lines: faint
+            ? ''
+            : _writingOperators(units, lines, centres, pitch, markers),
+        // Sixteen greys are too few for the edges of faint letters.
+        fine: faint,
       ),
     );
   }
@@ -522,8 +517,8 @@ class _ImageJob {
             .clamp(0, 255);
 
   /// [box] of an RGB picture, twice as large, packed for a PDF: grey in
-  /// sixteen steps when it has no colour.
-  PdfImageData _packed(Uint8List rgb) {
+  /// sixteen steps when it has no colour, or in all of them when [fine].
+  PdfImageData _packed(Uint8List rgb, {required bool fine}) {
     final left = box.left.toInt(), top = box.top.toInt();
     final w = box.width.toInt(), h = box.height.toInt();
     var color = false;
@@ -556,7 +551,9 @@ class _ImageJob {
       }
     }
     final big = twice(from, w, h, channels);
-    if (color) return PdfImageData(w * 2, h * 2, deflate(big), color: true);
+    if (color || fine) {
+      return PdfImageData(w * 2, h * 2, deflate(big), color: color);
+    }
     // Two pixels to a byte; a row is w bytes.
     final packed = Uint8List(w * h * 2);
     for (var i = 0; i < packed.length; i++) {

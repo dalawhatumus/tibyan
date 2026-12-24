@@ -89,6 +89,7 @@ Future<bool> makePrintFile(
   required AppLocalizations l,
   void Function(int done)? onPage,
   bool Function()? cancelled,
+  @visibleForTesting Future<PrintedPage> Function(int page)? make,
 }) async {
   final pdf = await PdfFile.create(file);
   try {
@@ -100,13 +101,15 @@ Future<bool> makePrintFile(
         await file.delete();
         return false;
       }
-      final made = await printedPage(
-        ref,
-        page,
-        content: options.content,
-        original: options.withOriginal,
-        blackWhite: options.blackWhite,
-      );
+      final made =
+          await (make?.call(page) ??
+              printedPage(
+                ref,
+                page,
+                content: options.content,
+                original: options.withOriginal,
+                blackWhite: options.blackWhite,
+              ));
       for (final art in [made.hidden, made.original]) {
         if (art != null) await sheet.add(page, art);
       }
