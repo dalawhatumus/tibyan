@@ -100,6 +100,15 @@ final launchTargetProvider = Provider<ValueNotifier<bool>>((ref) {
   return v;
 });
 
+/// When a link, a notification or a widget last opened the app or came to
+/// it: set as it arrives, before its own screen is known. What home would
+/// offer by itself («what's new») gives way to it.
+final linkArrivedProvider = Provider<ValueNotifier<DateTime?>>((ref) {
+  final v = ValueNotifier<DateTime?>(null);
+  ref.onDispose(v.dispose);
+  return v;
+});
+
 /// Whether the adhan scene is already the top screen: a test adhan is
 /// opened both by its native full-screen alert and by the app itself, and
 /// must not stack twice.
