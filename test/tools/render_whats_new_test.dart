@@ -212,19 +212,23 @@ void main() {
       );
       await settle();
       if (toReciters) {
-        await tester.scrollUntilVisible(
-          find.byType(ReciterAvatar).last,
-          150,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const Key('whatsNewList')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
+        final scroll = find.descendant(
+          of: find.byKey(const Key('whatsNewList')),
+          matching: find.byType(Scrollable),
         );
-        await tester.drag(
-          find.byKey(const Key('whatsNewList')),
-          const Offset(0, -60),
+        final title = find.text(
+          AppLocalizations.of(tester.element(scroll))
+              .wn210RecitersTitle(reciters.length),
+        );
+        await tester.scrollUntilVisible(title, 100, scrollable: scroll);
+        await settle();
+        final at = tester.state<ScrollableState>(scroll).position;
+        // The card's head just under the handle.
+        at.jumpTo(
+          at.pixels +
+              tester.getTopLeft(title).dy -
+              tester.getTopLeft(scroll).dy -
+              30,
         );
         await settle();
       }
@@ -307,12 +311,14 @@ void main() {
       'reciters-small-ar',
       size: const Size(320, 568),
       toReciters: true,
+      screens: 2,
     );
     await shoot(
       'reciters-text-200-ar',
       size: const Size(360, 640),
       scale: 2,
       toReciters: true,
+      screens: 3,
     );
     await shoot(
       'reciters-elderly-ar',

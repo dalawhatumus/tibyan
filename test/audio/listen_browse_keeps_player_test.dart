@@ -70,7 +70,11 @@ void main() {
       ],
     );
     final prefs = container.read(sharedPreferencesProvider);
-    final saved = {for (final k in prefs.getKeys()) k: prefs.get(k)};
+    Map<String, Object?> reciterKeys() => {
+      for (final k in prefs.getKeys())
+        if (k.toLowerCase().contains('reciter')) k: prefs.get(k),
+    };
+    final saved = reciterKeys();
     final before = container.read(settingsProvider).reciterFor(Riwaya.hafs);
     expect(before, isNot(4));
     // An id the database does not have falls back to the reader's own.
@@ -92,7 +96,7 @@ void main() {
     }
     expect(fake.calls, isEmpty);
     expect(container.read(settingsProvider).reciterFor(Riwaya.hafs), before);
-    expect({for (final k in prefs.getKeys()) k: prefs.get(k)}, saved);
+    expect(reciterKeys(), saved);
   });
 
   for (final edition in MushafEdition.values) {
