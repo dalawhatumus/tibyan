@@ -425,6 +425,8 @@ def page_svg(page, orn, verses=()):
     out = ["<?xml version='1.0' encoding='UTF-8'?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" "
            'version="1.1" viewBox="0 0 345 550" xml:space="preserve">']
     for s, a, d, *_ in verses:
+        if d[0] != 'M':               # pages 1 and 2: bare points in the json
+            d = 'M ' + ' L '.join(q.replace(',', ' ') for q in d.split()) + ' Z'
         out.append(f'<path class="ayahPolygon" fill-opacity="0" number="{s:03d}{a:03d}" '
                    f'ayah="{a}" surah="{s}" d="{d}" />')
     out.append('<g id="ayah_markers" class="ayah_markers">')

@@ -287,13 +287,13 @@ def look_alikes(runs, k=7):
     x = np.c_[f @ v[:70].T, 1.5 * np.log((wh[:, 0] + 1) / (wh[:, 1] + 1)), .15 * wh[:, 1]].astype(np.float32)
     sq, n = (x ** 2).sum(1), len(x)
     near, dist = np.zeros((n, k), int), np.zeros((n, k), np.float32)
-    for i in range(0, n, 2000):
-        d = sq[i:i + 2000, None] + sq[None] - 2 * x[i:i + 2000] @ x.T
+    for i in range(0, n, 500):
+        d = sq[i:i + 500, None] + sq[None] - 2 * x[i:i + 500] @ x.T
         d[np.arange(len(d)), np.arange(i, i + len(d))] = 1e9
         j = np.argpartition(d, k, 1)[:, :k]
         e = np.take_along_axis(d, j, 1)
         o = e.argsort(1)
-        near[i:i + 2000], dist[i:i + 2000] = np.take_along_axis(j, o, 1), np.take_along_axis(e, o, 1)
+        near[i:i + 500], dist[i:i + 500] = np.take_along_axis(j, o, 1), np.take_along_axis(e, o, 1)
     return near, dist
 
 
