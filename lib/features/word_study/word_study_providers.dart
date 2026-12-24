@@ -49,9 +49,7 @@ final readAsHafsProvider = FutureProvider.autoDispose
       final data = await ref.watch(riwayaDataProvider.future);
       if (data == null) return (words: const <int>{}, irab: false);
       Future<List<String>> hafs(int ayah) async => verseWords(
-        await ref.watch(
-          verseRowProvider((surah: v.surah, ayah: ayah)).future,
-        ),
+        await ref.watch(verseRowProvider((surah: v.surah, ayah: ayah)).future),
       );
       final words = await hafs(v.ayah);
       final grammar = await ref.watch(surahGrammarProvider(v.surah).future);
