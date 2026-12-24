@@ -422,6 +422,7 @@ List<int> _owners(
   // The top of each such line's words.
   final wordTops = <int, double>{};
   var top = double.infinity, bottom = double.negativeInfinity;
+  var left = double.infinity, right = double.negativeInfinity;
   for (final u in units) {
     for (final r in u.rects) {
       final j = lines.lineOf(r.center.dy);
@@ -429,8 +430,12 @@ List<int> _owners(
       wordTops[j] = math.min(wordTops[j] ?? r.top, r.top);
       top = math.min(top, r.top);
       bottom = math.max(bottom, r.bottom);
+      left = math.min(left, r.left);
+      right = math.max(right, r.right);
     }
   }
+  // On an opening page the frame stands beside the words too.
+  final aside = (bottom - top) * 0.04;
   final boxes = [
     for (final u in units) [for (final r in u.rects) r.inflate(tolerance)],
   ];
@@ -509,6 +514,9 @@ List<int> _owners(
       continue;
     }
     if (inside.isEmpty) {
+      if (lines.whole && (b.right < left - aside || b.left > right + aside)) {
+        continue;
+      }
       final text = lines.whole
           ? b.center.dy >= top && b.center.dy <= bottom
           // A header's letters can be held with the text's first line.
