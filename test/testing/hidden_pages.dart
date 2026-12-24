@@ -589,14 +589,26 @@ bool markerInk(PageShot shot, HiddenPageData data) {
 /// The pieces of the page's ink that the app keeps as a header's or a
 /// basmala's though they are not of one: neither on the lines of one, nor
 /// (its name, or a kasra, that reaches past a cut) next to such a piece, as
-/// near as an eighth of a line.
+/// near as an eighth of a line; nor of an opening page's frame.
 List<InkPart> keptInText(HiddenPageData data) {
   final lines = data.lines;
   final reach = (lines.bottoms.last - lines.tops.first) / lines.tops.length / 8;
   final header = <Rect>[];
   var rest = <InkPart>[];
+  // The words of an opening page, and what can be theirs beside them.
+  final words = data.boxes.values
+      .expand((r) => r)
+      .followedBy(data.markers)
+      .fold<Rect?>(null, (a, r) => a?.expandToInclude(r) ?? r)
+      ?.inflate(reach);
   for (final p in debugLastInk!.parts) {
     if (p.unit != InkPart.fixed) continue;
+    // The frame of an opening page, beside its words.
+    if (lines.whole &&
+        words != null &&
+        (p.bounds.right < words.left || p.bounds.left > words.right)) {
+      continue;
+    }
     // Beyond the page's edge, where nothing is drawn (Warsh, page 300).
     if (p.bounds.right < -20) continue;
     // A marker's number, printed with the text.
