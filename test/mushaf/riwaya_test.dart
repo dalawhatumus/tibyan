@@ -165,8 +165,9 @@ void main() {
         ('فِي', 'فِے'),
         ('مَن', 'مَنْ'),
         ('يَقُولُ', 'يَّقُولُ'),
+        ('ٱلَّذِينَ', 'اَ۬لذِينَ'),
       ]) {
-        expect(RiwayaData.sameReading(hafs, warsh), isTrue, reason: hafs);
+        expect(RiwayaData.sameReading(warsh, hafs), isTrue, reason: hafs);
       }
       for (final (hafs, other) in [
         ('مَٰلِكِ', 'مَلِكِ'),
@@ -176,8 +177,11 @@ void main() {
         ('إِنِّيٓ', 'إِنِّيَ'),
         ('وَأَرۡجُلَكُمۡ', 'وَأَرۡجُلِكُمۡ'),
         ('يَكۡذِبُونَ', 'يُكَذِّبُونَ'),
+        // One hamza eased or two read: the madd over the alif tells them.
+        ('ءَا۬عۡجَمِيّٞ', 'ءَآعْجَمِيّٞ'),
+        ('ءَامَنتُم', 'ءَاٰ۬مَنتُم'),
       ]) {
-        expect(RiwayaData.sameReading(hafs, other), isFalse, reason: hafs);
+        expect(RiwayaData.sameReading(other, hafs), isFalse, reason: hafs);
       }
     });
 
@@ -199,6 +203,49 @@ void main() {
       // The basmala is no Warsh verse, and 2:1 is joined to 2:2 there.
       expect(data.wordsReadAsHafs(1, 1, ['بِسۡمِ']), isEmpty);
       expect(data.wordsReadAsHafs(2, 1, ['الٓمٓ']), isEmpty);
+    });
+
+    test('the i\'rab of a verse stands only when no word of it is another '
+        'word', () {
+      const hamd = ['ٱلۡحَمۡدُ', 'لِلَّهِ', 'رَبِّ', 'ٱلۡعَٰلَمِينَ'];
+      expect(data.irabHolds(1, 2, hamd), isTrue);
+      expect(data.irabHolds(1, 4, ['مَٰلِكِ', 'يَوۡمِ', 'ٱلدِّينِ']), isFalse);
+      // Another count, and verses not one to one.
+      expect(data.irabHolds(1, 2, hamd.sublist(1)), isFalse);
+      expect(data.irabHolds(2, 1, ['الٓمٓ']), isFalse);
+      for (final (hafs, own, next) in [
+        ('إِنَّ', 'اِنَّ', 'سس'),
+        ('ٱلۡأَرۡضِ', 'اِ۬لَارْضِ', 'سس'),
+        ('مِنۡ', 'مِنَ', 'أَهۡلِ'),
+        ('يُؤۡمِنُونَ', 'يُومِنُونَ', 'سس'),
+        ('عَلَيۡهِمۡ', 'عَلَيْهِمُۥ', 'سس'),
+        ('وَهُوَ', 'وَهْوَ', 'سس'),
+        ('ٱلنَّاسِ', 'اَ۬لنّ۪اسِ', 'سس'),
+      ]) {
+        expect(
+          RiwayaData.sameButPronounced(own, hafs, next),
+          isTrue,
+          reason: hafs,
+        );
+        expect(RiwayaData.sameReading(own, hafs), isFalse, reason: hafs);
+      }
+      for (final (hafs, own, next) in [
+        ('ٱلۡبِرَّ', 'اَ۬لْبِرُّ', 'أَن'),
+        ('مِنۡ', 'مِنَ', 'سس'),
+        ('مِنۡ', 'مِنِ', 'أَهۡلِ'),
+        ('وَأَنَّا', 'وَإِنَّا', 'سس'),
+        ('أَن', 'اِ۪ن', 'سس'),
+        ('صَدَّقَ', 'صَّدَقَ', 'عَلَيۡهِمۡ'),
+        ('تُنَزِّلَ', 'تُنزِلَ', 'سس'),
+        ('إِنَّكُمۡ', 'أَءِنَّكُمۡ', 'سس'),
+        ('فَأَسۡرِ', 'فَاسْرِ', 'سس'),
+      ]) {
+        expect(
+          RiwayaData.sameButPronounced(own, hafs, next),
+          isFalse,
+          reason: hafs,
+        );
+      }
     });
 
     test('letters compared: marks dropped, hamza seats kept', () {
