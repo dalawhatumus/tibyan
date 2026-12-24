@@ -20,27 +20,31 @@
 # its pack is drawn as the other riwayas' are, with no change to the code.
 # The number of pages is read from the pack.
 #
-# Modes (HIDE_MODES): memorize (every word), alternate (every other word:
-# hidden ones gone, shown ones whole), recite, test (a hifz test's start),
-# tasmee (the 1441 edition only: the app has it on no other).
+# Modes (HIDE_MODES): memorize (every word) and memorization mode's other
+# styles, whose hidden words must be gone and shown ones whole: alternate,
+# firstLetter (of a verse's first word, only the share where it begins),
+# firstWord, progressive1 to progressive4 (its repetitions); recite; test (a
+# hifz test's start); tasmee (the 1441 edition only: the app has it on no
+# other).
 # HIDE_PAGES=3-60 for some pages; HIDE_SIZE, HIDE_THEME, HIDE_FILL ...: see
 # test/tools/hidden_words_audit_test.dart.
 #
 # Prints, per mode, the pages checked, and lists those with ink left, those
 # with a verse marker missing, those where ink that must stay is gone (a
-# marker, a surah header, a basmala, a word still shown), and those where ink
-# outside a header or a basmala is taken for one. Not a single pixel is let
+# marker, a surah header, a basmala, a word still shown), those where ink
+# outside a header or a basmala is taken for one, and those where a verse's
+# first letter is not in its cue. Not a single pixel is let
 # pass. The figures of each page are in
 # $HIDE_OUT/<edition>.jsonl (default build/hidden_audit), with a crop of the
 # worst page of each shard. Ends with 1 when a page fails or was not drawn.
-# One flutter process at a time, at low priority, 100 pages each: about ten
-# minutes an edition.
+# One flutter process at a time, at low priority, 100 pages each: about
+# 25 minutes an edition.
 set -u
 edition=${1:?edition} pack=${2:?folder or zip of its pack}
 pack=$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")
 cd "$(dirname "$0")/.."
 export HIDE_OUT=${HIDE_OUT:-build/hidden_audit}
-export HIDE_MODES=${HIDE_MODES:-memorize,alternate,recite,test,tasmee}
+export HIDE_MODES=${HIDE_MODES:-memorize,alternate,firstLetter,firstWord,progressive1,progressive2,progressive3,progressive4,recite,test,tasmee}
 mkdir -p "$HIDE_OUT"
 if [ -f "$pack" ]; then
   # In the system's temporary folder, which it cleans itself.
@@ -84,11 +88,13 @@ for mode in os.environ['HIDE_MODES'].split(','):
     gone = [p for p in want if p in rs and 'markers' in rs[p]]
     lost = [f"{p}({rs[p]['lost']})" for p in want if p in rs and 'lost' in rs[p]]
     kept = [p for p in want if p in rs and 'kept' in rs[p]]
-    bad = bad or bool(missed or left or gone or lost or kept)
-    print(f'  {mode:9} checked {len(rs)}/{len(want)}; '
+    cue = [f"{p}({rs[p]['nocue']})" for p in want if p in rs and 'nocue' in rs[p]]
+    bad = bad or bool(missed or left or gone or lost or kept or cue)
+    print(f'  {mode:12} checked {len(rs)}/{len(want)}; '
           f'ink left {len(left)}; markers missing {len(gone)}; '
           f'kept ink lost {len(lost)}')
     if lost: print('    ink that must stay gone on (pixels):', *lost)
+    if cue: print('    first letter not in its cue on:', *cue)
     if kept: print('    text taken for a header on:', *kept)
     if left: print('    ink left on (pixels):', ' '.join(left))
     if gone: print('    markers missing on:', *gone)

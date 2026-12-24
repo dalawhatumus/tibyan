@@ -59,8 +59,31 @@ enum HideMode {
   /// An audio tasmee at its start (the 1441 edition only).
   tasmee,
 
-  /// Memorization mode, every other word.
+  /// Memorization mode's other styles: every other word; all but the first
+  /// letter, or the first word, of each verse; more each repetition.
   alternate,
+  firstLetter,
+  firstWord,
+  progressive1,
+  progressive2,
+  progressive3,
+  progressive4;
+
+  /// Memorization mode as it is in this mode; null: another mode of the app.
+  MemorizeSession? get memo => switch (this) {
+    none || recite || test || tasmee => null,
+    memorize => MemorizeSession(),
+    alternate => MemorizeSession(style: MaskStyle.alternate),
+    firstLetter => MemorizeSession(style: MaskStyle.firstLetter),
+    firstWord => MemorizeSession(style: MaskStyle.firstWord),
+    progressive1 => _progressive(1),
+    progressive2 => _progressive(2),
+    progressive3 => _progressive(3),
+    progressive4 => _progressive(4),
+  };
+
+  static MemorizeSession _progressive(int level) =>
+      MemorizeSession(style: MaskStyle.progressive)..level = level;
 }
 
 /// What a page holds, read from the app's own providers.
@@ -372,11 +395,7 @@ PageInteraction hiddenInteraction(
   void Function(Canvas, Rect Function(Rect))? overlay,
   MemorizeSession? memo,
 }) {
-  memo ??= switch (mode) {
-    HideMode.memorize => MemorizeSession(),
-    HideMode.alternate => MemorizeSession(style: MaskStyle.alternate),
-    _ => null,
-  };
+  memo ??= mode.memo;
   final whole = memo?.wholeVersesOn(d.verses, d.boxes);
   final test = mode == HideMode.test ? RecitationTest() : null;
   final covers = test?.covers(d.verses, d.units);
@@ -607,28 +626,36 @@ int _distance(PageShot s, int i, int r, int g, int b) =>
     (s.bytes.getUint8(i + 1) - g).abs() +
     (s.bytes.getUint8(i + 2) - b).abs();
 
-/// A page with [hidden] words and whole [verses] hidden (null: all) against
-/// what must be on it, piece of ink by piece of ink: [left], ink of [shot]
-/// that is none of the kept pieces'; [lost], ink of the kept ones that
-/// [whole] has and [shot] not.
-Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
+/// A page as [memo] hides it (null: all of it) against what must be on it,
+/// piece of ink by piece of ink: [left], ink of [shot] that is none of the
+/// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot]
+/// not; [noCue], the first words with no letter in the cue left of them.
+Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
   WidgetTester tester,
   PageShot whole,
   PageShot shot,
   HiddenPageData data, {
-  Set<MemoWord>? hidden,
-  Set<VerseKey> verses = const {},
+  MemorizeSession? memo,
   required int faint,
 }) async {
   final ink = debugLastInk!, lines = data.lines;
   final w = shot.width, h = shot.height;
+  final hidden = memo?.hiddenOn(data.boxes);
+  final verses = memo?.wholeVersesOn(data.verses, data.boxes);
+  final cueWords = memo?.cuesOn(data.boxes) ?? const <MemoWord>{};
+  final cues = <int, Rect>{
+    for (final (i, u) in ink.units.indexed)
+      if (cueWords.contains((u.surah, u.ayah, u.word)))
+        i: HiddenWordsMask.cueOf(i, u, lines, ink),
+  };
   bool kept(InkPart p) {
     if (p.unit < 0) return true;
     final u = ink.units[p.unit];
     return hidden != null &&
         (u.word != 0
-            ? !hidden.contains((u.surah, u.ayah, u.word))
-            : !verses.contains((surah: u.surah, ayah: u.ayah)));
+            ? !hidden.contains((u.surah, u.ayah, u.word)) ||
+                  p.bounds.right > (cues[p.unit]?.left ?? double.infinity)
+            : !verses!.contains((surah: u.surah, ayah: u.ayah)));
   }
 
   Path shape(InkPart p) {
@@ -654,15 +681,33 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
     );
   }
 
+  // Of a letter that begins in the cue and goes on past it, the part in it.
+  final cut = <(int, Rect, Path, Rect)>[];
+  final begun = <int>{};
+  final letter =
+      (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
   for (final p in ink.parts) {
-    if (kept(p)) add(p.line, p.unit, p.bounds, shape(p));
+    if (!kept(p)) continue;
+    final cue = cues[p.unit];
+    if (cue != null && p.bounds.longestSide >= letter) begun.add(p.unit);
+    if (cue == null || p.bounds.left >= cue.left) {
+      add(p.line, p.unit, p.bounds, shape(p));
+    } else {
+      cut.add((
+        p.line,
+        p.bounds,
+        shape(p),
+        Rect.fromLTRB(cue.left, -5000, 5000, 5000),
+      ));
+    }
   }
   for (final c in data.markerShapes) {
     add(lines.lineOfMark(c.bounds), InkPart.marker, c.bounds, c.toPath());
   }
   final parts = [
     for (final MapEntry(key: (line, _), value: (b, path)) in together.entries)
-      (line, b, path),
+      (line, b, path, null),
+    ...cut,
   ];
   // Red: where kept ink may be, with its rim; green: where it must be.
   final bytes = (await tester.runAsync(() async {
@@ -679,19 +724,33 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
     final must = Paint()
       ..color = const Color(0xFF00FF00)
       ..blendMode = BlendMode.plus;
-    for (final (own, b, path) in parts) {
+    for (final (own, b, path, share) in parts) {
       void at(int line, {Rect? clip}) {
         final to = data.drawnAt(shot, line, b);
         if (b.width <= 0 || b.height <= 0) return;
         canvas.save();
         if (clip != null) canvas.clipRect(data.drawnAt(shot, line, clip));
+        // Of a letter cut at the cue's edge; the pixel that the edge runs
+        // through is half drawn.
+        final edge = share == null
+            ? null
+            : to.left + (share.left - b.left) * to.width / b.width;
+        if (edge != null) {
+          canvas.clipRect(Rect.fromLTRB(edge - 1, -1, w + 1.0, h + 1.0));
+        }
         canvas
           ..translate(to.left, to.top)
           ..scale(to.width / b.width, to.height / b.height)
           ..translate(-b.left, -b.top)
           ..drawPath(path, may)
           ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height);
-        if (clip == null) canvas.drawPath(path, must);
+        if (clip == null) {
+          if (edge != null) {
+            final after = b.left + (edge + 1 - to.left) * b.width / to.width;
+            canvas.clipRect(Rect.fromLTRB(after, -5000, 5000, 5000));
+          }
+          canvas.drawPath(path, must);
+        }
         canvas.restore();
       }
 
@@ -761,5 +820,11 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
       }
     }
   }
-  return (left: left, lost: lost, leftAt: leftAt, lostAt: lostAt);
+  return (
+    left: left,
+    lost: lost,
+    leftAt: leftAt,
+    lostAt: lostAt,
+    noCue: cues.length - begun.length,
+  );
 }

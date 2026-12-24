@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
-import 'package:tibyan/features/hifz/domain/memorize_session.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
@@ -36,6 +35,12 @@ void main() {
   const modes = [
     HideMode.memorize,
     HideMode.alternate,
+    HideMode.firstLetter,
+    HideMode.firstWord,
+    HideMode.progressive1,
+    HideMode.progressive2,
+    HideMode.progressive3,
+    HideMode.progressive4,
     HideMode.recite,
     HideMode.test,
     HideMode.tasmee,
@@ -72,23 +77,18 @@ void main() {
           continue;
         }
         final shot = await shoot(mode);
-        final alternate = MemorizeSession(style: MaskStyle.alternate);
         final found = await exactly(
           tester,
           whole,
           shot,
           data,
-          hidden: mode == HideMode.alternate
-              ? alternate.hiddenOn(data.boxes)
-              : null,
-          verses: mode == HideMode.alternate
-              ? alternate.wholeVersesOn(data.verses, data.boxes)
-              : const {},
+          memo: mode.memo,
           faint: faintOf(c, theme),
         );
         final at = '${edition.name} page $page, ${mode.name}';
         expect(found.left, 0, reason: '$at: left at ${found.leftAt}');
         expect(found.lost, 0, reason: '$at: gone at ${found.lostAt}');
+        expect(found.noCue, 0, reason: '$at: first letters not in their cue');
         expect(keptInText(data), isEmpty, reason: '$at: text kept');
         expect(markerInk(shot, data), isTrue, reason: '$at: the markers stay');
       }

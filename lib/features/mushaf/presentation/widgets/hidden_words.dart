@@ -83,16 +83,25 @@ List<UnitState>? unitStates(PageInteraction x, List<InkUnit> units) {
 
 /// One place on the page where a piece of ink is drawn.
 class _Place {
-  _Place(this.part, this.places, this.line, this.bounds, this.clip)
-    : on = _onScreen(places, line, clip?.intersect(bounds) ?? bounds);
+  _Place(
+    this.part,
+    this.places,
+    this.line,
+    this.bounds,
+    this.clip, {
+    this.own = false,
+  }) : on = _onScreen(places, line, clip?.intersect(bounds) ?? bounds);
 
-  final InkPart? part;
+  final InkPart part;
   final LinePlaces places;
   final int line;
 
   /// Around it (edition units), and what is drawn of it on [line].
   final Rect bounds;
   final Rect? clip;
+
+  /// Whether this is its own line, not one it reaches into.
+  final bool own;
 
   /// On screen.
   final Rect on;
@@ -111,7 +120,7 @@ class _Place {
             ..save()
             ..clipRect(r);
         }
-        part!.draw(c, paint, by, tips: tips);
+        part.draw(c, paint, by, tips: tips);
         if (clip != null) c.restore();
       });
 }
@@ -205,15 +214,15 @@ class HiddenWordsMask {
     // The part of a first word left as a cue: what begins in it.
     final cues = <int, Rect>{
       for (final (i, u) in units.indexed)
-        if (states[i] == UnitState.cue) i: cueRect(u.rects),
+        if (states[i] == UnitState.cue) i: cueOf(i, u, lines, ink),
     };
     // Where each piece of ink is drawn: on its line; and, cut between two
     // lines or in the box of a mark of another one, there too, clipped (with
     // specks of it left where it is clipped away).
-    // [grow] is what is taken round it.
-    Iterable<_Place> placesOf(InkPart p, double grow) sync* {
+    // [grow] is what is taken round it; [share], the only part of it meant.
+    Iterable<_Place> placesOf(InkPart p, double grow, {Rect? share}) sync* {
       final box = p.bounds.inflate(rim);
-      yield _Place(p, places, p.line, box, null);
+      yield _Place(p, places, p.line, box, share, own: true);
       if (lines.whole) return;
       // Held whole with its own line: no other's band draws it.
       final held =
@@ -228,7 +237,8 @@ class HiddenWordsMask {
           for (final (line, r) in lines.overflow)
             if (line == j) r.inflate(grow),
         ]) {
-          if (b.overlaps(box)) yield _Place(p, places, j, box, b);
+          final at = share == null ? b : b.intersect(share);
+          if (at.overlaps(box)) yield _Place(p, places, j, box, at);
         }
       }
     }
@@ -241,18 +251,17 @@ class HiddenWordsMask {
       final state = p.unit < 0 ? UnitState.shown : states[p.unit];
       final cue = cues[p.unit];
       if (state == UnitState.shown ||
-          state == UnitState.cue && p.bounds.left >= cue!.left - rim) {
+          state == UnitState.cue && p.bounds.left >= cue!.left) {
         shown.addAll(placesOf(p, 0));
       } else if (state == UnitState.cue && p.bounds.right > cue!.left) {
         // A letter joined to the next ones: its share of them.
-        shown.add(
-          _Place(
-            null,
-            places,
-            p.line,
-            Rect.fromLTRB(cue.left, box.top, box.right, box.bottom),
-            null,
-          ),
+        const far = 1e5;
+        final edge = cue.left;
+        shown.addAll(
+          placesOf(p, 0, share: Rect.fromLTRB(edge, -far, far, far)),
+        );
+        hidden.addAll(
+          placesOf(p, rim, share: Rect.fromLTRB(-far, -far, edge, far)),
         );
       } else {
         hidden.addAll(placesOf(p, rim));
@@ -269,26 +278,44 @@ class HiddenWordsMask {
       h.box(canvas, solid);
     }
     for (final s in shown) {
-      if (s.clip == null) s.box(canvas, clear);
+      if (s.own) s.box(canvas, clear);
     }
     final among = [
       for (final h in hidden)
-        if (shown.any((s) => s.clip == null && s.on.overlaps(h.on))) h,
+        if (shown.any((s) => s.own && s.on.overlaps(h.on))) h,
     ];
     for (final h in among) {
       // Of a clipped one all: its specks can be anywhere in it.
-      h.clip == null ? h.ink(canvas, solid, rim) : h.box(canvas, solid);
+      h.own ? h.ink(canvas, solid, rim) : h.box(canvas, solid);
     }
     // Where a hidden letter crosses a shown one, the ink is the shown one's.
     if (ink != null) {
       for (final s in shown) {
-        if (s.part != null && among.any((h) => h.on.overlaps(s.on))) {
+        if (among.any((h) => h.on.overlaps(s.on))) {
           // Not past its tips, where a hidden mark can begin.
           s.ink(canvas, clear, rim * 0.3, tips: false);
         }
       }
     }
     canvas.restore();
+  }
+
+  /// The part of [u], the first word of its verse and the [i]th unit, that
+  /// stays as its cue: where its letters begin. Its box can be beside them;
+  /// without [ink] that stands for them. (A ۞ before it, all small dots,
+  /// stays with it.)
+  static Rect cueOf(int i, InkUnit u, InkLines lines, PageInk? ink) {
+    final first = u.rects.reduce((a, b) => a.right >= b.right ? a : b);
+    final line = lines.lineOf(first.center.dy);
+    final letter =
+        (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
+    Rect? letters;
+    for (final p in ink?.parts ?? const <InkPart>[]) {
+      if (p.unit != i || p.bounds.longestSide < letter) continue;
+      if (!lines.whole && p.line != line) continue;
+      letters = letters?.expandToInclude(p.bounds) ?? p.bounds;
+    }
+    return cueRect([letters ?? first]);
   }
 
   static bool _holds(Rect r, Rect b) =>
