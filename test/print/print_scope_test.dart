@@ -54,9 +54,9 @@ void main() {
   });
 
   test('the verses of a division', () {
-    expect(
-      _all.versesOf(const PrintScope(PrintScopeKind.juz, 2)),
-      [(surah: 2, ayah: 3), (surah: 2, ayah: 4)],
-    );
+    expect(_all.versesOf(const PrintScope(PrintScopeKind.juz, 2)), [
+      (surah: 2, ayah: 3),
+      (surah: 2, ayah: 4),
+    ]);
   });
 }

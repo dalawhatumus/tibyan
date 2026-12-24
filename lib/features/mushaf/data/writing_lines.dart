@@ -139,7 +139,8 @@ List<double> _rowsOf(List<Rect> rects, double pitch) {
   if (found.length < 3) return found;
   final steps = [
     for (var i = 0; i < found.length; i++)
-      for (var j = i + 1; j < found.length; j++) (found[j] - found[i]) / (j - i),
+      for (var j = i + 1; j < found.length; j++)
+        (found[j] - found[i]) / (j - i),
   ]..sort();
   final step = steps[steps.length ~/ 2];
   final starts = [for (final (i, y) in found.indexed) y - step * i]..sort();

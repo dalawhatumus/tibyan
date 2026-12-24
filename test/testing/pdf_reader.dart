@@ -43,9 +43,7 @@ List<PdfPageRead> readPdf(File file) {
         : raw;
   }
 
-  final root = int.parse(
-    RegExp(r'/Root (\d+) 0 R').allMatches(text).last[1]!,
-  );
+  final root = int.parse(RegExp(r'/Root (\d+) 0 R').allMatches(text).last[1]!);
   final tree = int.parse(
     RegExp(r'/Pages (\d+) 0 R').firstMatch(dict(root))![1]!,
   );
@@ -54,17 +52,14 @@ List<PdfPageRead> readPdf(File file) {
     for (final kid in RegExp(r'(\d+) 0 R').allMatches(kids))
       () {
         final page = dict(int.parse(kid[1]!));
-        final box = RegExp(
-          r'/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]',
-        ).firstMatch(page)!;
+        final box = RegExp(r'/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]')
+            .firstMatch(page)!;
         final names = RegExp(r'/XObject<<([^>]*)>>').firstMatch(page)?[1] ?? '';
         return (
           width: double.parse(box[1]!),
           height: double.parse(box[2]!),
           content: latin1.decode(
-            stream(
-              int.parse(RegExp(r'/Contents (\d+)').firstMatch(page)![1]!),
-            ),
+            stream(int.parse(RegExp(r'/Contents (\d+)').firstMatch(page)![1]!)),
           ),
           drawings: {
             for (final m in RegExp(r'/(\w+) (\d+) 0 R').allMatches(names))

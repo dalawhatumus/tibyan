@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
-import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/print/pdf_file.dart';
 import 'package:tibyan/features/print/print_job.dart';
 import 'package:tibyan/features/print/print_page.dart';
@@ -72,7 +71,8 @@ void main() {
             ),
       ),
     );
-    return (done!, file);
+    // Null when it threw: the binding has the error.
+    return (done ?? false, file);
   }
 
   List<String> drawn(File file) => [
@@ -117,9 +117,8 @@ void main() {
     expect(drawn(file), ['7 whole + 8 whole', '9 whole']);
     final sheet = readPdf(file).first;
     double x(String name) => double.parse(
-      RegExp(
-        '0 0 -[\\d.]+ ([\\d.]+) [\\d.]+ cm /$name ',
-      ).firstMatch(sheet.content)![1]!,
+      RegExp('0 0 -[\\d.]+ ([\\d.]+) [\\d.]+ cm /$name ')
+          .firstMatch(sheet.content)![1]!,
     );
     expect(x('P0'), greaterThan(sheet.width / 2));
     expect(x('P1'), lessThan(sheet.width / 2));
@@ -138,22 +137,15 @@ void main() {
   });
 
   testWidgets('a page that cannot be read: no half file', (tester) async {
-    Object? error;
-    try {
-      await make(
-        tester,
-        const PrintOptions(),
-        page: (n) async => n == 8
-            ? throw const FileSystemException('gone')
-            : (original: _mark('$n'), hidden: null),
-      );
-    } on Object catch (e) {
-      error = e;
-    }
-    // Inside runAsync the binding keeps the error for the test.
-    error ??= tester.takeException();
-    expect(error, isA<FileSystemException>());
-    expect(File('${dir.path}/a.pdf').existsSync(), isFalse);
+    final (_, file) = await make(
+      tester,
+      const PrintOptions(),
+      page: (n) async => n == 8
+          ? throw const FileSystemException('gone')
+          : (original: _mark('$n'), hidden: null),
+    );
+    expect(tester.takeException(), isA<FileSystemException>());
+    expect(file.existsSync(), isFalse);
   });
 
   test('numbers as PDF takes them', () {

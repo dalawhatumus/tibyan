@@ -386,9 +386,7 @@ void _underBasmala(List<int> owner, List<Rect> bounds, List<InkUnit> units) {
         b.left > letters.right - height * 0.12 && b.width > b.height * 1.9) {
       continue;
     }
-    owner[i] = words
-        .reduce((a, w) => _far(w.$2, b) < _far(a.$2, b) ? w : a)
-        .$1;
+    owner[i] = words.reduce((a, w) => _far(w.$2, b) < _far(a.$2, b) ? w : a).$1;
   }
 }
 

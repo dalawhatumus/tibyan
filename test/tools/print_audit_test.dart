@@ -106,8 +106,7 @@ void main() {
           Rect at(int line, Rect r) => data.drawnAt(lines, line, r);
           final opening = data.lines.whole;
           final markers = [
-            for (final m in data.markers)
-              at(data.lines.lineOf(m.center.dy), m),
+            for (final m in data.markers) at(data.lines.lineOf(m.center.dy), m),
           ];
           final bands = [
             for (final (j, r) in rows.indexed)
@@ -132,10 +131,15 @@ void main() {
           final same = await exactly(tester, whole, only, data, faint: 0);
           if (same.left > 0) screen.add('ink left hidden: ${same.left} px');
           if (same.lost > 0) screen.add('kept ink gone: ${same.lost} px');
-          if (keptInText(data).isNotEmpty) screen.add('text taken for a header');
+          if (keptInText(data).isNotEmpty)
+            screen.add('text taken for a header');
           kept = _keptPieces(data);
           if (save) {
-            for (final (n, i) in [('s_all', all), ('s_lines', l), ('s_faint', f)]) {
+            for (final (n, i) in [
+              ('s_all', all),
+              ('s_lines', l),
+              ('s_faint', f),
+            ]) {
               _savePgm(File('${out.path}/${name}_p${page}_$n.pgm'), i);
             }
           }
@@ -166,9 +170,7 @@ void main() {
             final id = await pdf.addDrawing(
               art.drawing,
               box: (art.box.left, art.box.top, art.box.right, art.box.bottom),
-              images: {
-                if (art.image case final i?) 'I': await pdf.addImage(i),
-              },
+              images: {if (art.image case final i?) 'I': await pdf.addImage(i)},
             );
             await pdf.addPage(
               box.width,
@@ -196,9 +198,9 @@ void main() {
             base,
           ]);
           if (run.exitCode != 0) throw StateError('${run.stderr}');
-          final files = [
-            for (var i = 1; i <= 3; i++) File('$base-$i.pgm'),
-          ].where((f) => f.existsSync()).toList();
+          final files = [for (var i = 1; i <= 3; i++) File('$base-$i.pgm')]
+              .where((f) => f.existsSync())
+              .toList();
           final out = [for (final f in files) Ink.ofPgm(f.readAsBytesSync())];
           for (final f in [written, ...files]) {
             f.deleteSync();
@@ -257,14 +259,7 @@ void main() {
           }
         }
         log.writeAsStringSync(
-          '${jsonEncode({
-            'page': page,
-            if (noText) 'no text': true,
-            'rows': noText ? 0 : rows.where((r) => r.text).length,
-            'screen': screen,
-            'print': print,
-            if (kept.isNotEmpty) 'kept': kept,
-          })}\n',
+          '${jsonEncode({'page': page, if (noText) 'no text': true, 'rows': noText ? 0 : rows.where((r) => r.text).length, 'screen': screen, 'print': print, if (kept.isNotEmpty) 'kept': kept})}\n',
           mode: FileMode.append,
         );
       }
@@ -296,12 +291,7 @@ Future<List<_Row>> _rowsOf(
     return [
       for (var j = 0; j < data.lines.tops.length; j++)
         (
-          band: Rect.fromLTRB(
-            0,
-            data.lines.tops[j],
-            1,
-            data.lines.bottoms[j],
-          ),
+          band: Rect.fromLTRB(0, data.lines.tops[j], 1, data.lines.bottoms[j]),
           text: pieces.any((r) {
             final middle = (data.lines.tops[j] + data.lines.bottoms[j]) / 2;
             return r.top < middle && r.bottom > middle;

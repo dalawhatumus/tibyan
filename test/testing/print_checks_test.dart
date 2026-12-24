@@ -130,14 +130,10 @@ void main() {
     (p) => p.line(2, 380, 163),
     'past the page\'s text',
   );
-  fails(
-    'a line not level with the others in its row',
-    (p) {
-      _Page.box(p.lines, const Rect.fromLTRB(0, 163, 400, 165), 0);
-      p.line(20, 380, 190);
-    },
-    'of a row under its row',
-  );
+  fails('a line not level with the others in its row', (p) {
+    _Page.box(p.lines, const Rect.fromLTRB(0, 163, 400, 165), 0);
+    p.line(20, 380, 190);
+  }, 'of a row under its row');
   fails(
     'text left',
     (p) => _Page.box(p.lines, const Rect.fromLTRB(30, 130, 40, 170), 250),

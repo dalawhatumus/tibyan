@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
-import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/print/print_job.dart';
 import 'package:tibyan/features/print/print_page.dart';
 import 'package:tibyan/l10n/app_localizations.dart';

@@ -68,17 +68,15 @@ void main() {
           final juzOf = <VerseKeyOf, int>{}, quarterOf = <VerseKeyOf, int>{};
           if (edition.isRiwaya) {
             final pack = c.read(pageInstallerProvider).dir;
-            final raw =
-                jsonDecode(
-                      utf8.decode(
-                        (await Process.run('xz', [
-                          '-dc',
-                          '${pack.path}/riwaya.json.xz',
-                        ], stdoutEncoding: null)).stdout
-                            as List<int>,
-                      ),
-                    )
-                    as Map<String, dynamic>;
+            final raw = jsonDecode(
+              utf8.decode(
+                (await Process.run('xz', [
+                      '-dc',
+                      '${pack.path}/riwaya.json.xz',
+                    ], stdoutEncoding: null)).stdout
+                    as List<int>,
+              ),
+            ) as Map<String, dynamic>;
             for (final v in raw['verses'] as List) {
               juzOf[((v as List)[0] as int, v[1] as int)] = v[3] as int;
             }
@@ -174,7 +172,8 @@ void main() {
             for (final s in sheets) {
               double x(String n) => double.parse(
                 RegExp(
-                  r'0 0 -[\d.]+ ([\d.]+) [\d.]+ cm /' '$n',
+                  r'0 0 -[\d.]+ ([\d.]+) [\d.]+ cm /'
+                  '$n',
                 ).firstMatch(s.content)![1]!,
               );
               if (s.drawings.length > 1 && x('P0') <= x('P1')) {

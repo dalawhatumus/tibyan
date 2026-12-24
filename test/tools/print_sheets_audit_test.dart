@@ -110,10 +110,11 @@ void main() {
         );
         var on = await shot(Offset.zero);
         // Where an edition unit is on the sheet, from the file itself.
-        final m = RegExp(
-          r'q ([\d.]+) 0 0 -([\d.]+) ([\d.]+) ([\d.]+) cm /P0 ',
-        ).firstMatch(sheets[i].content)!;
-        final [kx, ky, ox, oy] = [for (var g = 1; g <= 4; g++) double.parse(m[g]!)];
+        final m = RegExp(r'q ([\d.]+) 0 0 -([\d.]+) ([\d.]+) ([\d.]+) cm /P0 ')
+            .firstMatch(sheets[i].content)!;
+        final [kx, ky, ox, oy] = [
+          for (var g = 1; g <= 4; g++) double.parse(m[g]!),
+        ];
         const unit = Rect.fromLTWH(0, 0, 100, 100);
         final scale = on.toScreen(unit).width / 100;
         final down = on.toScreen(unit).height / 100;
@@ -144,7 +145,8 @@ void main() {
           return ink;
         }))!;
         // The part both have: the page's own ink.
-        final dx = (at.dx - placed.dx).round(), dy = (at.dy - placed.dy).round();
+        final dx = (at.dx - placed.dx).round(),
+            dy = (at.dy - placed.dy).round();
         final screen = Ink.ofRgba(on.bytes, on.width);
         final full = screen.at.reduce(math.max);
         final a = Uint8List(on.width * on.height);
@@ -157,7 +159,10 @@ void main() {
             final to = y * on.width + x;
             a[to] = screen.at[to] * 255 ~/ full;
             final sx = x + dx, sy = y + dy;
-            if (sx >= 0 && sy >= 0 && sx < printed.width && sy < printed.height) {
+            if (sx >= 0 &&
+                sy >= 0 &&
+                sx < printed.width &&
+                sy < printed.height) {
               b[to] = printed.at[sy * printed.width + sx];
             }
           }

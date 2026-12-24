@@ -186,9 +186,9 @@ void main() {
       await open(tester, page: 50);
       await tester.tap(find.text('جزء'));
       await tester.pumpAndSettle();
-      // Page 50 is in the third juz: pages 42 to 61.
+      // Page 50 is in the third juz: pages 42 to 62, where the fourth begins.
       expect(find.text('٣'), findsOneWidget);
-      expect(find.textContaining('٢٠ صفحة'), findsOneWidget);
+      expect(find.textContaining('٢١ صفحة'), findsOneWidget);
     });
 
     testWidgets('in English', (tester) async {

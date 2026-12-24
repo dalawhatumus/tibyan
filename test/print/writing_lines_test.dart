@@ -16,10 +16,8 @@ InkUnit _word(int ayah, int word, double left, double right, int line) => (
   rects: [Rect.fromLTRB(left, line * 100 + 10, right, line * 100 + 90)],
 );
 
-Rect _marker(double centre, int line) => Rect.fromCircle(
-  center: Offset(centre, _centres[line]),
-  radius: 20,
-);
+Rect _marker(double centre, int line) =>
+    Rect.fromCircle(center: Offset(centre, _centres[line]), radius: 20);
 
 List<WritingLine> _write(
   List<InkUnit> units, {
@@ -88,15 +86,12 @@ void main() {
   });
 
   test('no line under a word still shown, nor on a row all shown', () {
-    final out = _write(
-      [
-        _word(1, 1, 700, 900, 0),
-        _word(1, 2, 400, 680, 0),
-        _word(1, 3, 100, 380, 0),
-        _word(1, 4, 100, 900, 1),
-      ],
-      hidden: (i) => i == 0 || i == 2,
-    );
+    final out = _write([
+      _word(1, 1, 700, 900, 0),
+      _word(1, 2, 400, 680, 0),
+      _word(1, 3, 100, 380, 0),
+      _word(1, 4, 100, 900, 1),
+    ], hidden: (i) => i == 0 || i == 2);
     expect(_spans(out), [(0, 900.0, 680.0), (0, 400.0, 100.0)]);
     expect(_write([_word(1, 1, 100, 900, 0)], hidden: (_) => false), isEmpty);
   });
