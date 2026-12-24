@@ -226,12 +226,15 @@ void main() {
   /// Syncs every device until none has anything new. Two that kept
   /// changing each other's khatmas would never get there.
   Future<void> settle(List<_Device> devices) async {
-    for (var round = 0; round < 8; round++) {
+    // Two quiet rounds: in the first, the last one to write only sends it.
+    var quiet = 0;
+    for (var round = 0; round < 10; round++) {
       var applied = 0;
       for (final d in devices) {
         applied += await d.sync();
       }
-      if (applied == 0) {
+      quiet = applied == 0 ? quiet + 1 : 0;
+      if (quiet == 2) {
         final first = await dumpRows(devices.first.db);
         for (final d in devices.skip(1)) {
           expect(await dumpRows(d.db), first, reason: d.id);

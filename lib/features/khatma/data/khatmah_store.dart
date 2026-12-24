@@ -643,6 +643,15 @@ class KhatmahStore {
             scheduleMode: const Value('adaptive'),
             dailyWeight: Value(daily),
             countingMode: const Value('auto'),
+            // As the step to v5 sets it; a row from an old backup file
+            // has not been through it.
+            status: Value(
+              row.deletedAt != null
+                  ? KhatmahStatus.cancelled.name
+                  : row.completedAt != null
+                  ? KhatmahStatus.completed.name
+                  : row.status,
+            ),
             updatedAt: Value(DateTime.now()),
           ),
         );

@@ -1,3 +1,4 @@
+import '../../../core/stable_uuid.dart';
 import 'day.dart';
 import 'interval_set.dart';
 import 'khatmah.dart';

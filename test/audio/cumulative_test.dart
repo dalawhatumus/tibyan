@@ -14,6 +14,7 @@ import 'package:tibyan/features/audio/ayah_repeat_sheet.dart';
 import 'package:tibyan/features/audio/cumulative.dart';
 import 'package:tibyan/features/audio/recitation.dart';
 import 'package:tibyan/features/mushaf/data/mushaf_repository.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
 
 import 'player_test.dart' as player;
@@ -779,7 +780,9 @@ void main() {
         final (c, audio) = await player.recitation(
           prefs: {'settings.versePause': 0, 'settings.edition': edition.name},
           repo: repo,
+          installed: MushafEdition.values.toSet(),
         );
+        expect(c.read(editionProvider), edition);
         RecitationState s() => c.read(recitationProvider);
         final ctrl = c.read(recitationProvider.notifier);
         await ctrl.playCumulative(

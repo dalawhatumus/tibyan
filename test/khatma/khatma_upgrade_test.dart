@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
+import 'package:tibyan/core/backup/backup.dart';
 import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/features/khatma/data/khatma_repository.dart';
@@ -108,10 +110,19 @@ void main() {
   void Function(Database raw) at(int version, List<Rows> rows) => (raw) {
     if (raw.userVersion != 0) return;
     userDbSchema(version).forEach(raw.execute);
-    raw.execute(
-      'INSERT INTO bookmark_sets (name, color, surah, ayah, page, updated_at) '
-      "VALUES ('فاصل', 1, 2, 5, 3, 1790000000)",
-    );
+    insertRows(raw, {
+      'bookmark_sets': [
+        {
+          'name': 'فاصل',
+          'color': 1,
+          'surah': 2,
+          'ayah': 5,
+          'page': 3,
+          'updated_at': 1790000000,
+          if (version >= 8) 'uuid': 'fasil',
+        },
+      ],
+    });
     for (final r in rows) {
       insertRows(raw, r);
     }
@@ -145,7 +156,7 @@ void main() {
           k,
           s.ledger,
           book.today,
-          Snapper(index, index.madina1441),
+          Snapper(index, index.madina1441, quarters: true),
           count: 3,
         );
       }
@@ -248,6 +259,58 @@ void main() {
       await showsAll(db);
     });
   }
+
+  test('a backup file of versions 3 and 4, restored beside the khatmas of '
+      'this one: each with its state and pages', () async {
+    final legacy = legacyRows();
+    // Marked completed with pages of it never logged.
+    legacy['khatma']!.add({...legacy['khatma']![1], 'uuid': 'l-done-early'});
+    final file = jsonEncode({
+      'app': Backup.app,
+      'format': 1,
+      'schema': 4,
+      'createdAt': '2026-10-05T00:00:00Z',
+      'tables': legacy,
+    });
+    final db = UserDatabase(NativeDatabase.memory(setup: at(14, [old.rows])));
+    addTearDown(db.close);
+    await prepare(db);
+    final before = {
+      for (final k in await KhatmahStore(db).khatmahs()) k.uuid: k,
+    };
+    final done = await Backup(db).import(file);
+    expect(done.added, legacy.values.fold(0, (n, rows) => n + rows.length));
+    await prepare(db);
+    final store = KhatmahStore(db);
+    final now = {for (final k in await store.khatmahs()) k.uuid: k};
+    for (final o in before.values) {
+      expect(describeKhatma(now[o.uuid]!), describeKhatma(o));
+      expect(
+        describeLedger(await store.ledger(now[o.uuid]!, index)),
+        describeLedger(old.ledgers[o.uuid]),
+      );
+    }
+    expect(now.keys, containsAll(['l-empty', 'l-hizb', 'l-reading']));
+    expect(now.keys, isNot(contains('l-deleted')));
+    expect(now['l-done']!.status, KhatmahStatus.completed);
+    expect(now['l-done-early']!.status, KhatmahStatus.completed);
+    expect(now['l-reading']!.status, KhatmahStatus.active);
+    final repo = KhatmaRepository(db);
+    for (final uuid in ['l-done', 'l-hizb', 'l-reading']) {
+      final pages = index.hafsPages(now[uuid]!.edition)!;
+      expect(
+        pages.readPages((await store.ledger(now[uuid]!, index)).covered),
+        readPages(await repo.logs(uuid)),
+        reason: uuid,
+      );
+    }
+    expect(now.values.where((k) => k.isPrimary), hasLength(1));
+    // Restored again: nothing twice.
+    final once = await dumpRows(db);
+    expect((await Backup(db).import(file)).added, 0);
+    await prepare(db);
+    expect(await dumpRows(db), once);
+  });
 
   group('damaged data', () {
     /// A row of [table] in 2.0.5's data with [bad] values.

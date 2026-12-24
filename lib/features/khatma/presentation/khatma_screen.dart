@@ -1360,6 +1360,7 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
             const SizedBox(height: 16),
             DropdownButtonFormField<CountingMode>(
               initialValue: _counting,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: l.khatmaCountingMode,
                 border: const OutlineInputBorder(),

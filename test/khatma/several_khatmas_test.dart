@@ -17,6 +17,7 @@ import 'package:tibyan/features/khatma/data/khatmah_store.dart';
 import 'package:tibyan/features/khatma/data/quran_index_loader.dart';
 import 'package:tibyan/features/khatma/domain/day.dart';
 import 'package:tibyan/features/khatma/domain/interval_set.dart';
+import 'package:tibyan/features/khatma/domain/khatma_plan.dart';
 import 'package:tibyan/features/khatma/domain/khatmah.dart';
 import 'package:tibyan/features/khatma/domain/planner.dart';
 import 'package:tibyan/features/khatma/domain/quran_index.dart';
@@ -163,6 +164,9 @@ void main() {
 
     test('two khatmas of days that follow (the Ramadan plan): the first is '
         'read, the second waits for its days', () async {
+      await c
+          .read(settingsProvider.notifier)
+          .setKhatmaCountingMode(CountingMode.auto);
       final today = Day.logical(DateTime.now(), 3);
       for (var i = 0; i < 2; i++) {
         await service.create(
@@ -273,7 +277,7 @@ void main() {
       // The choice itself is kept.
       expect(s['أ']!.khatmah.edition, 'warsh');
       expect(s['أ']!.khatmah.editionOwn, isTrue);
-    });
+    }, skip: packs != null ? 'the pack of Warsh is given' : null);
 
     test('khatmas in every mushaf: whatever is done with one, the others '
         'keep their plan, place, progress and record', () async {
@@ -306,9 +310,16 @@ void main() {
       }
 
       /// All there is of the khatmas other than [uuid]: their rows and
-      /// what the screens show. Which one is the primary is left out.
-      Future<Map<String, String>> others(String uuid) async {
-        final rows = await dumpRows(db, without: {'is_primary'});
+      /// what the screens show. Which one is the primary is left out, and
+      /// [passes], when it passes to another, the time of that change.
+      Future<Map<String, String>> others(
+        String uuid, {
+        bool passes = false,
+      }) async {
+        final rows = await dumpRows(
+          db,
+          without: {'is_primary', if (passes) 'updated_at'},
+        );
         final shown = {
           for (final s in await service.openStatuses()) s.khatmah.uuid: s,
         };
@@ -393,7 +404,7 @@ void main() {
       for (final (i, uuid) in uuids.indexed) {
         if (i == uuids.length - 1) break;
         await service.setPrimary(uuid);
-        final before = await others(uuid);
+        final before = await others(uuid, passes: true);
         if (i.isEven) {
           await service.markRead(uuid, IntervalSet.range(1, 6236));
           expect((await store.byUuid(uuid))!.status, KhatmahStatus.completed);
@@ -401,7 +412,7 @@ void main() {
           await service.delete(uuid);
           expect((await store.byUuid(uuid))!.status, KhatmahStatus.cancelled);
         }
-        expect(await others(uuid), before, reason: 'closing $i');
+        expect(await others(uuid, passes: true), before, reason: 'closing $i');
         expect(
           (await service.openStatuses()).where((s) => s.khatmah.isPrimary),
           hasLength(1),
