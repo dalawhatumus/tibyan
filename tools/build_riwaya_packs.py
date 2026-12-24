@@ -1,9 +1,11 @@
 """Build the downloadable page packs of the riwaya editions: Warsh, Qalun,
-al-Duri and Shu'bah, each the KFGQPC Madina mushaf of that riwaya.
+al-Duri, al-Susi and Shu'bah, each the KFGQPC Madina mushaf of that riwaya.
 
 Each pack holds:
   NNN.svg.xz     the 604 page SVGs from quran-ws/quran-svg v1.1.1, unchanged
-                 (the KFGQPC page artwork), each xz-compressed on its own
+                 (the KFGQPC page artwork), each xz-compressed on its own.
+                 al-Susi: traced from the Complex's PDF of the print, which
+                 quran-ws has not drawn (tools/trace_print_pages.py)
   riwaya.json.xz the riwaya's verses and page geometry (below)
   words.json.xz  the boxes of the words on the pages (below)
   <font>.ttf     the riwaya's KFGQPC font, unchanged (catchwords)
@@ -12,7 +14,9 @@ Each pack holds:
 riwaya.json:
   verses   [surah, ayah, page, juz, hafs_from, hafs_to, text] in mushaf order.
            Numbering and page as printed (quran-ws outlines, checked against
-           KFGQPC). juz and text: the KFGQPC riwaya file, verbatim. hafs_from
+           KFGQPC). juz and text: the KFGQPC riwaya file, verbatim (al-Susi's
+           juz: the print's own margin signs, from which the file differs at
+           the starts of juz 11 and 26). hafs_from
            .. hafs_to: the Hafs verses (same surah) it covers, worked out from
            the KFGQPC riwaya and Hafs texts and checked against Quranpedia
            (tools/verify_riwayat.py); 0, 0 when none.
@@ -119,6 +123,16 @@ def word_boxes(riwaya, verses):
     return out
 
 
+def printed_juz(riwaya):
+    """The first verse of each juz as the riwaya's print marks it, from the
+    quarters read off its margins (riwaya_quarters.dart)."""
+    dart = (R.ROOT.parent / 'lib/features/mushaf/data/riwaya_quarters.dart').read_text()
+    block = re.search(rf"'{riwaya}': \[(.*?)\]", dart, re.S).group(1)
+    quarters = [(int(s), int(a)) for s, a in re.findall(r'\((\d+), (\d+)\)', block)]
+    assert len(quarters) == 240 and quarters == sorted(quarters)
+    return quarters[::8]
+
+
 def build(riwaya):
     spec = R.RIWAYAT[riwaya]
     pack_id = f'pages-{riwaya}-v{VERSION}'
@@ -142,6 +156,8 @@ def build(riwaya):
         for s in from_qp:
             assert R.counts(k for k in qp if k[0] == s)[s] == qws_counts[s], s
 
+    traced = riwaya in R.PRINT_PDF
+    juz_starts = printed_juz(riwaya) if traced else None
     verses = []
     for key in sorted(qws):
         s, a = key
@@ -153,6 +169,8 @@ def build(riwaya):
             hs = hafs_map[key]
             juz = rows[key]['jozz']
             t = text[key]
+        if traced:
+            juz = sum(1 for k in juz_starts if k <= key)
         verses.append([s, a, qws[key]['page'], juz, hs[0] if hs else 0, hs[-1] if hs else 0, t])
 
     words = word_boxes(riwaya, verses)
@@ -222,17 +240,25 @@ def build(riwaya):
                               xz_bytes=len(font)))
             manifest = dict(
                 id=pack_id, edition=f'madina-{riwaya}', riwaya=riwaya, pages=604,
-                source=f'quran-ws/quran-svg v1.1.1 ({spec[0]}-kfqc-svg.zip, {spec[0]}-kfqc-json.zip), '
-                       f'artwork unchanged; KFGQPC {spec[1]} (text and font, unchanged); '
+                source=(f"KFGQPC PDF of the printed mushaf ({R.PRINT_PDF[riwaya]}), its pages traced "
+                        'to vectors by tools/trace_print_pages.py (nothing added or redrawn by hand; '
+                        "the verse markers' ornament is that of quran-ws/quran-svg v1.1.1)"
+                        if traced else
+                        f'quran-ws/quran-svg v1.1.1 ({spec[0]}-kfqc-svg.zip, {spec[0]}-kfqc-json.zip), '
+                        'artwork unchanged')
+                       + f'; KFGQPC {spec[1]} (text and font, unchanged); '
                        'Quranpedia mushafs dump 2026-10-02 (map check'
                        + (f'; verses of surahs {from_qp}' if from_qp else '') + ')',
                 source_sha256={
+                    **({R.PRINT_PDF[riwaya]: R.sha256(R.RCACHE / R.PRINT_PDF[riwaya])}
+                       if traced else {}),
                     f'{spec[0]}-kfqc-svg.zip': R.sha256(svg_zip),
                     f'{spec[0]}-kfqc-json.zip': R.sha256(R.RCACHE / f'{spec[0]}-kfqc-json.zip'),
                     spec[1]: R.sha256(R.RCACHE / spec[1]),
                 },
                 license='Page artwork, text and font: King Fahd Glorious Quran Printing Complex '
-                        '(free use in software; the font unmodified). Outlines: quran-ws, CC BY 4.0 '
+                        '(free use in software; the font unmodified). '
+                        + ("Marker ornament" if traced else "Outlines") + ': quran-ws, CC BY 4.0 '
                         'with attribution waived in products. See docs/DATA_SOURCES.md.',
                 files=files,
             )

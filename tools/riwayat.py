@@ -48,6 +48,9 @@ RIWAYAT = {
                'شعبة عن عاصم', "Shu'bah from Asim"),
 }
 
+# The Complex's PDF of the print, for the riwayat traced from it.
+PRINT_PDF = {'sousi': 'sousi-1.pdf'}
+
 
 def sha256(path):
     import hashlib

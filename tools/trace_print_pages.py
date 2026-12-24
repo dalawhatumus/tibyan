@@ -48,12 +48,12 @@ import build_riwaya_packs as packs
 import build_word_boxes as B
 import riwayat as R
 
-# file: the PDF in tools/.cache/riwayat/; before: PDF pages before page 1;
+# before: PDF pages before page 1;
 # left: the picture column that is x = 0 of the page (odd, even);
 # discs: centre of the text disc of pages 1 and 2;
 # markers: a page and box of a marker clear of letters (usual and larger size).
 PRINTS = {
-    'sousi': dict(file='sousi-1.pdf', before=3, left=(166.0, 347.0),
+    'sousi': dict(before=3, left=(166.0, 347.0),
                   discs={1: (556, 1160), 2: (976, 1160)},
                   markers={False: (297, (920, 638, 971, 710)),
                            True: (62, (686, 315, 740, 390))}),
@@ -68,7 +68,7 @@ P = {}        # the print being worked on
 
 
 def page_picture(n):
-    path = R.RCACHE / P['file']
+    path = R.RCACHE / P['pdf']
     if path not in _docs:
         _docs[path] = pymupdf.open(path)
     doc = _docs[path]
@@ -477,6 +477,7 @@ def pack(riwaya):
     first, pitch = packs.measure_grid(Pages, list(bare))
     surah = ayah = 0
     counts, starts, by_page, numbers = {}, {}, {}, []
+    basmala_next = False              # a banner closed the page before
     for p in pages:
         n, svg = p['page'], bare[p['page']]
         opening = n in P['discs']
@@ -488,7 +489,8 @@ def pack(riwaya):
         else:
             centres = [first + j * pitch for j in range(15)]
             cuts, _ = L.svg_page_cuts_by_line(svg, first, pitch)
-            head, new = set(), {}
+            head, new = {0} if basmala_next else set(), {}
+            basmala_next = False
 
             def line_of(y):
                 return min(range(15), key=lambda j: abs(centres[j] - y))
@@ -521,6 +523,7 @@ def pack(riwaya):
                 starts[surah] = n
                 if not opening and surah != 9:
                     head.add(j + 1)               # the basmala's line
+                    basmala_next = j == 14
             if j in head:
                 continue
             a, b = extent[j] if opening else (0.0, width)
@@ -614,7 +617,7 @@ def report(pages):
 
 def main(argv):
     command, riwaya = argv[:2]
-    P.update(PRINTS[riwaya])
+    P.update(PRINTS[riwaya], pdf=R.PRINT_PDF[riwaya])
     if command == 'trace':
         trace(riwaya, int(argv[2]), int(argv[3]))
     elif command == 'pack':
