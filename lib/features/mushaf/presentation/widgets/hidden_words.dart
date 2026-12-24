@@ -132,7 +132,8 @@ class HiddenWordsMask {
 
   /// Erases, in [canvas]'s layer, what [states] hides. [place] says when
   /// the layout is another. Without [ink] (still being read, a moment) the
-  /// words' boxes and the marks known to cross lines stand for it.
+  /// words' boxes and the marks known to cross lines stand for it. [left]
+  /// is how much of the hidden ink stays: none, or [faintInk].
   void erase(
     Canvas canvas, {
     required Object place,
@@ -141,7 +142,9 @@ class HiddenWordsMask {
     required List<InkUnit> units,
     required List<UnitState> states,
     required PageInk? ink,
+    double left = 0,
   }) {
+    place = (place, left);
     final key = _key;
     if (_picture == null ||
         key == null ||
@@ -150,7 +153,7 @@ class HiddenWordsMask {
         !listEquals(key.$2, states)) {
       _picture?.dispose();
       final recorder = ui.PictureRecorder();
-      _paint(Canvas(recorder), places, lines, units, states, ink);
+      _paint(Canvas(recorder), places, lines, units, states, ink, left);
       _picture = recorder.endRecording();
       _key = (place, states, ink);
     }
@@ -164,6 +167,7 @@ class HiddenWordsMask {
     List<InkUnit> units,
     List<UnitState> states,
     PageInk? ink,
+    double left,
   ) {
     // The antialiased rim of a mark: about a pixel; and what its outline,
     // drawn as chords, leaves of its curves.
@@ -181,7 +185,12 @@ class HiddenWordsMask {
       for (var j = 0; j < lines.tops.length; j++)
         if (hiding.any((h) => (h - j).abs() <= 1)) j,
     };
-    canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstOut);
+    canvas.saveLayer(
+      null,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..color = Color.from(alpha: 1 - left, red: 0, green: 0, blue: 0),
+    );
     // These lines whole: nothing on them is left, whether or not a word is
     // known to own it, but what is put back below.
     for (final j in covered) {

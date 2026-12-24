@@ -1112,20 +1112,6 @@ class _ImagePagePainter extends CustomPainter {
     // in a layer of its own: nothing is painted over the page.
     if (lineColor case final c?) paintHiddenLines(canvas, hiddenLines, c);
     if (writingColor case final c?) paintWritingLines(canvas, writing, c);
-    if (erase != null && faint) {
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..color = const Color.from(
-            alpha: faintInk,
-            red: 0,
-            green: 0,
-            blue: 0,
-          ),
-      );
-      _paintInk(canvas);
-      canvas.restore();
-    }
     if (erase != null) canvas.saveLayer(null, Paint());
     if (shadeColor != null) {
       paintVerseBoxes(canvas, shaded, shadeColor!, stroke: 0.5, radius: 5);
@@ -1144,7 +1130,28 @@ class _ImagePagePainter extends CustomPainter {
       );
     }
     if (erase == null) _paintUnderMarkers(canvas);
-    final paint = _paintInk(canvas);
+    final paint = Paint()
+      ..filterQuality = pageFilterQuality(alphaInk: alphaInk);
+    if (ink != null) {
+      paint.colorFilter = inkFilter(ink!, alphaInk: alphaInk);
+    }
+    layout.paint(canvas, image, paint, emphasis: emphasis);
+    final divine = divineColor;
+    if (divine != null) {
+      final tintPaint = Paint()
+        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
+        ..colorFilter = inkFilter(divine, alphaInk: alphaInk);
+      for (final r in divineNames) {
+        canvas.drawImageRect(image, r, layout.toScreenRect(r), tintPaint);
+      }
+    }
+    final tints = <Color, Paint>{};
+    for (final (r, colour) in tajweed) {
+      final tint = tints[colour] ??= Paint()
+        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
+        ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
+      canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
+    }
     if (erase != null) {
       erase.mask.erase(
         canvas,
@@ -1154,6 +1161,7 @@ class _ImagePagePainter extends CustomPainter {
         units: erase.units,
         states: erase.states,
         ink: erase.ink,
+        left: faint ? faintInk : 0,
       );
       canvas.restore();
       _paintUnderMarkers(canvas);
@@ -1177,33 +1185,6 @@ class _ImagePagePainter extends CustomPainter {
         printed: r,
       );
     }
-  }
-
-  /// The page's ink with its colours; gives back the ink's own paint.
-  Paint _paintInk(Canvas canvas) {
-    final paint = Paint()
-      ..filterQuality = pageFilterQuality(alphaInk: alphaInk);
-    if (ink != null) {
-      paint.colorFilter = inkFilter(ink!, alphaInk: alphaInk);
-    }
-    layout.paint(canvas, image, paint, emphasis: emphasis);
-    final divine = divineColor;
-    if (divine != null) {
-      final tintPaint = Paint()
-        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
-        ..colorFilter = inkFilter(divine, alphaInk: alphaInk);
-      for (final r in divineNames) {
-        canvas.drawImageRect(image, r, layout.toScreenRect(r), tintPaint);
-      }
-    }
-    final tints = <Color, Paint>{};
-    for (final (r, colour) in tajweed) {
-      final tint = tints[colour] ??= Paint()
-        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
-        ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
-      canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
-    }
-    return paint;
   }
 
   /// What lies under the verse-end markers: never hidden with the words.

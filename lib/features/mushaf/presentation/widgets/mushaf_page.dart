@@ -1397,36 +1397,6 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             );
                           }
 
-                          void drawInk() {
-                            if (art != null) {
-                              canvas.drawImageRect(
-                                art,
-                                _imageRect(art),
-                                Offset.zero & layout.size,
-                                Paint(),
-                              );
-                            } else {
-                              // Not baked yet: draw the picture itself, line
-                              // band by line band.
-                              layout.paintBands(
-                                canvas,
-                                emphasis: x.emphasisLines,
-                                (c, bold, line) => _paintInk(
-                                  c,
-                                  picture: picture.picture,
-                                  viewBox: viewBox,
-                                  ink: ink,
-                                  bold: bold,
-                                  line: line,
-                                  divineColor: x.divineColor,
-                                  divineNames: x.divineNames,
-                                  divineByLine: divineByLine,
-                                  tajweedByLine: tajweedByLine,
-                                ),
-                              );
-                            }
-                          }
-
                           // Memorization mode: where its hidden words sit,
                           // under the letters shown.
                           if (states != null) {
@@ -1446,18 +1416,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                     ),
                                 ], tokens.colors.muted.withValues(alpha: 0.6));
                               case HiddenPlace.faint:
-                                canvas.saveLayer(
-                                  null,
-                                  Paint()
-                                    ..color = const Color.from(
-                                      alpha: faintInk,
-                                      red: 0,
-                                      green: 0,
-                                      blue: 0,
-                                    ),
-                                );
-                                drawInk();
-                                canvas.restore();
+                                // Not all of their ink is erased below.
+                                break;
                             }
                           }
                           // Hidden words are erased from the page's ink (and
@@ -1465,7 +1425,33 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                           // nothing is painted over the page.
                           if (states != null) canvas.saveLayer(null, Paint());
                           drawEach(underItems);
-                          drawInk();
+                          if (art != null) {
+                            canvas.drawImageRect(
+                              art,
+                              _imageRect(art),
+                              Offset.zero & layout.size,
+                              Paint(),
+                            );
+                          } else {
+                            // Not baked yet: draw the picture itself, line
+                            // band by line band.
+                            layout.paintBands(
+                              canvas,
+                              emphasis: x.emphasisLines,
+                              (c, bold, line) => _paintInk(
+                                c,
+                                picture: picture.picture,
+                                viewBox: viewBox,
+                                ink: ink,
+                                bold: bold,
+                                line: line,
+                                divineColor: x.divineColor,
+                                divineNames: x.divineNames,
+                                divineByLine: divineByLine,
+                                tajweedByLine: tajweedByLine,
+                              ),
+                            );
+                          }
                           // A word's own letters in another colour: the
                           // baked ink, recoloured, inside the word's box.
                           if (art != null) {
@@ -1499,6 +1485,9 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               units: units,
                               states: states,
                               ink: pageInk,
+                              left: x.hiddenPlace == HiddenPlace.faint
+                                  ? faintInk
+                                  : 0,
                             );
                             canvas.restore();
                             // The printed markers again, on their own.
@@ -1526,12 +1515,20 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               ..save()
                               ..clipPath(places);
                             if (markerArt != null) {
-                              canvas.drawImageRect(
-                                markerArt,
-                                _imageRect(markerArt),
-                                Offset.zero & layout.size,
+                              // In the place of what is left of them, not
+                              // over it: their edges stay as they are.
+                              for (final paint in [
+                                if (x.hiddenPlace == HiddenPlace.faint)
+                                  Paint()..blendMode = BlendMode.dstOut,
                                 Paint(),
-                              );
+                              ]) {
+                                canvas.drawImageRect(
+                                  markerArt,
+                                  _imageRect(markerArt),
+                                  Offset.zero & layout.size,
+                                  paint,
+                                );
+                              }
                             } else if (markerPicture != null) {
                               layout.paintBands(
                                 canvas,

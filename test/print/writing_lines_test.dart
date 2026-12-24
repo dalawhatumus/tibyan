@@ -1,0 +1,142 @@
+import 'dart:ui';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/data/writing_lines.dart';
+
+/// Lines 100 apart, the first centred at 50; words 80 high.
+const _pitch = 100.0;
+const _centres = [50.0, 150.0, 250.0];
+const _lines = InkLines(tops: [0, 100, 200], bottoms: [100, 200, 300]);
+
+InkUnit _word(int ayah, int word, double left, double right, int line) => (
+  surah: 1,
+  ayah: ayah,
+  word: word,
+  rects: [Rect.fromLTRB(left, line * 100 + 10, right, line * 100 + 90)],
+);
+
+Rect _marker(double centre, int line) => Rect.fromCircle(
+  center: Offset(centre, _centres[line]),
+  radius: 20,
+);
+
+List<WritingLine> _write(
+  List<InkUnit> units, {
+  bool Function(int)? hidden,
+  List<Rect> markers = const [],
+  List<Rect> cues = const [],
+  InkLines lines = _lines,
+}) => writingLines(
+  units: units,
+  hidden: hidden ?? (_) => true,
+  lines: lines,
+  centres: _centres,
+  pitch: _pitch,
+  markers: markers,
+  cues: cues,
+);
+
+List<(int, double, double)> _spans(List<WritingLine> lines) => [
+  for (final l in lines) (l.row, l.from.dx, l.to.dx),
+];
+
+void main() {
+  test('one level line for each row of text, none on a row without', () {
+    final out = _write([
+      // The middle row is a header: it has no words.
+      _word(1, 1, 500, 900, 0),
+      _word(1, 2, 100, 480, 0),
+      _word(1, 3, 100, 900, 2),
+    ]);
+    expect(_spans(out), [(0, 900.0, 100.0), (2, 900.0, 100.0)]);
+    for (final l in out) {
+      expect(l.from.dy, l.to.dy);
+      expect(l.from.dy, _centres[l.row] + 14);
+    }
+  });
+
+  test('broken at the markers, clear of them on both sides', () {
+    final out = _write(
+      [_word(1, 1, 600, 900, 0), _word(2, 1, 100, 520, 0)],
+      markers: [_marker(560, 0)],
+    );
+    // Ten (a tenth of a line) off a marker from 540 to 580.
+    expect(_spans(out), [(0, 900.0, 590.0), (0, 530.0, 100.0)]);
+  });
+
+  test('a marker at the end of a row ends the line, and makes no row', () {
+    final out = _write(
+      [_word(1, 1, 150, 900, 0), _word(1, 2, 100, 900, 1)],
+      markers: [_marker(120, 0), _marker(500, 2)],
+    );
+    expect(_spans(out), [(0, 900.0, 150.0), (1, 900.0, 100.0)]);
+  });
+
+  test('a row that all but fills the page is as wide as the others; a short '
+      'one is its own width', () {
+    final out = _write([
+      _word(1, 1, 100, 900, 0),
+      _word(1, 2, 140, 860, 1),
+      _word(1, 3, 300, 700, 2),
+    ]);
+    expect(_spans(out), [
+      (0, 900.0, 100.0),
+      (1, 900.0, 100.0),
+      (2, 700.0, 300.0),
+    ]);
+  });
+
+  test('no line under a word still shown, nor on a row all shown', () {
+    final out = _write(
+      [
+        _word(1, 1, 700, 900, 0),
+        _word(1, 2, 400, 680, 0),
+        _word(1, 3, 100, 380, 0),
+        _word(1, 4, 100, 900, 1),
+      ],
+      hidden: (i) => i == 0 || i == 2,
+    );
+    expect(_spans(out), [(0, 900.0, 680.0), (0, 400.0, 100.0)]);
+    expect(_write([_word(1, 1, 100, 900, 0)], hidden: (_) => false), isEmpty);
+  });
+
+  test('what is left of a word as a cue has no line under it', () {
+    final out = _write(
+      [_word(1, 1, 500, 900, 0), _word(1, 2, 100, 480, 0)],
+      cues: [const Rect.fromLTRB(850, 10, 900, 90)],
+    );
+    expect(_spans(out), [(0, 845.0, 100.0)]);
+  });
+
+  test('an opening page: rows off the grid, evenly spaced, each its own '
+      'width', () {
+    const whole = InkLines(tops: [0], bottoms: [300], whole: true);
+    InkUnit at(int word, double left, double right, double middle) => (
+      surah: 1,
+      ayah: 1,
+      word: word,
+      rects: [Rect.fromLTRB(left, middle - 30, right, middle + 30)],
+    );
+    final out = _write([
+      at(1, 300, 700, 60),
+      at(2, 200, 800, 140),
+      // This row's words have marks under them: their middle is lower.
+      at(3, 100, 900, 228),
+      at(4, 350, 650, 300),
+      at(5, 400, 600, 380),
+    ], lines: whole);
+    expect(_spans(out), [
+      (0, 700.0, 300.0),
+      (1, 800.0, 200.0),
+      (2, 900.0, 100.0),
+      (3, 650.0, 350.0),
+      (4, 600.0, 400.0),
+    ]);
+    final ys = [for (final l in out) l.from.dy];
+    for (var i = 1; i < ys.length; i++) {
+      expect(ys[i] - ys[i - 1], closeTo(80, 0.001));
+    }
+    expect(ys.first, closeTo(60 + 80 * 0.14, 0.001));
+  });
+}

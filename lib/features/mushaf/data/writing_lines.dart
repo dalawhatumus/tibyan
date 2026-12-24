@@ -53,6 +53,10 @@ List<WritingLine> writingLines({
   final rowMiddles = lines.whole
       ? _rowsOf([for (final (r, _) in all) r], pitch)
       : centres;
+  // An opening page's rows are closer than its page's grid.
+  final apart = lines.whole && rowMiddles.length > 1
+      ? (rowMiddles.last - rowMiddles.first) / (rowMiddles.length - 1)
+      : pitch;
   int rowOf(Rect r) {
     if (!lines.whole) return lines.lineOf(r.center.dy);
     var best = 0;
@@ -94,7 +98,7 @@ List<WritingLine> writingLines({
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     final start = right - extent.right <= near ? right : extent.right;
     final end = extent.left - left <= near ? left : extent.left;
-    final y = rowMiddles[row] + pitch * _drop;
+    final y = rowMiddles[row] + apart * _drop;
     void add(double from, double to) {
       if (from - to < pitch * 0.25) return;
       // Between two words shown there is nothing to write.
@@ -118,7 +122,9 @@ List<WritingLine> writingLines({
 }
 
 /// The middles of the rows of [rects] on a page without a line grid, top to
-/// bottom.
+/// bottom. They are printed evenly, while the middle of a row's words moves
+/// with the marks it happens to have: so they are put on the even steps that
+/// fit them best.
 List<double> _rowsOf(List<Rect> rects, double pitch) {
   final middles = [for (final r in rects) r.center.dy]..sort();
   final rows = <List<double>>[];
@@ -129,5 +135,14 @@ List<double> _rowsOf(List<Rect> rects, double pitch) {
       rows.last.add(y);
     }
   }
-  return [for (final r in rows) r[r.length ~/ 2]];
+  final found = [for (final r in rows) r[r.length ~/ 2]];
+  if (found.length < 3) return found;
+  final steps = [
+    for (var i = 0; i < found.length; i++)
+      for (var j = i + 1; j < found.length; j++) (found[j] - found[i]) / (j - i),
+  ]..sort();
+  final step = steps[steps.length ~/ 2];
+  final starts = [for (final (i, y) in found.indexed) y - step * i]..sort();
+  final start = starts[starts.length ~/ 2];
+  return [for (var i = 0; i < found.length; i++) start + step * i];
 }
