@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/crash/crash_consent.dart';
+import 'package:tibyan/core/db/content_database.dart' show ReciterRow;
 import 'package:tibyan/core/privacy/store_privacy_prompt.dart';
 import 'package:tibyan/core/router/app_router.dart' show linkArrivedProvider;
 import 'package:tibyan/core/router/cover_observer.dart';
@@ -15,6 +16,8 @@ import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/interface_style.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
+import 'package:tibyan/features/audio/recitation.dart';
+import 'package:tibyan/features/audio/reciter_avatar.dart';
 import 'package:tibyan/features/home/whats_new.dart';
 import 'package:tibyan/features/home/whats_new_host.dart';
 import 'package:tibyan/features/prayer/domain/prayed_prompt.dart';
@@ -37,6 +40,26 @@ void main() {
     'settings.onboardingDone': true,
     whatsNewSeenKey: 'build-42b',
   };
+
+  /// Two reciters of the fixture's database; the second has a long name
+  /// and no photo.
+  ReciterRow reciter(int id, String ar, String en) => ReciterRow(
+    id: id,
+    nameAr: ar,
+    nameEn: en,
+    style: 'murattal',
+    folderUrl: 'https://example.com/',
+    sourceId: 1,
+    riwaya: 'hafs',
+  );
+  final reciters = [
+    reciter(1, 'قارئ أول', 'First Reciter'),
+    reciter(
+      9999,
+      'قارئ ثانٍ طويل الاسم جدًا بن عبد الرحمن بن عبد الحكم',
+      'Second Reciter of a Very Long Name ibn Abdulrahman',
+    ),
+  ];
 
   late SharedPreferences prefs;
   late ProviderContainer container;
@@ -68,6 +91,7 @@ void main() {
         themeRegistryProvider.overrideWithValue(registry),
         storePrivacyPromptProvider.overrideWithValue(privacy),
         dueAsksProvider.overrideWith((ref) async => asks),
+        allRecitersProvider.overrideWith((ref) async => reciters),
       ],
     );
     addTearDown(container.dispose);
@@ -81,7 +105,17 @@ void main() {
           builder: (_, _) => WhatsNewHost(child: screen('home')),
         ),
         GoRoute(path: '/khatma', builder: (_, _) => screen('khatma')),
-        GoRoute(path: '/mushaf', builder: (_, _) => screen('mushaf')),
+        GoRoute(
+          path: '/mushaf',
+          builder: (_, _) => screen('mushaf'),
+          routes: [
+            GoRoute(
+              path: 'audio',
+              builder: (_, s) =>
+                  screen('listen ${s.uri.queryParameters['reciter']}'),
+            ),
+          ],
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -375,6 +409,54 @@ void main() {
     expect(sheet, findsNothing);
   });
 
+  testWidgets('new reciters: hidden until their ids are set and exist', (
+    tester,
+  ) async {
+    expect(whatsNewReciters, isEmpty);
+    await start(tester, saved: {});
+    final l = AppLocalizations.of(home(tester));
+    for (final (ids, shown) in const [
+      (whatsNewReciters, <int>[]),
+      ([123456], <int>[]),
+      ([9999, 123456], [9999]),
+      ([9999, 1], [9999, 1]),
+    ]) {
+      unawaited(showWhatsNew(home(tester), reciters: ids));
+      await tester.pumpAndSettle();
+      final avatars = tester.widgetList<ReciterAvatar>(
+        find.byType(ReciterAvatar),
+      );
+      expect([for (final a in avatars) a.id], shown);
+      expect(
+        find.text(l.wn210RecitersTitle(shown.length)),
+        shown.isEmpty ? findsNothing : findsOneWidget,
+      );
+      expect(find.text(l.wn210RecitersListen), findsNWidgets(shown.length));
+      await tester.tap(done);
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('«استمع الآن» opens the listening screen on its reciter; back '
+      'is home', (tester) async {
+    await start(tester, saved: {});
+    for (final (at, r) in reciters.indexed) {
+      unawaited(showWhatsNew(home(tester), reciters: const [1, 9999]));
+      await tester.pumpAndSettle();
+      final button = find.text('استمع الآن').at(at);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(find.text('listen ${r.id}'), findsOneWidget);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+      expect(sheet, findsNothing);
+    }
+  });
+
   testWidgets('a swipe down and Escape close it', (tester) async {
     await start(tester, saved: updated);
     await calm(tester);
@@ -411,7 +493,11 @@ void main() {
               style: style,
             );
             unawaited(
-              showWhatsNew(home(tester), riwayat: WhatsNewRiwaya.values),
+              showWhatsNew(
+                home(tester),
+                riwayat: WhatsNewRiwaya.values,
+                reciters: const [1, 9999],
+              ),
             );
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);

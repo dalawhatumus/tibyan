@@ -20,6 +20,8 @@ import 'package:tibyan/core/theme/interface_style.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/hifz_providers.dart';
+import 'package:tibyan/features/audio/recitation.dart';
+import 'package:tibyan/features/audio/reciter_avatar.dart';
 import 'package:tibyan/features/home/home_screen.dart';
 import 'package:tibyan/features/home/whats_new.dart';
 import 'package:tibyan/features/khatma/khatma_providers.dart';
@@ -28,13 +30,43 @@ import 'package:tibyan/features/suggestions/presentation/home_plans_card.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
 
+/// The two reciters' photos, read from outside the repo.
+class _Photos extends CachingAssetBundle {
+  _Photos(this.files);
+  final Map<String, String> files;
+
+  @override
+  Future<ByteData> load(String key) async => switch (files[key]) {
+    final path? => ByteData.sublistView(File(path).readAsBytesSync()),
+    _ => rootBundle.load(key),
+  };
+}
+
 /// Not a test: draws the «what's new» sheet over the home screen, in each
 /// look, light and night, on a phone, a tablet and a computer, into
 /// `$WHATS_NEW_OUT/<name>-<n>.png` (n: 1 as it opens, then scrolled a
-/// screen at a time). Runs only with RENDER_WHATS_NEW=1.
+/// screen at a time; `reciters-…`: the new reciters' card). Their photos
+/// come from `$WHATS_NEW_PHOTOS`. Runs only with RENDER_WHATS_NEW=1.
 void main() {
   final run = Platform.environment['RENDER_WHATS_NEW'] == '1';
   final outPath = Platform.environment['WHATS_NEW_OUT'] ?? 'build/whats_new';
+
+  final photos = Platform.environment['WHATS_NEW_PHOTOS'] ?? '';
+
+  // Stand-ins until the reciters are in content.db.
+  ReciterRow reciter(int id, String ar, String en) => ReciterRow(
+    id: id,
+    nameAr: ar,
+    nameEn: en,
+    style: 'murattal',
+    folderUrl: '',
+    sourceId: 1,
+    riwaya: 'hafs',
+  );
+  final reciters = [
+    reciter(-1, 'أحمد نعينع', 'Ahmad Naina'),
+    reciter(-2, 'محمود عبد الحكم', 'Mahmoud Abdulhakam'),
+  ];
 
   testWidgets('render what\'s new', (tester) async {
     await tester.runAsync(() async {
@@ -80,6 +112,8 @@ void main() {
       TargetPlatform platform = TargetPlatform.iOS,
       List<WhatsNewRiwaya> riwayat = WhatsNewRiwaya.values,
       int screens = 1,
+      bool toReciters = false,
+      bool withPhotos = true,
     }) async {
       debugDefaultTargetPlatformOverride = platform;
       SharedPreferences.setMockInitialValues({
@@ -125,6 +159,7 @@ void main() {
               bookmarkSetsProvider.overrideWith(
                 (ref) => Stream.value(const []),
               ),
+              allRecitersProvider.overrideWith((ref) async => reciters),
               suggestionsProvider.overrideWith((ref) async => const []),
               homePlansProvider.overrideWith(
                 (ref, s) async => const HomePlans(),
@@ -144,7 +179,15 @@ void main() {
               builder: (context, child) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
+                child: DefaultAssetBundle(
+                  bundle: _Photos({
+                    if (withPhotos) ...{
+                      reciterPhotoAsset(-1): '$photos/ahmad-naina.jpg',
+                      reciterPhotoAsset(-2): '$photos/mahmoud-abdulhakam.jpg',
+                    },
+                  }),
+                  child: child!,
+                ),
               ),
             ),
           ),
@@ -161,9 +204,30 @@ void main() {
 
       await settle();
       unawaited(
-        showWhatsNew(tester.element(find.byType(HomeScreen)), riwayat: riwayat),
+        showWhatsNew(
+          tester.element(find.byType(HomeScreen)),
+          riwayat: riwayat,
+          reciters: const [-1, -2],
+        ),
       );
       await settle();
+      if (toReciters) {
+        await tester.scrollUntilVisible(
+          find.byType(ReciterAvatar).last,
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('whatsNewList')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.drag(
+          find.byKey(const Key('whatsNewList')),
+          const Offset(0, -60),
+        );
+        await settle();
+      }
       final list = find.byKey(const Key('whatsNewList'));
       for (var n = 1; n <= screens; n++) {
         if (n > 1) {
@@ -220,6 +284,47 @@ void main() {
       size: const Size(1280, 800),
       platform: TargetPlatform.macOS,
       screens: 3,
+    );
+
+    // The reciters' card.
+    for (final style in InterfaceStyle.values) {
+      for (final night in [false, true]) {
+        await shoot(
+          'reciters-phone-ar-${style.name}-${night ? 'night' : 'light'}',
+          style: style,
+          night: night,
+          toReciters: true,
+        );
+      }
+    }
+    await shoot('reciters-phone-en', lang: 'en', toReciters: true);
+    await shoot(
+      'reciters-phone-ar-initials',
+      withPhotos: false,
+      toReciters: true,
+    );
+    await shoot(
+      'reciters-small-ar',
+      size: const Size(320, 568),
+      toReciters: true,
+    );
+    await shoot(
+      'reciters-text-200-ar',
+      size: const Size(360, 640),
+      scale: 2,
+      toReciters: true,
+    );
+    await shoot(
+      'reciters-elderly-ar',
+      elderly: true,
+      scale: 1.25,
+      toReciters: true,
+    );
+    await shoot(
+      'reciters-desktop-ar',
+      size: const Size(1280, 800),
+      platform: TargetPlatform.macOS,
+      toReciters: true,
     );
 
     tester.view.reset();
