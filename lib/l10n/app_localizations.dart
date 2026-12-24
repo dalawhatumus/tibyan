@@ -2495,7 +2495,7 @@ abstract class AppLocalizations {
   /// No description provided for @khatmaPrimaryHint.
   ///
   /// In ar, this message translates to:
-  /// **'تتبع الصفحة الرئيسية وودجات الشاشة ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.'**
+  /// **'تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.'**
   String get khatmaPrimaryHint;
 
   /// No description provided for @khatmaSwitch.

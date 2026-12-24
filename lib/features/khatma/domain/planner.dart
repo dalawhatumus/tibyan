@@ -45,12 +45,7 @@ class Snapper {
       WirdUnit.page => [pages.pageEnds],
       WirdUnit.rub => [d.quarterEnds, pages.pageEnds],
       WirdUnit.hizb => [d.hizbEnds, d.quarterEnds, pages.pageEnds],
-      WirdUnit.juz => [
-        d.juzEnds,
-        d.hizbEnds,
-        d.quarterEnds,
-        pages.pageEnds,
-      ],
+      WirdUnit.juz => [d.juzEnds, d.hizbEnds, d.quarterEnds, pages.pageEnds],
     };
   }
 

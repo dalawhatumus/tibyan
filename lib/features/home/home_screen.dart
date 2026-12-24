@@ -21,6 +21,7 @@ import '../../l10n/app_localizations.dart';
 import '../hifz/hifz_providers.dart';
 import '../khatma/domain/khatmah.dart' show EntryPoint;
 import '../khatma/khatma_providers.dart';
+import '../khatma/presentation/khatma_switcher.dart';
 import '../prayer/presentation/prayer_times_screen.dart'
     show prayerTimesLocation;
 import '../tasbih/presentation/tasbih_screen.dart'
@@ -78,6 +79,9 @@ class HomeScreen extends ConsumerWidget {
     final ayah = position?.ayah ?? 1;
     final khatma = ref.watch(khatmaStatusProvider).value;
     final portion = khatma?.todayPortion;
+    // With several khatmas the card says which, and offers to switch.
+    final several =
+        khatma != null && (ref.watch(openKhatmaCountProvider).value ?? 0) > 1;
 
     final sections = <HomeSection>[
       (
@@ -193,7 +197,10 @@ class HomeScreen extends ConsumerWidget {
     );
     final today = khatma != null && portion != null
         ? _TodayCard(
-            title: l.homeTodayTitle,
+            title: several
+                ? '${l.homeTodayTitle}: ${khatma.khatmah.title}'
+                : l.homeTodayTitle,
+            onSwitch: several ? () => showKhatmaSwitcher(context, ref) : null,
             detail:
                 '${l.khatmaToday}: ${l.khatmaPagesRange(digits(portion.range.from), digits(portion.range.to))}',
             done:
@@ -216,10 +223,9 @@ class HomeScreen extends ConsumerWidget {
                   .read(khatmaServiceProvider)
                   .routeFor(
                     Uri(
-                      queryParameters: {
-                        'page': '${portion.range.from}',
-                        'edition': khatma.edition.name,
-                      },
+                      scheme: 'tibyan',
+                      host: 'khatmah',
+                      path: '/${khatma.khatmah.uuid}/continue',
                     ),
                     entry: EntryPoint.home,
                   ),
@@ -974,6 +980,7 @@ class _TodayCard extends StatelessWidget {
     required this.done,
     required this.percent,
     required this.onTap,
+    this.onSwitch,
   });
 
   final String title;
@@ -982,11 +989,14 @@ class _TodayCard extends StatelessWidget {
   final String percent;
   final VoidCallback onTap;
 
+  /// Offers the other khatmas; null with only one.
+  final VoidCallback? onSwitch;
+
   @override
   Widget build(BuildContext context) {
     final look = context.look;
     final k = _scale(context);
-    return Semantics(
+    final card = Semantics(
       button: true,
       label: '$title. $detail',
       excludeSemantics: true,
@@ -1044,12 +1054,32 @@ class _TodayCard extends StatelessWidget {
                   ),
                 ),
                 // Mirrors itself: points left in Arabic, right in English.
-                Icon(Icons.chevron_right, color: look.sub),
+                if (onSwitch == null)
+                  Icon(Icons.chevron_right, color: look.sub)
+                else
+                  const SizedBox(width: 40),
               ],
             ),
           ),
         ),
       ),
+    );
+    if (onSwitch == null) return card;
+    // Beside the card's own tap, not inside it, so a screen reader finds
+    // both.
+    return Stack(
+      alignment: AlignmentDirectional.centerEnd,
+      children: [
+        card,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: IconButton(
+            tooltip: AppLocalizations.of(context).khatmaSwitch,
+            onPressed: onSwitch,
+            icon: Icon(Icons.swap_vert, color: look.sub),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1125,7 +1155,9 @@ class _ElderlyHome extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _BigAction(
                     icon: Icons.auto_stories_outlined,
-                    label: l.homeTodayTitle,
+                    label: (ref.watch(openKhatmaCountProvider).value ?? 0) > 1
+                        ? '${l.homeTodayTitle}: ${khatma.khatmah.title}'
+                        : l.homeTodayTitle,
                     detail: portion != null
                         ? '${l.khatmaToday}: ${l.khatmaPagesRange(digits(portion.range.from), digits(portion.range.to))}'
                         : l.khatmaTodayDone,

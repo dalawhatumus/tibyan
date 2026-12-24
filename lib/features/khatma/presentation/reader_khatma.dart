@@ -45,14 +45,15 @@ final readerWirdProvider =
       if (!ref.watch(settingsProvider.select((s) => s.showWirdIndicator))) {
         return null;
       }
-      final s = ref.watch(khatmaStatusProvider).value;
+      final s = ref.watch(readerKhatmaStatusProvider).value;
       if (s == null) return null;
       final pages = wirdPagesOf(s);
       if (pages == null) return null;
       return (status: s, read: pages.read, total: pages.total);
     });
 
-/// «متابعة ختمتي»: the first unread verse of [uuid], in the edition open.
+/// «متابعة ختمتي»: the first unread verse of [uuid], in its own mushaf;
+/// it becomes the primary khatma.
 Future<void> continueKhatmah(
   BuildContext context,
   WidgetRef ref,
