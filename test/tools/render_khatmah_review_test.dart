@@ -460,7 +460,8 @@ void main() {
             prefs: prefs,
             act: (c) async {
               final ctrl = c.read(recitationProvider.notifier);
-              await tester.runAsync(
+              // Not awaited: what it waits for goes on with the frames.
+              for (final act in [
                 () => ctrl.playCumulative(
                   from: (surah: 2, ayah: 1),
                   to: (surah: 2, ayah: 5),
@@ -468,9 +469,18 @@ void main() {
                   repeat: 3,
                   silence: Duration.zero,
                 ),
-              );
-              await tester.runAsync(() => ctrl.step(1));
-              await tester.runAsync(() => ctrl.step(1));
+                () => ctrl.step(1),
+                () => ctrl.step(1),
+              ]) {
+                unawaited(act());
+                for (var i = 0; i < 20; i++) {
+                  await tester.runAsync(
+                    () =>
+                        Future<void>.delayed(const Duration(milliseconds: 50)),
+                  );
+                  await tester.pump(const Duration(milliseconds: 50));
+                }
+              }
             },
           );
           await shot(
@@ -486,6 +496,6 @@ void main() {
       await tester.runAsync(db.close);
     },
     skip: !run,
-    timeout: const Timeout(Duration(minutes: 60)),
+    timeout: const Timeout(Duration(minutes: 20)),
   );
 }

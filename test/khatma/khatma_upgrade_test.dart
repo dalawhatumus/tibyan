@@ -174,9 +174,11 @@ void main() {
       expect(await db.select(db.outbox).get(), isEmpty);
       final store = KhatmahStore(db);
       final now = await store.khatmahs();
+      // Those made in the same second may come in another order here: the
+      // rows were not written in it.
       expect(
-        now.map(describeKhatma).toList(),
-        old.khatmahs.map(describeKhatma).toList(),
+        now.map(describeKhatma),
+        unorderedEquals(old.khatmahs.map(describeKhatma)),
       );
       // Its mushaf stays the one open, as it was.
       expect(now.any((k) => k.editionOwn), isFalse);

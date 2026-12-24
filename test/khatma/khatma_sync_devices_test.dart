@@ -336,6 +336,55 @@ void main() {
       }
     });
 
+    test('$who: paused, then resumed, on one while the other changes its '
+        'name: paused, then not, on both', () async {
+      final a = device('a', version205: !newFirst);
+      final b = device('b', version205: newFirst);
+      await a.make('k', primary: true);
+      await a.make('other');
+      await a.pause('other');
+      await settle([a, b]);
+      for (final (paused, act) in [(true, a.pause), (false, a.resume)]) {
+        await act('k');
+        await b.rename('k', 'اسم $paused');
+        await settle([a, b]);
+        for (final d in [a, b]) {
+          final k = (await d.khatmahs())['k'];
+          expect(k.title, 'اسم $paused');
+          expect('${k.status}', contains(paused ? 'paused' : 'active'));
+          expect(
+            k.pauses.where((p) => p.to == null),
+            hasLength(paused ? 1 : 0),
+          );
+          expect('${(await d.khatmahs())['other'].status}', contains('paused'));
+        }
+        clock.tick(const Duration(days: 3));
+      }
+    });
+
+    test('$who: paused on both, a day apart: resumed on both, for the days '
+        'since the first', () async {
+      final a = device('a', version205: !newFirst);
+      final b = device('b', version205: newFirst);
+      final n = newFirst ? a : b;
+      await a.make('k', primary: true);
+      await settle([a, b]);
+      final target = (await n.khatmahs())['k'].targetDate as Day;
+      await a.pause('k');
+      clock.tick(const Duration(days: 1));
+      await b.pause('k');
+      clock.tick(const Duration(days: 4));
+      await settle([a, b]);
+      await n.resume('k');
+      await settle([a, b]);
+      for (final d in [a, b]) {
+        final k = (await d.khatmahs())['k'];
+        expect('${k.status}', contains('active'));
+        expect(k.pauses.every((p) => p.to != null), isTrue);
+        expect(k.targetDate, target.add(5));
+      }
+    });
+
     test('$who: completed on one, renamed on the other after: completed, '
         'and started again once', () async {
       final a = device('a', version205: !newFirst);
@@ -549,14 +598,16 @@ void main() {
               await watch(d, () => d.delete(some));
           }
         }
-        for (var round = 0; ; round++) {
-          expect(round, lessThan(8), reason: 'seed $seed never settles');
+        // Two quiet rounds, as in [settle].
+        var quiet = 0;
+        for (var round = 0; quiet < 2; round++) {
+          expect(round, lessThan(10), reason: 'seed $seed never settles');
           final before = [for (final d in devices) await dumpRows(d.db)];
           for (final d in devices) {
             await sync(d);
           }
           final after = [for (final d in devices) await dumpRows(d.db)];
-          if ('$before' == '$after') break;
+          quiet = '$before' == '$after' ? quiet + 1 : 0;
         }
 
         final rows = [for (final d in devices) await dumpRows(d.db)];

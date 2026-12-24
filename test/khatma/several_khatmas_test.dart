@@ -419,7 +419,10 @@ void main() {
         );
       }
       // The finished ones stay in the history, whole.
-      final done = await c.read(completedKhatmasProvider.future);
+      final done = await c
+          .read(khatmaRepositoryProvider)
+          .watchCompleted()
+          .first;
       expect(done, hasLength(uuids.length ~/ 2));
       for (final r in done) {
         final l = await store.ledger((await store.byUuid(r.uuid))!, index);

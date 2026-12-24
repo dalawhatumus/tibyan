@@ -66,14 +66,20 @@ class KhatmahBook {
     if (rebuildCaches) await store.rebuildAll(index);
   }
 
-  /// Completes the active khatmas whose verses are all read with no reading
-  /// left to do it: two devices read a part each, or a change of the name
-  /// on one came after the completion on the other. The date is that of
-  /// the reading that finished it. One already started again on the other
-  /// device is not started twice.
+  /// Sets right what no reading is left to do, after devices that were
+  /// apart have synced: a khatma one paused or resumed while the other
+  /// changed its name or plan ([KhatmahEngine.settlePause]), and one whose
+  /// verses are all read, a part on each device, or completed on one and
+  /// renamed on the other after. It is completed on the date of the reading
+  /// that finished it. When a khatma of the same verses was made since,
+  /// that is the one started in its place on the other device (one on a
+  /// version up to 2.0.5 gives it a uuid of its own, and either may be
+  /// renamed by now): it is not started twice.
   Future<void> _settle() async {
     final all = await store.khatmahs();
-    for (final k in all) {
+    for (final was in all) {
+      final k = engine.settlePause(was);
+      if (k.status != was.status) await store.save(k);
       if (!k.isActive) continue;
       final credits = await store.credits(khatmaUuid: k.uuid);
       if (!Ledger(k, credits, index).complete) continue;
@@ -81,7 +87,6 @@ class KhatmahBook {
       final again = all.any(
         (o) =>
             o.uuid != k.uuid &&
-            o.title == k.title &&
             o.rangeStart == k.rangeStart &&
             o.rangeEnd == k.rangeEnd &&
             o.createdAt != null &&
@@ -363,15 +368,9 @@ class KhatmahBook {
   Future<void> resume(String uuid) => store.atomic(() async {
     final k = await store.byUuid(uuid);
     if (k == null || k.status != KhatmahStatus.paused) return;
-    final back = engine.resume(k, today);
-    await store.save(back);
-    final closed = back.pauses.where((p) => p.to != null).lastOrNull;
-    if (closed != null && back.pauses.length == k.pauses.length) {
-      await store.closePause(uuid, closed.to!);
-    } else {
-      // Paused and back the same day: the pause is dropped.
-      await store.closePause(uuid, today.add(-1));
-    }
+    await store.save(engine.resume(k, today));
+    // One of today alone ends before it began: it counts for no day.
+    await store.closePause(uuid, today.add(-1));
   });
 
   /// A live edit (end date, unit, rest days, name, counting…): the plan

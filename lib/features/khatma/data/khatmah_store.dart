@@ -139,13 +139,14 @@ class KhatmahStore {
       edition: r.edition,
       editionOwn: r.reminderKinds.split(',').contains(ownMushafMark),
       reminderTime: r.reminderTime,
+      // In the order of their days: rows from another device come in any.
       pauses: [
         for (final p in pauses)
           if (p.deletedAt == null && p.khatmaUuid == r.uuid)
             if (Day.tryParse(p.fromDay) case final from?)
               if (p.toDay == null || Day.tryParse(p.toDay) != null)
                 PausePeriod(from, Day.tryParse(p.toDay)),
-      ],
+      ]..sort((a, b) => a.from.compareTo(b.from)),
       createdAt: r.createdAt,
       completedAt: r.completedAt,
     );

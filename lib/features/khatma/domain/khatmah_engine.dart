@@ -231,26 +231,42 @@ class KhatmahEngine {
   }
 
   /// Back from a pause on [today]: the pause ends the day before, and the
-  /// end date moves on by the days it lasted.
+  /// end date moves on by the days it lasted (one of today alone is as if
+  /// it never was). Paused on two devices before they synced, it lasted
+  /// since the first.
   Khatmah resume(Khatmah k, Day today) {
     if (k.status != KhatmahStatus.paused) return k;
-    final pauses = [...k.pauses];
+    final pauses = [
+      for (final p in k.pauses)
+        if (p.to != null) p,
+    ];
     var paused = 0;
-    final i = pauses.lastIndexWhere((p) => p.to == null);
-    if (i >= 0) {
-      final from = pauses[i].from;
-      final last = today.add(-1);
-      if (last.isBefore(from)) {
-        pauses.removeAt(i);
-      } else {
-        pauses[i] = PausePeriod(from, last);
-        paused = last.difference(from) + 1;
-      }
+    final since = [
+      for (final p in k.pauses)
+        if (p.to == null) p.from,
+    ]..sort();
+    final last = today.add(-1);
+    if (since.isNotEmpty && !last.isBefore(since.first)) {
+      pauses.add(PausePeriod(since.first, last));
+      paused = last.difference(since.first) + 1;
     }
     return k.copyWith(
       status: KhatmahStatus.active,
       pauses: pauses,
       targetDate: () => k.targetDate?.add(paused),
+    );
+  }
+
+  /// [k] active or paused as its pauses say: each device writes the pause
+  /// apart from the khatma, whose row may since have been written over by a
+  /// device that had not heard of it. One still open: it is paused; the
+  /// last one ended: it is not.
+  Khatmah settlePause(Khatmah k) {
+    if (!k.isOpen || k.pauses.isEmpty) return k;
+    final open = k.pauses.any((p) => p.to == null);
+    if (open == (k.status == KhatmahStatus.paused)) return k;
+    return k.copyWith(
+      status: open ? KhatmahStatus.paused : KhatmahStatus.active,
     );
   }
 
