@@ -246,6 +246,9 @@ void main() {
         final user = UserDatabase(NativeDatabase.memory());
         await tester.runAsync(() => seed(user));
         await tester.binding.setSurfaceSize(logical);
+        // What the app asks for (MediaQuery) is the view, not the surface:
+        // without this a phone picture is laid out as on a tablet.
+        tester.view.physicalSize = logical * 2;
         tester.view.devicePixelRatio = 2;
         tester.view.padding = FakeViewPadding(top: top * 2, bottom: bottom * 2);
         tester.view.viewPadding = FakeViewPadding(
