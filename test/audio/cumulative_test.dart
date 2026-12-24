@@ -833,6 +833,10 @@ void main() {
       double textScale = 1,
       Map<String, Object> prefs = const {'settings.versePause': 0},
     }) async {
+      tester.view
+        ..physicalSize = const Size(360, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final (c, _) = await player.recitation(prefs: prefs);
       await tester.pumpWidget(
         UncontrolledProviderScope(

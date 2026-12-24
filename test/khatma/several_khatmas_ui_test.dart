@@ -98,8 +98,11 @@ void main() {
   setUp(() => service = _Service());
 
   Future<void> pump(WidgetTester tester, Widget home) async {
-    await tester.binding.setSurfaceSize(const Size(400, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The window itself: MediaQuery follows it, not setSurfaceSize.
+    tester.view
+      ..physicalSize = const Size(360, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
