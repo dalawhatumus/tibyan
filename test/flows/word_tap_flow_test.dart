@@ -30,6 +30,7 @@ import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dar
 import 'package:tibyan/features/mushaf/presentation/widgets/verse_services.dart';
 import 'package:tibyan/features/word_study/data/word_grammar.dart';
 import 'package:tibyan/features/word_study/data/word_study_repository.dart';
+import 'package:tibyan/features/word_study/word_pick.dart';
 import 'package:tibyan/features/word_study/word_study_providers.dart';
 import 'package:tibyan/features/word_study/word_study_sheet.dart';
 
@@ -125,44 +126,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  Future<ProviderContainer> start(
-    WidgetTester tester,
+  /// The app's own settings and data, with [edition] being read.
+  Future<(ProviderContainer, Future<void> Function() close)> providers(
     MushafEdition edition,
   ) async {
-    for (final m in ['toggle', 'isEnabled']) {
-      tester.binding.defaultBinaryMessenger.setMockMessageHandler(
-        'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.$m',
-        (_) async => const StandardMessageCodec().encodeMessage(<Object?>[
-          m == 'isEnabled' ? false : null,
-        ]),
-      );
-    }
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
       'settings.language': 'ar',
       'settings.edition': edition.name,
       whatsNewSeenKey: whatsNewId,
     });
-    final registry = (await tester.runAsync(
-      () => ThemeRegistry.load(rootBundle),
-    ))!;
-    final flags = (await tester.runAsync(() => FeatureFlags.load(rootBundle)))!;
+    final registry = await ThemeRegistry.load(rootBundle);
+    final flags = await FeatureFlags.load(rootBundle);
     final prefs = await SharedPreferences.getInstance();
     final user = UserDatabase(NativeDatabase.memory());
-    addTearDown(() => tester.runAsync(user.close));
-    AyahInfoDatabase? glyphs;
-    if (edition == MushafEdition.madina1405) {
-      glyphs = AyahInfoDatabase(
-        NativeDatabase(
-          File(p.join(root.path, 'packs', specOf(edition).id, 'ayahinfo.db')),
-        ),
-      );
-      addTearDown(() => tester.runAsync(glyphs!.close));
-    }
-    tester.view
-      ..physicalSize = const Size(700, 1160)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    final glyphs = edition != MushafEdition.madina1405
+        ? null
+        : AyahInfoDatabase(
+            NativeDatabase(
+              File(
+                p.join(root.path, 'packs', specOf(edition).id, 'ayahinfo.db'),
+              ),
+            ),
+          );
     final container = ProviderContainer(
       overrides: [
         themeRegistryProvider.overrideWithValue(registry),
@@ -178,7 +164,36 @@ void main() {
         ),
       ],
     );
-    addTearDown(container.dispose);
+    return (
+      container,
+      () async {
+        container.dispose();
+        await user.close();
+        await glyphs?.close();
+      },
+    );
+  }
+
+  Future<ProviderContainer> start(
+    WidgetTester tester,
+    MushafEdition edition,
+  ) async {
+    for (final m in ['toggle', 'isEnabled']) {
+      tester.binding.defaultBinaryMessenger.setMockMessageHandler(
+        'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.$m',
+        (_) async => const StandardMessageCodec().encodeMessage(<Object?>[
+          m == 'isEnabled' ? false : null,
+        ]),
+      );
+    }
+    final (container, close) = (await tester.runAsync(
+      () => providers(edition),
+    ))!;
+    addTearDown(() => tester.runAsync(close));
+    tester.view
+      ..physicalSize = const Size(700, 1160)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const TibyanApp()),
     );
@@ -339,6 +354,48 @@ void main() {
         };
 
   for (final MapEntry(key: edition, value: on) in pages.entries) {
+    test('${edition.name}: in the box of one word only, it is that word that '
+        'is taken, for every word of every page', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final (c, close) = await providers(edition);
+      addTearDown(close);
+      // As the mushaf screen has it.
+      final slop = edition == MushafEdition.madina1441 || edition.isRiwaya
+          ? 2.0
+          : 6.0;
+      var words = 0, points = 0;
+      final wrong = <String>[];
+      for (var page = 1; page <= 604; page++) {
+        final boxes = await c.read(pageWordBoxesProvider(page).future);
+        words += boxes.length;
+        for (final MapEntry(:key, value: pieces) in boxes.entries) {
+          for (final r in pieces) {
+            for (final (x, y) in const [
+              (.5, .5),
+              (.05, .5),
+              (.95, .5),
+              (.5, .05),
+              (.5, .95),
+            ]) {
+              final at = Offset(r.left + r.width * x, r.top + r.height * y);
+              final inOthers = boxes.entries.any(
+                (e) => e.key != key && e.value.any((o) => o.contains(at)),
+              );
+              if (inOthers) continue;
+              points++;
+              for (final verse in [(surah: key.$1, ayah: key.$2), null]) {
+                final taken = wordUnder(boxes, at, verse: verse, slop: slop);
+                if (taken != key) wrong.add('$page $key ($x, $y): $taken');
+              }
+            }
+          }
+        }
+      }
+      debugPrint('${edition.name}: $words words, $points points');
+      expect(words, greaterThan(100));
+      expect(wrong, isEmpty);
+    }, timeout: const Timeout(Duration(minutes: 10)));
+
     testWidgets('${edition.name}: the word tapped is the word studied', (
       tester,
     ) async {
@@ -481,6 +538,30 @@ void main() {
           await settle(tester);
           expect(sheet, findsNothing);
         }
+      }
+      if (edition == MushafEdition.madina1405) {
+        // A verse without a box for each word (2:177) opens with its words
+        // to choose from, none of them chosen for the reader.
+        c.read(appRouterProvider).go(mushafLocation(27));
+        await settle(tester, pageOf(27));
+        await settle(tester);
+        final glyphs = [
+          for (final g in (await tester.runAsync(
+            () => c.read(ayahInfoDatabaseProvider)!.page(27),
+          ))!)
+            if (g.suraNumber == 2 && g.ayahNumber == 177) g,
+        ];
+        final g = glyphs[glyphs.length ~/ 2];
+        final at = (await onScreen(tester, 27, [
+          Offset((g.minX + g.maxX) / 2, (g.minY + g.maxY) / 2),
+        ])).single;
+        await chooseWordStudy(tester, at);
+        await tester.tapAt(at);
+        final sheet = find.byType(WordStudySheet);
+        await settle(tester, sheet);
+        final open = tester.widget<WordStudySheet>(sheet);
+        expect((open.surah, open.ayah, open.word), (2, 177, null));
+        expect(find.byKey(const ValueKey('irab')), findsNothing);
       }
       debugPrint(
         '${edition.name}: $studied words opened their own study ($shown with '
