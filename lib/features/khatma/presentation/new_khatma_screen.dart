@@ -696,11 +696,13 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
               value: CountingMode.wirdConfirm,
               child: Text(l.khatmaCountWirdConfirm),
             ),
-            DropdownMenuItem(
-              value: CountingMode.auto,
-              child: Text(l.khatmaCountAuto),
-            ),
-            if (!_isPrimary)
+            // Only the primary khatma counts reading on its own.
+            if (_isPrimary)
+              DropdownMenuItem(
+                value: CountingMode.auto,
+                child: Text(l.khatmaCountAuto),
+              )
+            else
               DropdownMenuItem(
                 value: CountingMode.ask,
                 child: Text(l.khatmaCountAsk),

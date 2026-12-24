@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
+import '../domain/day.dart';
 import '../domain/khatmah.dart' show CountingMode, EntryPoint;
 import '../domain/khatmah_engine.dart' show PendingCredit;
 import '../khatma_providers.dart';
@@ -384,16 +385,28 @@ class WirdCompletionBanner extends ConsumerStatefulWidget {
 }
 
 class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
-  /// The khatma and day the banner was put away for («لاحقاً» or the
-  /// confirmation), kept across launches: it does not come back that day.
+  /// The khatmas the banner was put away for that day («لاحقاً» or the
+  /// confirmation), kept across launches: it does not come back for any of
+  /// them that day, whichever is read next. `uuid_day`, joined by `|`.
   static const dismissedKey = 'khatma.wirdBannerDismissed';
 
-  bool _isDismissed(String key) =>
-      ref.read(sharedPreferencesProvider).getString(dismissedKey) == key;
+  List<String> get _dismissed =>
+      (ref.read(sharedPreferencesProvider).getString(dismissedKey) ?? '').split(
+        '|',
+      );
 
-  void _dismiss(String key) {
+  void _dismiss(String key, Day day) {
+    final keys = {
+      for (final k in _dismissed)
+        if (k.endsWith('_${day.key}')) k,
+      key,
+    };
     setState(() {});
-    unawaited(ref.read(sharedPreferencesProvider).setString(dismissedKey, key));
+    unawaited(
+      ref
+          .read(sharedPreferencesProvider)
+          .setString(dismissedKey, keys.join('|')),
+    );
   }
 
   @override
@@ -411,7 +424,7 @@ class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
     }
 
     final key = '${status.khatmah.uuid}_${w.day.key}';
-    if (_isDismissed(key)) return const SizedBox.shrink();
+    if (_dismissed.contains(key)) return const SizedBox.shrink();
 
     final l = AppLocalizations.of(context);
     final t = context.tokens.colors;
@@ -452,12 +465,12 @@ class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
                 ),
               ),
               TextButton(
-                onPressed: () => _dismiss(key),
+                onPressed: () => _dismiss(key, w.day),
                 child: Text(l.wirdLater),
               ),
               FilledButton.icon(
                 onPressed: () async {
-                  _dismiss(key);
+                  _dismiss(key, w.day);
                   await ref
                       .read(khatmaServiceProvider)
                       .markTodayRead(uuid: status.khatmah.uuid);

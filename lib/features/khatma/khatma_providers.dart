@@ -709,8 +709,9 @@ class KhatmaService {
     );
   }
 
-  /// Starts a khatma of the whole Quran as the primary one; the others go
-  /// on. [dailyPortion] is in [unit]s of [edition].
+  /// Starts a khatma of the whole Quran in [edition], its own mushaf; the
+  /// others go on. It is the primary one unless [primary] is false.
+  /// [dailyPortion] is in [unit]s of [edition].
   Future<void> create({
     required String title,
     required MushafEdition edition,
@@ -719,6 +720,7 @@ class KhatmaService {
     required Day target,
     double? dailyPortion,
     int? reminderTime,
+    bool primary = true,
   }) async {
     final book = await _book;
     final pages =
@@ -748,9 +750,10 @@ class KhatmaService {
           PortionUnit.hizb => WirdUnit.hizb,
           PortionUnit.page => WirdUnit.page,
         },
-        isPrimary: true,
+        isPrimary: primary,
         counting: _ref.read(settingsProvider).khatmaCountingMode,
         edition: edition.name,
+        editionOwn: true,
         reminderTime: reminderTime,
         createdAt: DateTime.now(),
       ),

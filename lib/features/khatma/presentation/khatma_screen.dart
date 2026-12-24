@@ -22,6 +22,7 @@ import '../../mushaf/presentation/widgets/illuminated_frame.dart'
 import '../domain/day.dart';
 import '../domain/khatma_stats.dart';
 import '../domain/khatmah.dart' show CountingMode, Khatmah, KhatmahStatus;
+import '../domain/khatmah_engine.dart' show KhatmahEngine;
 import '../khatma_providers.dart';
 import 'khatma_switcher.dart';
 import 'reader_khatma.dart' show continueKhatmah;
@@ -1311,10 +1312,7 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.plan.title);
-    _counting =
-        widget.plan.isPrimary && widget.plan.counting == CountingMode.ask
-        ? CountingMode.auto
-        : widget.plan.counting;
+    _counting = KhatmahEngine.countingOf(widget.plan);
     _autoRestart = widget.plan.autoRestart;
     _mushaf = widget.plan.editionOwn ? editionNamed(widget.plan.edition) : null;
     _restWeekdays = {...widget.plan.restWeekdays};
@@ -1371,15 +1369,16 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
                   value: CountingMode.wirdConfirm,
                   child: Text(l.khatmaCountWirdConfirm),
                 ),
-                DropdownMenuItem(
-                  value: CountingMode.auto,
-                  child: Text(l.khatmaCountAuto),
-                ),
-                if (!widget.plan.isPrimary)
+                // Only the primary khatma counts reading on its own.
+                if (widget.plan.isPrimary)
                   DropdownMenuItem(
-                    value: CountingMode.ask,
-                    child: Text(l.khatmaCountAsk),
+                    value: CountingMode.auto,
+                    child: Text(l.khatmaCountAuto),
                   ),
+                DropdownMenuItem(
+                  value: CountingMode.ask,
+                  child: Text(l.khatmaCountAsk),
+                ),
                 DropdownMenuItem(
                   value: CountingMode.manual,
                   child: Text(l.khatmaCountManual),
