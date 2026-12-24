@@ -18,7 +18,18 @@ import build_word_grammar as g  # noqa: E402
 class Align(unittest.TestCase):
     # Made-up letters, not verse text.
     def test_same_words(self):
-        self.assertEqual(g.align(['سَس', 'ٱص۩'], ['سس', 'اص']), [0, 1])
+        self.assertEqual(g.align(['سَسۡ', 'ٱصٌ۩'], ['سَسْ', 'ٱصٌ']), [0, 1])
+
+    def test_one_sound_written_two_ways_is_the_same(self):
+        for ours, source in (('سٞ', 'سٌ'), ('سُۢ', 'سٌ'), ('سِۭۚ', 'سٍ'), ('سَا\u0653', 'سَا'),
+                             ('سُهُۥ', 'سُهُ'), ('سأٓص', 'سءَاص'), ('سِـُٔ', 'سِءُ'),
+                             ('سىٰ', 'سيٰ')):
+            self.assertEqual(g.sounds(ours), g.sounds(source), ours)
+
+    def test_other_vowels_are_never_matched(self):
+        self.assertEqual(g.align(['سَ', 'رُ', 'نِ'], ['سَ', 'رَ', 'نِ']), [0, None, 2])
+        for ours, source in (('سٰص', 'سص'), ('سّص', 'سص'), ('ٱس', 'اس'), ('سٞ', 'سٍ')):
+            self.assertNotEqual(g.sounds(ours), g.sounds(source), ours)
 
     def test_a_word_the_source_splits_has_none_and_the_rest_keep_theirs(self):
         self.assertEqual(g.align(['ك', 'مال', 'ر', 'ن'], ['ك', 'ما', 'ل', 'ر', 'ن']),
@@ -41,7 +52,7 @@ class Align(unittest.TestCase):
 @unittest.skipUnless(g.CONTENT.exists() and g.CONTENT.read_bytes()[:15] == b'SQLite format 3',
                      'content.db is a Git LFS pointer here')
 class Bundled(unittest.TestCase):
-    def test_every_word_has_its_place_and_only_two_have_no_entry(self):
+    def test_every_word_has_its_place_and_only_three_have_no_entry(self):
         ours, none = g.read_ours(), []
         for surah in range(1, 115):
             d = json.loads(gzip.decompress((g.OUT / f'{surah:03}.json.gz').read_bytes()))
@@ -55,7 +66,7 @@ class Bundled(unittest.TestCase):
                     else:
                         d['irab'][i], d['sarf'][s]
         self.assertEqual(ours, {})
-        self.assertEqual(none, [(27, 20, 4), (36, 22, 1)])
+        self.assertEqual(none, [(2, 72, 4), (27, 20, 4), (36, 22, 1)])
 
 
 if __name__ == '__main__':

@@ -8,10 +8,12 @@ here writes, shortens, completes or corrects one.
 Word numbers are ours: the words of the KFGQPC Hafs text in content.db
 (ayah.display_text) without the verse number and without ۞, as word_box
 counts them. The source numbers the words of its own Uthmani text
-(word_statistics.wordText). The two are matched verse by verse on their
-letters (align()): a word takes an entry only when exactly one source word
-has its letters at its place in the verse. A word the source splits, or
-joins to its neighbour, takes none, and the app says there is no entry.
+(word_statistics.wordText). The two are matched verse by verse (align()): a
+word takes an entry only when exactly one source word stands at its place in
+the verse with the same letters and the same vowels, once the two texts' ways
+of writing one sound are made one (sounds() lists them all). A word the
+source splits, joins to its neighbour, or writes with any other difference
+takes none, and the app says there is no entry.
 
 A second, independent check reads the entries themselves: a sarf entry
 opens with the word it describes between { }. Its consonants must be in our
@@ -64,6 +66,35 @@ def letters(word):
     return ''.join(out)
 
 
+TANWIN = {'\u064e': '\u064b', '\u064f': '\u064c', '\u0650': '\u064d'}
+SHAPES = {'\u0657': '\u064b', '\u065e': '\u064c', '\u0656': '\u064d',
+          'أ': 'ء', 'إ': 'ء', 'ؤ': 'ء', 'ئ': 'ء', 'ى': 'ي', 'ـ': ''}
+VOWELS = set('\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0670')
+
+
+def sounds(word):
+    """The letters of a word, each with its vowels, tanwin, shadda and small
+    alif. What the two texts write differently, and nothing else, is made one:
+      - the sukun, its two shapes or none; the shapes of the tanwin, and the
+        tanwin written as a vowel and a small mim before a ba;
+      - pause, prostration, madd and silent-letter signs, the small waw and
+        ya that lengthen a pronoun, the small sin and the ishmam dot;
+      - a hamza, whatever seat it is drawn on; the hamza with a madd (أٓ) for
+        a hamza and an alif; ى for ي; the tatweel."""
+    w = re.sub('([\u064e\u064f\u0650])([\u06d6-\u06db]?)[\u06e2\u06ed]',
+               lambda m: TANWIN[m[1]], word)
+    w = w.replace('أٓ', 'ءَا')
+    w = re.sub('[ـيو]([\u064b-\u0653\u0670\u06d6-\u06ed]*)[\u0654\u0655]', r'ء\1', w)
+    out = []
+    for c in w:
+        c = SHAPES.get(c, c)
+        if c and ('ء' <= c <= 'ي' or c == 'ٱ') and unicodedata.category(c) == 'Lo':
+            out.append([c, set()])
+        elif c in VOWELS and out:
+            out[-1][1].add(c)
+    return [(c, frozenset(v)) for c, v in out]
+
+
 def consonants(word):
     return ''.join(c for c in letters(word) if c not in 'اويةىء')
 
@@ -75,16 +106,18 @@ def our_words(display_text):
 
 def align(ours, theirs):
     """For each of [ours], the index of the word of [theirs] that is the
-    same word, or None. Both are read together from the start; where the
-    letters part, the shorter side is extended until the letters meet again,
-    and none of the words in between is matched. When they never meet, the
-    rest of the verse has none."""
+    same word, or None. Both are read together from the start by their
+    letters; where these part, the shorter side is extended until they meet
+    again, and none of the words in between is matched. When they never meet,
+    the rest of the verse has none. Words that meet must also have the same
+    sounds()."""
     a, b = [letters(w) for w in ours], [letters(w) for w in theirs]
     out = [None] * len(a)
     i = j = 0
     while i < len(a) and j < len(b):
         if a[i] and a[i] == b[j]:
-            out[i] = j
+            if sounds(ours[i]) == sounds(theirs[j]):
+                out[i] = j
             i, j = i + 1, j + 1
             continue
         x, y = a[i], b[j]
@@ -245,9 +278,11 @@ def report(folder, ours, text, irab, sarf, qeraat, match, unused, quotes, sizes)
         f'{len(quotes[1])} spelled otherwise: {quotes[1]}',
         f'- size: {sizes[0]} bytes of JSON, {sizes[1]} compressed', '', '## Uncertain', '']
     for s, a, n in none:
+        word = ours[(s, a)][n - 1]
         around = [text[k] for k in unused if k[:2] == (s, a)]
-        lines.append(f'- {s}:{a}, our word {n} «{ours[(s, a)][n - 1]}»; source: '
-                     + ' | '.join(around))
+        why = ('other vowels or signs' if letters(word) in map(letters, around)
+               else 'the source splits it')
+        lines.append(f'- {s}:{a}, our word {n} «{word}»: {why}; source: ' + ' | '.join(around))
     lines += ['', '## 20 random words: stored text against the source', '']
     for k in random.Random(20261224).sample([k for k, v in match.items() if v], 20):
         s, a, n = k

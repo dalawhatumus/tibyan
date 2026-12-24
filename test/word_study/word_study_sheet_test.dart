@@ -287,7 +287,7 @@ void main() {
   });
 
   test('every word of the mushaf has its place in the i\'rab and sarf, and '
-      'only two have no entry', () async {
+      'only three have no entry', () async {
     final rows = await db.select(db.ayah).get();
     final none = <(int, int, int)>[];
     var count = 0;
@@ -309,8 +309,9 @@ void main() {
       expect(g.of(a.number, 1, words: n + 1), isNull);
     }
     expect(count, 77430);
-    // مَالِيَ and وَمَالِيَ, two words in the source.
-    expect(none, [(27, 20, 4), (36, 22, 1)]);
+    // فَٱدَّٰرَٰءۡتُمۡ, without its second small alif in the source; مَالِيَ and
+    // وَمَالِيَ, two words there.
+    expect(none, [(2, 72, 4), (27, 20, 4), (36, 22, 1)]);
     // The words after the split keep their own entry.
     final naml = await SurahGrammar.load(27);
     expect(naml.of(20, 5, words: 11)!.sarf, startsWith('{لَا}'));
