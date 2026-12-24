@@ -310,6 +310,7 @@ class _PageLayout implements LinePlaces {
   }
 
   /// Page units to screen pixels.
+  @override
   Offset toScreen(Offset p, {int? line}) {
     if (!strips) {
       return Offset(p.dx * scaleX + offset.dx, p.dy * scale + offset.dy);
@@ -631,7 +632,12 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     _ink = null;
     try {
       final svg = await ref.read(pageStoreProvider).svg(widget.page);
-      final ink = await readSvgInk(svg, units, lines);
+      final ink = await readSvgInk(
+        svg,
+        units,
+        lines,
+        page: '${ref.read(editionProvider).name}/${widget.page}',
+      );
       if (mounted && _inkKey == key) setState(() => _ink = ink);
     } catch (e) {
       // The words' boxes stand for their ink.
@@ -1376,6 +1382,15 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             );
                           }
 
+                          // Memorization mode: where its hidden words sit,
+                          // under the letters shown.
+                          if (states != null && x.coveredWords.isNotEmpty) {
+                            paintHiddenLines(
+                              canvas,
+                              hiddenLineBoxes(x, units).map(toScreen),
+                              tokens.colors.border.withValues(alpha: 0.7),
+                            );
+                          }
                           // Hidden words are erased from the page's ink (and
                           // from what lies under it), in a layer of its own:
                           // nothing is painted over the page.
@@ -1453,7 +1468,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               if (m == null) continue;
                               final r = Rect.fromCircle(
                                 center: m,
-                                radius: markerR * 1.6,
+                                radius: markerR * 1.8,
                               );
                               for (final line in inkLines.linesOfMarker(m)) {
                                 places.addRect(
@@ -1487,14 +1502,6 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               );
                             }
                             canvas.restore();
-                            // Memorization mode: where its hidden words sit.
-                            if (x.coveredWords.isNotEmpty) {
-                              paintHiddenLines(
-                                canvas,
-                                hiddenLineBoxes(x, units).map(toScreen),
-                                tokens.colors.border.withValues(alpha: 0.7),
-                              );
-                            }
                           }
                           drawEach(overItems);
                           x.wordOverlay?.call(canvas, toScreen);

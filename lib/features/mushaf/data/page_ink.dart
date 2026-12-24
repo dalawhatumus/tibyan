@@ -5,7 +5,9 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'ink_fixes.dart';
 import 'svg_contours.dart';
+import 'svg_words.dart';
 
 /// Which printed mark belongs to which word, for hiding a page's words
 /// (memorization mode, recitation mode, the hifz test, the tasmee).
@@ -79,11 +81,16 @@ class InkLines {
   /// The lines that draw the verse-end marker at [centre]: its ring and its
   /// number can be held in [overflow], with a line other than its place's.
   Set<int> linesOfMarker(Offset centre) {
-    final held = {
-      for (final (line, r) in overflow)
-        if ((r.center - centre).distance < 3) line,
-    };
-    return held.isEmpty ? {lineOf(centre.dy)} : held;
+    var ring = false;
+    final held = <int>{};
+    for (final (line, r) in overflow) {
+      final off = (r.center - centre).distance;
+      // As far off its middle as the last digit of three.
+      if (off >= 8) continue;
+      held.add(line);
+      ring = ring || off < 3 && r.width > 10;
+    }
+    return {...held, if (!ring) lineOf(centre.dy)};
   }
 }
 
@@ -125,6 +132,13 @@ class InkPart {
       for (final width in [by * 2, by * 1.4, by * 0.7]) {
         canvas.drawPath(_path, edge..strokeWidth = width);
       }
+      // And past the tip, which the outline's chords cut short.
+      canvas.drawPath(
+        _path,
+        edge
+          ..strokeWidth = by
+          ..strokeJoin = StrokeJoin.miter,
+      );
       return;
     }
     final path = Path();
@@ -154,39 +168,91 @@ class PageInk {
 @visibleForTesting
 int debugInkReads = 0;
 
+/// The page's ink last read, for a test to check the drawing against.
+@visibleForTesting
+PageInk? debugLastInk;
+
 Future<PageInk> _read(PageInk Function() work) async {
   debugInkReads++;
   try {
-    return await Isolate.run(work, debugName: 'page ink');
+    final ink = await Isolate.run(work, debugName: 'page ink');
+    assert(() {
+      debugLastInk = ink;
+      return true;
+    }());
+    return ink;
   } finally {
     debugInkReads--;
   }
 }
 
 /// Reads the ink of an SVG page from its text, on a worker isolate.
-Future<PageInk> readSvgInk(String svg, List<InkUnit> units, InkLines lines) =>
-    _read(() => svgInk(svg, units, lines));
+/// [page] is its name, edition/page.
+Future<PageInk> readSvgInk(
+  String svg,
+  List<InkUnit> units,
+  InkLines lines, {
+  required String page,
+}) => _read(() => svgInk(svg, units, lines, page: page));
 
-PageInk svgInk(String svg, List<InkUnit> units, InkLines lines) {
+PageInk svgInk(
+  String svg,
+  List<InkUnit> units,
+  InkLines lines, {
+  String page = '',
+}) {
   final raw = [
     for (final c in pageContourGeometry(svg).values)
       if (c.points.isNotEmpty) (c, c.bounds),
   ];
-  final owner = _owners([for (final (_, b) in raw) b], units, lines, 0.3);
+  // As the word boxes were made; by the boxes alone where that cannot be.
+  final known = svgWords(svg, [for (final (c, _) in raw) c], units, page: page);
+  final owner =
+      known?.owners ??
+      _owners([for (final (_, b) in raw) b], units, lines, 0.3);
+  // On a few pages a marker's number is printed with the text.
+  final rings = _markerRings(svg);
+  for (final (i, (_, b)) in raw.indexed) {
+    if (b.longestSide < 7.5 &&
+        rings.any((r) => r.deflate(1.2).contains(b.center))) {
+      owner[i] = InkPart.fixed;
+    }
+  }
+  fixOwners(owner, page);
   return PageInk(units, [
     for (final (i, (c, b)) in raw.indexed)
       InkPart(owner[i], lines.lineOfMark(b), b, contour: c),
   ]);
 }
 
+/// Where the rings of an SVG page's verse-end markers are, less the ornament
+/// over them and under them.
+List<Rect> _markerRings(String svg) {
+  final group = svg.indexOf('<g id="ayah_markers"');
+  final text = svg.indexOf('<g id="content"');
+  if (group < 0 || text < group) return const [];
+  final outlines = pageContourGeometry(
+    '${svg.substring(0, group)}<g id="content">'
+    '${svg.substring(group, text)}',
+  ).values;
+  return [
+    for (final c in outlines)
+      if (c.points.isNotEmpty)
+        if (c.bounds case final b when b.shortestSide > 9)
+          Rect.fromCenter(center: b.center, width: b.width, height: b.width),
+  ];
+}
+
 /// Reads the ink of a page image on a worker isolate. [alphaInk] as in
-/// `ImagePageData`; [markers] are its verse-end markers (image px).
+/// `ImagePageData`; [markers] are its verse-end markers (image px), [page]
+/// its name, edition/page.
 Future<PageInk> readImageInk(
   Image image,
   List<InkUnit> units,
   InkLines lines, {
   required List<Rect> markers,
   required bool alphaInk,
+  required String page,
 }) async {
   final width = image.width;
   debugInkReads++;
@@ -205,6 +271,7 @@ Future<PageInk> readImageInk(
       lines,
       markers: markers,
       alphaInk: alphaInk,
+      page: page,
     ),
   );
 }
@@ -217,6 +284,7 @@ PageInk imageInk(
   InkLines lines, {
   required List<Rect> markers,
   required bool alphaInk,
+  String page = '',
 }) {
   final pieces = [
     for (final runs in _pieces(rgba, width, alphaInk))
@@ -247,6 +315,7 @@ PageInk imageInk(
   }
   final bounds = [for (final r in split) _boundsOf(r)];
   final owner = _owners(bounds, units, lines, 3);
+  fixOwners(owner, page);
   InkPart part(List<_Run> runs, Rect b, int unit) {
     final out = Float32List(runs.length * 4);
     for (final (i, (y, x0, x1)) in runs.indexed) {
@@ -262,6 +331,30 @@ PageInk imageInk(
     for (final (i, runs) in split.indexed) part(runs, bounds[i], owner[i]),
     for (final (runs, unit) in markerParts) part(runs, _boundsOf(runs), unit),
   ]);
+}
+
+/// Puts right the [owner]s that the rules give wrongly on [page]
+/// (edition/page), from [inkFixes]: only where the rules gave the very
+/// shares it was made for (the same artwork, words and rules).
+void fixOwners(List<int> owner, String page) {
+  final fixes = inkFixes[page]?.split(' ');
+  if (fixes == null || fixes.first != ownersMark(owner)) return;
+  for (final f in fixes.skip(1)) {
+    final at = f.indexOf(':');
+    owner[int.parse(f.substring(0, at), radix: 36)] = int.parse(
+      f.substring(at + 1),
+      radix: 36,
+    );
+  }
+}
+
+/// How [inkFixes] knows the shares it was made for.
+String ownersMark(List<int> owner) {
+  var sum = 0;
+  for (final (i, o) in owner.indexed) {
+    sum = (sum + (i + 1) * (o + 3)) % 60466176; // 36^5
+  }
+  return '${owner.length}/${sum.toRadixString(36)}';
 }
 
 // -- whose is it ------------------------------------------------------------

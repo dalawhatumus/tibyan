@@ -239,6 +239,7 @@ class StripLayout implements LinePlaces {
     return j;
   }
 
+  @override
   Offset toScreen(Offset p, {int? line}) {
     if (!strips) {
       return Offset(
@@ -617,6 +618,7 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
         lines,
         markers: [...data.markers.values],
         alphaInk: data.alphaInk,
+        page: '${ref.read(editionProvider).name}/${widget.page}',
       );
       if (mounted && _inkKey == key) setState(() => _ink = ink);
     } catch (e) {
@@ -850,26 +852,24 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                       sortKey: const OrdinalSortKey(0),
                       child: CustomPaint(
                         size: box.biggest,
-                        // Memorization mode: where the hidden words sit;
-                        // and anything drawn over the words.
-                        foregroundPainter:
-                            x.coveredWords.isEmpty && x.wordOverlay == null
+                        foregroundPainter: x.wordOverlay == null
                             ? null
                             : _WordOverlayPainter(
-                                hidden: [
-                                  for (final r in hiddenLineBoxes(x, units))
-                                    layout.toScreenRect(r),
-                                ],
-                                line: tokens.colors.border.withValues(
-                                  alpha: 0.7,
-                                ),
-                                overlay: x.wordOverlay,
+                                overlay: x.wordOverlay!,
                                 toScreen: layout.toScreenRect,
                               ),
                         painter: _ImagePagePainter(
                           image: data.image,
                           alphaInk: data.alphaInk,
                           layout: layout,
+                          // Memorization mode: where the hidden words sit.
+                          hiddenLines: [
+                            for (final r in hiddenLineBoxes(x, units))
+                              layout.toScreenRect(r),
+                          ],
+                          lineColor: tokens.colors.border.withValues(
+                            alpha: 0.7,
+                          ),
                           // Opaque scans are always recoloured, so their
                           // tinted paper never shows on ours.
                           ink: tokens.mode.isLight && data.alphaInk
@@ -973,32 +973,18 @@ List<(Rect, Color)> tajweedOf(PageInteraction x) {
   ];
 }
 
-/// The faint lines of the hidden words (screen boxes) and the page's word
-/// overlay, over the page.
+/// What is drawn over the page's words.
 class _WordOverlayPainter extends CustomPainter {
-  _WordOverlayPainter({
-    required this.hidden,
-    required this.line,
-    required this.overlay,
-    required this.toScreen,
-  });
+  _WordOverlayPainter({required this.overlay, required this.toScreen});
 
-  final List<Rect> hidden;
-  final Color line;
-  final void Function(Canvas canvas, Rect Function(Rect box) toScreen)? overlay;
+  final void Function(Canvas canvas, Rect Function(Rect box) toScreen) overlay;
   final Rect Function(Rect box) toScreen;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    paintHiddenLines(canvas, hidden, line);
-    overlay?.call(canvas, toScreen);
-  }
+  void paint(Canvas canvas, Size size) => overlay(canvas, toScreen);
 
   @override
-  bool shouldRepaint(_WordOverlayPainter old) =>
-      !listEquals(old.hidden, hidden) ||
-      old.line != line ||
-      old.overlay != overlay;
+  bool shouldRepaint(_WordOverlayPainter old) => old.overlay != overlay;
 }
 
 /// What an image page erases from its ink ([HiddenWordsMask.erase]).
@@ -1028,6 +1014,8 @@ class _ImagePagePainter extends CustomPainter {
     required this.look,
     required this.markers,
     this.erase,
+    this.hiddenLines = const [],
+    this.lineColor,
     this.markerPixels = const [],
     this.divineNames = const [],
     this.divineColor,
@@ -1050,6 +1038,11 @@ class _ImagePagePainter extends CustomPainter {
 
   /// The hidden words; null when none are.
   final _Erase? erase;
+
+  /// The faint lines of the hidden words (screen boxes), under the letters
+  /// shown.
+  final List<Rect> hiddenLines;
+  final Color? lineColor;
 
   /// Each marker's image box and screen box, drawn again after the hidden
   /// words are erased so verse numbers stay visible.
@@ -1080,6 +1073,7 @@ class _ImagePagePainter extends CustomPainter {
     final erase = this.erase;
     // Hidden words are erased from the page's ink (and what lies under it)
     // in a layer of its own: nothing is painted over the page.
+    if (lineColor case final c?) paintHiddenLines(canvas, hiddenLines, c);
     if (erase != null) canvas.saveLayer(null, Paint());
     if (shadeColor != null) {
       paintVerseBoxes(canvas, shaded, shadeColor!, stroke: 0.5, radius: 5);
@@ -1181,6 +1175,8 @@ class _ImagePagePainter extends CustomPainter {
   bool shouldRepaint(_ImagePagePainter old) =>
       old.image != image ||
       old.alphaInk != alphaInk ||
+      !listEquals(old.hiddenLines, hiddenLines) ||
+      old.lineColor != lineColor ||
       old.layout.size != layout.size ||
       old.layout.ink != layout.ink ||
       old.layout.scale != layout.scale ||

@@ -18,6 +18,9 @@ abstract interface class LinePlaces {
   /// The band of line [j], as wide as the page (edition units).
   Rect bandOf(int j);
 
+  /// Where [p] (edition units) is on screen, as line [line] is placed.
+  Offset toScreen(Offset p, {int? line});
+
   /// Runs [draw] in edition units, placed as line [j] is, unclipped.
   void atLine(Canvas canvas, int j, void Function(Canvas) draw);
 }
@@ -78,6 +81,41 @@ List<UnitState>? unitStates(PageInteraction x, List<InkUnit> units) {
   return any ? out : null;
 }
 
+/// One place on the page where a piece of ink is drawn.
+class _Place {
+  _Place(this.part, this.places, this.line, this.bounds, this.clip)
+    : on = _onScreen(places, line, clip?.intersect(bounds) ?? bounds);
+
+  final InkPart? part;
+  final LinePlaces places;
+  final int line;
+
+  /// Around it (edition units), and what is drawn of it on [line].
+  final Rect bounds;
+  final Rect? clip;
+
+  /// On screen.
+  final Rect on;
+
+  static Rect _onScreen(LinePlaces places, int line, Rect r) => Rect.fromPoints(
+    places.toScreen(r.topLeft, line: line),
+    places.toScreen(r.bottomRight, line: line),
+  );
+
+  void box(Canvas canvas, Paint paint) => canvas.drawRect(on, paint);
+
+  void ink(Canvas canvas, Paint paint, double by) =>
+      places.atLine(canvas, line, (c) {
+        if (clip case final r?) {
+          c
+            ..save()
+            ..clipRect(r);
+        }
+        part!.draw(c, paint, by);
+        if (clip != null) c.restore();
+      });
+}
+
 /// The hidden words of a page as one picture that erases them from the ink
 /// it is drawn over (in a layer of its own). Made when what is hidden
 /// changes, not every frame.
@@ -131,15 +169,20 @@ class HiddenWordsMask {
     final rim = 1.1 / places.pixels + 0.3;
     final solid = Paint();
     final clear = Paint()..blendMode = BlendMode.clear;
-    final covered = <int>{
+    final hiding = <int>{
       if (!lines.whole)
         for (final (i, u) in units.indexed)
           if (states[i] != UnitState.shown)
             for (final r in u.rects) lines.lineOf(r.center.dy),
     };
+    // And the lines next to them: specks of their ink reach there.
+    final covered = {
+      for (var j = 0; j < lines.tops.length; j++)
+        if (hiding.any((h) => (h - j).abs() <= 1)) j,
+    };
     canvas.saveLayer(null, Paint()..blendMode = BlendMode.dstOut);
-    // The lines with a hidden word, whole: nothing on them is left, whether
-    // or not a word is known to own it.
+    // These lines whole: nothing on them is left, whether or not a word is
+    // known to own it, but what is put back below.
     for (final j in covered) {
       final b = places.bandOf(j);
       places.atLine(
@@ -159,145 +202,99 @@ class HiddenWordsMask {
           for (final (line, r) in lines.overflow)
             if (covered.contains(line)) _box(_nearest(r, units), lines, r),
         ];
-    UnitState stateOf(InkPart p) =>
-        p.unit < 0 ? UnitState.shown : states[p.unit];
-
     // The part of a first word left as a cue: what begins in it.
     final cues = <int, Rect>{
       for (final (i, u) in units.indexed)
         if (states[i] == UnitState.cue) i: cueRect(u.rects),
     };
-    final hidden = <InkPart>[];
-    final shown = <(int, Rect)>[];
-    // Of a header or basmala: on its own line only. The next one draws a
-    // sliver of a mark that reaches the cut.
-    final apart = <(int, Rect)>[];
-    final shownParts = <InkPart>[];
-    for (final p in parts) {
-      switch (stateOf(p)) {
-        case UnitState.hidden:
-          hidden.add(p);
-        case UnitState.shown:
-          (p.unit == InkPart.fixed ? apart : shown).add((
-            p.line,
-            p.bounds.inflate(rim),
-          ));
-          shownParts.add(p);
-        case UnitState.cue:
-          final cue = cues[p.unit]!;
-          if (p.bounds.left >= cue.left - rim) {
-            shown.add((p.line, p.bounds.inflate(rim)));
-            shownParts.add(p);
-          } else if (p.bounds.right > cue.left) {
-            // A letter joined to the next ones: its share of them.
-            shown.add((
-              p.line,
-              Rect.fromLTRB(
-                cue.left,
-                p.bounds.top - rim,
-                p.bounds.right + rim,
-                p.bounds.bottom + rim,
-              ),
-            ));
-          } else {
-            hidden.add(p);
-          }
-      }
-    }
-
-    // Marks drawn past their own line's band.
-    void eraseAll(Iterable<InkPart> marks) {
-      for (final p in marks) {
-        void draw(Canvas c) => p.draw(c, solid, rim);
-        places.atLine(canvas, p.line, draw);
-        if (lines.whole) continue;
-        // A mark cut between two lines shows on both: where the other one
-        // draws.
-        for (var j = 0; j < lines.tops.length; j++) {
-          if (j == p.line) continue;
-          for (final b in [
-            places.bandOf(j).inflate(rim),
-            for (final (line, r) in lines.overflow)
-              if (line == j) r.inflate(rim),
-          ]) {
-            if (!b.overlaps(p.bounds.inflate(rim))) continue;
-            places.atLine(canvas, j, (c) {
-              c
-                ..save()
-                ..clipRect(b);
-              draw(c);
-              c.restore();
-            });
-          }
+    // Where each piece of ink is drawn: on its line; and, cut between two
+    // lines or in the box of a mark of another one, there too, clipped (with
+    // specks of it left where it is clipped away).
+    // [grow] is what is taken round it.
+    Iterable<_Place> placesOf(InkPart p, double grow) sync* {
+      final box = p.bounds.inflate(rim);
+      yield _Place(p, places, p.line, box, null);
+      if (lines.whole) return;
+      // Held whole with its own line: no other's band draws it.
+      final held =
+          grow == 0 &&
+          lines.overflow.any(
+            (o) => o.$1 == p.line && _holds(o.$2.inflate(0.5), p.bounds),
+          );
+      for (var j = 0; j < lines.tops.length; j++) {
+        if (j == p.line) continue;
+        for (final b in [
+          if (!held) places.bandOf(j).inflate(grow),
+          for (final (line, r) in lines.overflow)
+            if (line == j) r.inflate(grow),
+        ]) {
+          if (b.overlaps(box)) yield _Place(p, places, j, box, b);
         }
       }
     }
 
-    bool pastBand(InkPart p) {
-      if (lines.whole || !covered.contains(p.line)) return true;
-      final b = places.bandOf(p.line);
-      final ink = p.bounds.inflate(rim);
-      return ink.top < b.top ||
-          ink.bottom > b.bottom ||
-          // Beside a mark of another line, whose box takes in its edge.
-          lines.overflow.any(
-            (o) => o.$1 != p.line && o.$2.inflate(rim).overlaps(ink),
-          );
-    }
-
-    eraseAll(hidden.where(pastBand));
-
-    // The words shown, back where a covered line took them; then the
-    // hidden words' ink that lies among theirs.
-    final back = [
-      for (final s in shown)
-        if (lines.whole ||
-            covered.any((j) {
-              if ((j - s.$1).abs() > 1) return false;
-              final b = places.bandOf(j);
-              return j == s.$1 || b.inflate(rim).overlaps(s.$2);
-            }))
-          s,
-    ];
-    for (final (line, r) in apart) {
-      places.atLine(canvas, line, (c) => c.drawRect(r, clear));
-    }
-    for (final (line, r) in back) {
-      places.atLine(canvas, line, (c) => c.drawRect(r, clear));
-      if (lines.whole) continue;
-      for (final j in [line - 1, line + 1]) {
-        if (!covered.contains(j)) continue;
-        final b = places.bandOf(j);
-        if (!b.overlaps(r)) continue;
-        places.atLine(canvas, j, (c) => c.drawRect(r.intersect(b), clear));
+    final hidden = <_Place>[], shown = <_Place>[];
+    for (final p in parts) {
+      // The artwork has outlines of a single point, which draw nothing.
+      if (p.bounds.longestSide < 0.2) continue;
+      final box = p.bounds.inflate(rim);
+      final state = p.unit < 0 ? UnitState.shown : states[p.unit];
+      final cue = cues[p.unit];
+      if (state == UnitState.shown ||
+          state == UnitState.cue && p.bounds.left >= cue!.left - rim) {
+        shown.addAll(placesOf(p, 0));
+      } else if (state == UnitState.cue && p.bounds.right > cue!.left) {
+        // A letter joined to the next ones: its share of them.
+        shown.add(
+          _Place(
+            null,
+            places,
+            p.line,
+            Rect.fromLTRB(cue.left, box.top, box.right, box.bottom),
+            null,
+          ),
+        );
+      } else {
+        hidden.addAll(placesOf(p, rim));
       }
     }
+    // Only what is over or beside hidden words was taken with them.
+    shown.removeWhere(
+      (s) => !lines.whole && !covered.any((j) => (j - s.line).abs() <= 1),
+    );
+
+    // The boxes of the hidden ink, so nothing of an edge is left; then those
+    // of the ink shown, back; then the hidden ink that lies among it.
+    for (final h in hidden) {
+      h.box(canvas, solid);
+    }
+    for (final s in shown) {
+      if (s.clip == null) s.box(canvas, clear);
+    }
     final among = [
-      for (final p in hidden)
-        if (back
-            .followedBy(apart)
-            .any(
-              (s) =>
-                  (s.$1 - p.line).abs() <= 1 &&
-                  s.$2.overlaps(p.bounds.inflate(rim)),
-            ))
-          p,
+      for (final h in hidden)
+        if (shown.any((s) => s.clip == null && s.on.overlaps(h.on))) h,
     ];
-    eraseAll(among);
+    for (final h in among) {
+      // Of a clipped one all: its specks can be anywhere in it.
+      h.clip == null ? h.ink(canvas, solid, rim) : h.box(canvas, solid);
+    }
     // Where a hidden letter crosses a shown one, the ink is the shown one's.
     if (ink != null) {
-      for (final p in shownParts) {
-        if (among.any(
-          (h) =>
-              (h.line - p.line).abs() <= 1 &&
-              h.bounds.inflate(rim).overlaps(p.bounds),
-        )) {
-          places.atLine(canvas, p.line, (c) => p.draw(c, clear, rim * 0.3));
+      for (final s in shown) {
+        if (s.part != null && among.any((h) => h.on.overlaps(s.on))) {
+          s.ink(canvas, clear, rim * 0.3);
         }
       }
     }
     canvas.restore();
   }
+
+  static bool _holds(Rect r, Rect b) =>
+      r.left <= b.left &&
+      r.top <= b.top &&
+      r.right >= b.right &&
+      r.bottom >= b.bottom;
 
   static InkPart _box(int unit, InkLines lines, Rect r) => InkPart(
     unit,
