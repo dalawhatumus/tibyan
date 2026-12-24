@@ -56,4 +56,27 @@ void main() {
       (1, 1, 1),
     );
   });
+
+  test('a tap in a verse is never taken for a near word of another', () {
+    const at = Offset(60, 11);
+    const second = (surah: 1, ayah: 2);
+    final boxes = {
+      (1, 1, 1): [const Rect.fromLTRB(50, 0, 80, 10)],
+      (1, 2, 1): [const Rect.fromLTRB(0, 12, 20, 22)],
+    };
+    // Verse 2 has boxes, but none here; verse 1's word is only near.
+    expect(wordTapped(boxes, at, verse: second, slop: 6), isNull);
+    expect(wordTapped(boxes, const Offset(60, 9), verse: second), (1, 1, 1));
+    expect(wordTapped(boxes, const Offset(21, 15), verse: second, slop: 6), (
+      1,
+      2,
+      1,
+    ));
+    // No verse known: the near word.
+    expect(wordTapped(boxes, at, slop: 6), (1, 1, 1));
+    // Verse 3 has no box on the page: not even a box that holds the point.
+    const third = (surah: 1, ayah: 3);
+    expect(wordTapped(boxes, at, verse: third, slop: 6), isNull);
+    expect(wordTapped(boxes, const Offset(60, 9), verse: third), isNull);
+  });
 }

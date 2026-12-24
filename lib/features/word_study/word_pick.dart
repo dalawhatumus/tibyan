@@ -33,3 +33,23 @@ import 'dart:ui';
   }
   return best;
 }
+
+/// The word a tap at [point] on a page is on, [verse] being the verse there
+/// if known. Its own words come first. A word of another verse is taken only
+/// where its box holds [point], and never when [verse] has no box on the
+/// page: nothing there says which of its words was meant, and a neighbour's
+/// word would be the wrong one. Null then, for the verse to open with its
+/// words to choose from.
+(int, int, int)? wordTapped(
+  Map<(int, int, int), List<Rect>> boxes,
+  Offset point, {
+  ({int surah, int ayah})? verse,
+  double slop = 0,
+}) {
+  if (verse == null) return wordUnder(boxes, point, slop: slop);
+  if (!boxes.keys.any((k) => k.$1 == verse.surah && k.$2 == verse.ayah)) {
+    return null;
+  }
+  return wordUnder(boxes, point, verse: verse, slop: slop) ??
+      wordUnder(boxes, point);
+}

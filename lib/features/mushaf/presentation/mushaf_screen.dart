@@ -3137,10 +3137,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   void _pickAt(int page, Offset point, VerseKey? verse) {
     final boxes = ref.read(pageWordBoxesProvider(page)).value ?? const {};
     final edition = ref.read(editionProvider);
-    final slop = _wordSlop;
-    final hit =
-        wordUnder(boxes, point, verse: verse, slop: slop) ??
-        wordUnder(boxes, point, slop: slop);
+    final hit = wordTapped(boxes, point, verse: verse, slop: _wordSlop);
     final riwaya = _riwaya;
     if (edition.isRiwaya && riwaya != null) {
       if (hit != null) unawaited(_pickRiwayaWord(riwaya, hit));

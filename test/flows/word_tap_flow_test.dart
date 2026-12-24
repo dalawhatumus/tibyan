@@ -293,18 +293,21 @@ void main() {
     return out;
   }
 
-  /// The verse services of the verse at [at], then «دراسة الكلمة».
+  /// As a reader does it: a long press on the verse at [at], «المزيد» in its
+  /// services, then «دراسة الكلمة».
   Future<void> chooseWordStudy(WidgetTester tester, Offset at) async {
     await tester.longPressAt(at);
-    final tile = find.descendant(
-      of: find.byType(VerseServicesPanel),
-      matching: find.text('دراسة الكلمة'),
-    );
-    await settle(tester, tile);
-    await tester.ensureVisible(tile);
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(tile);
-    await tester.pump(const Duration(milliseconds: 100));
+    for (final label in ['المزيد', 'دراسة الكلمة']) {
+      final tile = find.descendant(
+        of: find.byType(VerseServicesPanel),
+        matching: find.text(label),
+      );
+      await settle(tester, tile);
+      await tester.ensureVisible(tile);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(tile);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -384,7 +387,7 @@ void main() {
               if (inOthers) continue;
               points++;
               for (final verse in [(surah: key.$1, ayah: key.$2), null]) {
-                final taken = wordUnder(boxes, at, verse: verse, slop: slop);
+                final taken = wordTapped(boxes, at, verse: verse, slop: slop);
                 if (taken != key) wrong.add('$page $key ($x, $y): $taken');
               }
             }
@@ -392,6 +395,42 @@ void main() {
         }
       }
       debugPrint('${edition.name}: $words words, $points points');
+      if (edition == MushafEdition.shamarly) {
+        // The verses whose split into words is not certain have no boxes for
+        // a tap: anywhere in them, no word of another verse is taken.
+        var open = 0;
+        final rows = await db
+            .customSelect('SELECT * FROM shamarly_word_box WHERE level < 2')
+            .get();
+        for (final row in rows) {
+          int v(String name) => row.read<int>(name);
+          final boxes = await c.read(pageWordBoxesProvider(v('page')).future);
+          final r = Rect.fromLTRB(
+            v('x0').toDouble(),
+            v('y0').toDouble(),
+            v('x1').toDouble(),
+            v('y1').toDouble(),
+          );
+          for (final at in [
+            r.center,
+            r.centerLeft,
+            r.centerRight,
+            r.topCenter,
+            r.bottomCenter,
+          ]) {
+            open++;
+            final taken = wordTapped(
+              boxes,
+              at,
+              verse: (surah: v('surah'), ayah: v('ayah')),
+              slop: slop,
+            );
+            if (taken != null) wrong.add('${row.data}: $taken');
+          }
+        }
+        debugPrint('shamarly: $open points in verses without word boxes');
+        expect(open, greaterThan(200000));
+      }
       expect(words, greaterThan(100));
       expect(wrong, isEmpty);
     }, timeout: const Timeout(Duration(minutes: 10)));
@@ -400,186 +439,235 @@ void main() {
       tester,
     ) async {
       final c = await start(tester, edition);
-      final log = StringBuffer(
-        'page\ttapped\tword on the page\topened\tword studied\tirab\tsarf\n',
-      );
-      var studied = 0, refused = 0, shown = 0;
-      for (final page in on) {
-        c.read(appRouterProvider).go(mushafLocation(page));
-        await settle(tester, pageOf(page));
-        await settle(tester);
-        final boxes = (await tester.runAsync(
-          () => c.read(pageWordBoxesProvider(page).future),
-        ))!;
-        expect(boxes, isNotEmpty, reason: '${edition.name} $page');
-        // First, last, and between.
-        final keys = boxes.keys.toList()
-          ..sort((a, b) {
-            for (final d in [a.$1 - b.$1, a.$2 - b.$2, a.$3 - b.$3]) {
-              if (d != 0) return d;
-            }
-            return 0;
-          });
-        final n = keys.length;
-        final picked = {
-          for (final at in [
-            0,
-            n ~/ 5,
-            n * 2 ~/ 5,
-            n * 3 ~/ 5,
-            n * 4 ~/ 5,
-            n - 1,
-          ])
-            keys[at],
-        }.toList();
-        final spots = await onScreen(tester, page, [
-          for (final k in picked)
-            boxes[k]!
-                .reduce(
-                  (a, b) => a.width * a.height >= b.width * b.height ? a : b,
-                )
-                .center,
-        ]);
-        for (final (i, key) in picked.indexed) {
-          final name = '${edition.name}-$page-${key.$1}-${key.$2}-${key.$3}';
-          final riwaya = riwayat[edition];
-          // What must open: this very word, or for a riwaya the Hafs word
-          // that it is.
-          final hafsVerse = riwaya == null
-              ? [(surah: key.$1, ayah: key.$2)]
-              : riwaya.toHafs(key.$1, key.$2);
-          final row = (await tester.runAsync(
-            () => c.read(verseRowProvider(hafsVerse.first).future),
+      try {
+        final log = StringBuffer(
+          'page\ttapped\tword on the page\topened\tword studied\tirab\tsarf\n',
+        );
+        var studied = 0, refused = 0, shown = 0, asked = 0;
+        for (final page in on) {
+          c.read(appRouterProvider).go(mushafLocation(page));
+          await settle(tester, pageOf(page));
+          await settle(tester);
+          final boxes = (await tester.runAsync(
+            () => c.read(pageWordBoxesProvider(page).future),
           ))!;
-          final words = verseWords(row);
-          final expected = riwaya == null
-              ? key
-              : hafsVerse.length == 1
-              ? riwaya.hafsWord(key.$1, key.$2, key.$3, words)
-              : null;
-          final onPage = riwaya == null
-              ? words[key.$3 - 1]
-              : riwaya.words(key.$1, key.$2)[key.$3 - 1];
-
-          await chooseWordStudy(tester, spots[i]);
-          if (i == 2) await picture(tester, '$name-tap', spots[i]);
-          await tester.tapAt(spots[i]);
-          final sheet = find.byType(WordStudySheet);
-          await settle(
-            tester,
-            expected == null ? find.byType(SnackBar) : sheet,
-          );
-          if (expected == null) {
-            expect(sheet, findsNothing, reason: name);
-            refused++;
-            log.writeln('$page\t$key\t$onPage\tnothing\t\t\t');
-            ScaffoldMessenger.of(tester.element(pageOf(page))).clearSnackBars();
-            await settle(tester);
-            continue;
-          }
-          final open = tester.widget<WordStudySheet>(sheet);
-          expect((open.surah, open.ayah, open.word), expected, reason: name);
-          final word = words[expected.$3 - 1];
-          if (riwaya != null) {
-            expect(
-              RiwayaData.wordLetters(onPage),
-              RiwayaData.wordLetters(word),
-              reason: name,
-            );
-          }
-          await settle(tester);
-          if (i == 2) await picture(tester, '$name-sheet');
-
-          // The texts shown are that word's own; on a riwaya's page only
-          // where it reads the word, and the verse, as Hafs does.
-          final entry = (await tester.runAsync(
-            () => SurahGrammar.load(expected.$1),
-          ))!.of(expected.$2, expected.$3, words: words.length)!;
-          final same =
-              riwaya == null ||
-              riwaya
-                  .wordsReadAsHafs(expected.$1, expected.$2, words)
-                  .contains(expected.$3);
-          var holds = same;
-          if (riwaya != null) {
-            final g = (await tester.runAsync(
-              () => SurahGrammar.load(expected.$1),
+          expect(boxes, isNotEmpty, reason: '${edition.name} $page');
+          // First, last, and between.
+          final keys = boxes.keys.toList()
+            ..sort((a, b) {
+              for (final d in [a.$1 - b.$1, a.$2 - b.$2, a.$3 - b.$3]) {
+                if (d != 0) return d;
+              }
+              return 0;
+            });
+          final n = keys.length;
+          final picked = {
+            for (final at in [
+              0,
+              n ~/ 5,
+              n * 2 ~/ 5,
+              n * 3 ~/ 5,
+              n * 4 ~/ 5,
+              n - 1,
+            ])
+              keys[at],
+          }.toList();
+          final spots = await onScreen(tester, page, [
+            for (final k in picked)
+              boxes[k]!
+                  .reduce(
+                    (a, b) => a.width * a.height >= b.width * b.height ? a : b,
+                  )
+                  .center,
+          ]);
+          for (final (i, key) in picked.indexed) {
+            final name = '${edition.name}-$page-${key.$1}-${key.$2}-${key.$3}';
+            final riwaya = riwayat[edition];
+            // What must open: this very word, or for a riwaya the Hafs word
+            // that it is.
+            final hafsVerse = riwaya == null
+                ? [(surah: key.$1, ayah: key.$2)]
+                : riwaya.toHafs(key.$1, key.$2);
+            final row = (await tester.runAsync(
+              () => c.read(verseRowProvider(hafsVerse.first).future),
             ))!;
-            for (final a in [expected.$2, ...g.restsOn(expected.$2)]) {
-              final its = (await tester.runAsync(
-                () => c.read(
-                  verseRowProvider((surah: expected.$1, ayah: a)).future,
-                ),
-              ))!;
-              holds &= riwaya.irabHolds(expected.$1, a, verseWords(its));
-            }
-          }
-          final irab = holds ? entry.irab : null;
-          final sarf = same ? entry.sarf : null;
-          final list = find
-              .descendant(of: sheet, matching: find.byType(Scrollable))
-              .first;
-          Future<void> expectText(String key, String? text) async {
-            final f = find.byKey(ValueKey(key));
-            for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) {
-              await tester.drag(list, const Offset(0, -160));
-              await tester.pump(const Duration(milliseconds: 200));
-            }
-            if (text == null) return expect(f, findsNothing, reason: name);
-            expect(
-              find.descendant(
-                of: f,
-                matching: find.text(text, findRichText: true),
-              ),
-              findsOneWidget,
-              reason: '$name $key',
-            );
-          }
+            final words = verseWords(row);
+            final expected = riwaya == null
+                ? key
+                : hafsVerse.length == 1
+                ? riwaya.hafsWord(key.$1, key.$2, key.$3, words)
+                : null;
+            final onPage = riwaya == null
+                ? words[key.$3 - 1]
+                : riwaya.words(key.$1, key.$2)[key.$3 - 1];
 
-          await expectText('irab', irab);
-          await expectText('sarf', sarf);
-          studied++;
-          if (irab != null) shown++;
-          log.writeln(
-            '$page\t$key\t$onPage\t$expected\t$word\t${irab ?? '-'}\t${sarf ?? '-'}',
-          );
-          Navigator.of(tester.element(sheet)).pop();
-          await settle(tester);
-          expect(sheet, findsNothing);
+            await chooseWordStudy(tester, spots[i]);
+            if (i == 2) await picture(tester, '$name-tap', spots[i]);
+            await tester.tapAt(spots[i]);
+            final sheet = find.byType(WordStudySheet);
+            await settle(
+              tester,
+              expected == null ? find.byType(SnackBar) : sheet,
+            );
+            if (expected == null) {
+              expect(sheet, findsNothing, reason: name);
+              refused++;
+              log.writeln('$page\t$key\t$onPage\tnothing\t\t\t');
+              ScaffoldMessenger.of(tester.element(pageOf(page)))
+                  .clearSnackBars();
+              await settle(tester);
+              continue;
+            }
+            final open = tester.widget<WordStudySheet>(sheet);
+            expect((open.surah, open.ayah, open.word), expected, reason: name);
+            final word = words[expected.$3 - 1];
+            if (riwaya != null) {
+              expect(
+                RiwayaData.wordLetters(onPage),
+                RiwayaData.wordLetters(word),
+                reason: name,
+              );
+            }
+            await settle(tester);
+            if (i == 2) await picture(tester, '$name-sheet');
+
+            // The texts shown are that word's own; on a riwaya's page only
+            // where it reads the word, and the verse, as Hafs does.
+            final entry = (await tester.runAsync(
+              () => SurahGrammar.load(expected.$1),
+            ))!.of(expected.$2, expected.$3, words: words.length)!;
+            final same =
+                riwaya == null ||
+                riwaya
+                    .wordsReadAsHafs(expected.$1, expected.$2, words)
+                    .contains(expected.$3);
+            var holds = same;
+            if (riwaya != null) {
+              final g = (await tester.runAsync(
+                () => SurahGrammar.load(expected.$1),
+              ))!;
+              for (final a in [expected.$2, ...g.restsOn(expected.$2)]) {
+                final its = (await tester.runAsync(
+                  () => c.read(
+                    verseRowProvider((surah: expected.$1, ayah: a)).future,
+                  ),
+                ))!;
+                holds &= riwaya.irabHolds(expected.$1, a, verseWords(its));
+              }
+            }
+            final irab = holds ? entry.irab : null;
+            final sarf = same ? entry.sarf : null;
+            final list = find
+                .descendant(of: sheet, matching: find.byType(Scrollable))
+                .first;
+            Future<void> expectText(String key, String? text) async {
+              final f = find.byKey(ValueKey(key));
+              // From the top: a text above what is in view is not built.
+              tester.state<ScrollableState>(list).position.jumpTo(0);
+              await tester.pump(const Duration(milliseconds: 200));
+              expect(sheet, findsOneWidget, reason: name);
+              for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) {
+                await tester.drag(list, const Offset(0, -160));
+                await tester.pump(const Duration(milliseconds: 200));
+              }
+              if (text == null) return expect(f, findsNothing, reason: name);
+              expect(
+                find.descendant(
+                  of: f,
+                  matching: find.text(text, findRichText: true),
+                ),
+                findsOneWidget,
+                reason: '$name $key',
+              );
+            }
+
+            await expectText('irab', irab);
+            await expectText('sarf', sarf);
+            studied++;
+            if (irab != null) shown++;
+            log.writeln(
+              '$page\t$key\t$onPage\t$expected\t$word\t${irab ?? '-'}\t${sarf ?? '-'}',
+            );
+            Navigator.of(tester.element(sheet)).pop();
+            await settle(tester);
+            expect(sheet, findsNothing);
+          }
         }
-      }
-      if (edition == MushafEdition.madina1405) {
-        // A verse without a box for each word (2:177) opens with its words
-        // to choose from, none of them chosen for the reader.
-        c.read(appRouterProvider).go(mushafLocation(27));
-        await settle(tester, pageOf(27));
-        await settle(tester);
-        final glyphs = [
-          for (final g in (await tester.runAsync(
-            () => c.read(ayahInfoDatabaseProvider)!.page(27),
-          ))!)
-            if (g.suraNumber == 2 && g.ayahNumber == 177) g,
-        ];
-        final g = glyphs[glyphs.length ~/ 2];
-        final at = (await onScreen(tester, 27, [
-          Offset((g.minX + g.maxX) / 2, (g.minY + g.maxY) / 2),
-        ])).single;
-        await chooseWordStudy(tester, at);
-        await tester.tapAt(at);
-        final sheet = find.byType(WordStudySheet);
-        await settle(tester, sheet);
-        final open = tester.widget<WordStudySheet>(sheet);
-        expect((open.surah, open.ayah, open.word), (2, 177, null));
-        expect(find.byKey(const ValueKey('irab')), findsNothing);
-      }
-      debugPrint(
-        '${edition.name}: $studied words opened their own study ($shown with '
-        "an i'rab), $refused had none",
-      );
-      expect(studied, greaterThan(on.length));
-      if (picturesTo != null) {
-        File(p.join(picturesTo, 'taps-${edition.name}.tsv'))
-            .writeAsStringSync('$log');
+        if (edition == MushafEdition.madina1405) {
+          // A verse without a box for each word (2:177) opens with its words
+          // to choose from, none of them chosen for the reader.
+          c.read(appRouterProvider).go(mushafLocation(27));
+          await settle(tester, pageOf(27));
+          await settle(tester);
+          final glyphs = [
+            for (final g in (await tester.runAsync(
+              () => c.read(ayahInfoDatabaseProvider)!.page(27),
+            ))!)
+              if (g.suraNumber == 2 && g.ayahNumber == 177) g,
+          ];
+          final g = glyphs[glyphs.length ~/ 2];
+          final at = (await onScreen(tester, 27, [
+            Offset((g.minX + g.maxX) / 2, (g.minY + g.maxY) / 2),
+          ])).single;
+          await chooseWordStudy(tester, at);
+          await tester.tapAt(at);
+          final sheet = find.byType(WordStudySheet);
+          await settle(tester, sheet);
+          final open = tester.widget<WordStudySheet>(sheet);
+          expect((open.surah, open.ayah, open.word), (2, 177, null));
+          expect(find.byKey(const ValueKey('irab')), findsNothing);
+        }
+        if (edition == MushafEdition.shamarly) {
+          // The same for its verses whose split into words is not certain.
+          for (final page in on) {
+            final rows = await tester.runAsync(
+              () => db
+                  .customSelect(
+                    'SELECT * FROM shamarly_word_box '
+                    'WHERE level < 2 AND page = $page',
+                  )
+                  .get(),
+            );
+            if (rows!.isEmpty) continue;
+            c.read(appRouterProvider).go(mushafLocation(page));
+            await settle(tester, pageOf(page));
+            await settle(tester);
+            final row = rows[rows.length ~/ 2];
+            int v(String name) => row.read<int>(name);
+            final at = (await onScreen(tester, page, [
+              Offset((v('x0') + v('x1')) / 2, (v('y0') + v('y1')) / 2),
+            ])).single;
+            await chooseWordStudy(tester, at);
+            await tester.tapAt(at);
+            final sheet = find.byType(WordStudySheet);
+            await settle(tester, sheet);
+            final open = tester.widget<WordStudySheet>(sheet);
+            expect(
+              (open.surah, open.ayah, open.word),
+              (v('surah'), v('ayah'), null),
+              reason: 'shamarly $page',
+            );
+            expect(find.byKey(const ValueKey('irab')), findsNothing);
+            Navigator.of(tester.element(sheet)).pop();
+            await settle(tester);
+            asked++;
+          }
+          expect(asked, greaterThan(0));
+          debugPrint('shamarly: $asked verses opened with words to choose');
+        }
+        debugPrint(
+          '${edition.name}: $studied words opened their own study ($shown with '
+          "an i'rab), $refused had none",
+        );
+        expect(studied, greaterThan(on.length));
+        if (picturesTo != null) {
+          File(p.join(picturesTo, 'taps-${edition.name}.tsv'))
+              .writeAsStringSync('$log');
+        }
+      } finally {
+        // The app leaves before its data is closed.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
       }
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
