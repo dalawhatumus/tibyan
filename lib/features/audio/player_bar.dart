@@ -62,6 +62,9 @@ class PlayerBar extends ConsumerWidget {
         ? l.surahWord(surah)
         : '${l.surahWord(surah)} | ${digits(s.ayah!)}';
     final repeating = s.timed && (s.repeat != 1 || s.repeatsVerseInRange);
+    final cumulative = s.cumulative;
+    final times =
+        cumulative?.times(verseRepeat: s.verseRepeat, repeat: s.repeat) ?? 1;
     // Verses go right to left in Arabic: "previous" points right there.
     final rtl = Directionality.of(context) == TextDirection.rtl;
 
@@ -131,6 +134,13 @@ class PlayerBar extends ConsumerWidget {
                               ? l.playerError
                               : clip != null
                               ? contentCredit(clip.source, lang)
+                              : cumulative != null
+                              ? l.repeatProgressCumulative(
+                                  digits(cumulative.step),
+                                  digits(cumulative.steps),
+                                  digits(cumulative.pass + 1),
+                                  times == 0 ? '∞' : digits(times),
+                                )
                               : repeating && s.repeatsVerseInRange
                               ? l.repeatProgressVerse(
                                   digits(s.verseRepeatDone + 1),
@@ -565,17 +575,28 @@ class PlayerOptions extends ConsumerWidget {
             label: Text(l.chooseRepeatRange),
             onPressed: () => showAyahRepeatSheet(
               context,
-              surah: s.surah,
-              from: s.rangeFrom ?? s.ayah ?? 1,
-              to: s.rangeTo ?? s.ayah,
+              surah: s.cumulative?.verses.first.surah ?? s.surah,
+              from:
+                  s.cumulative?.verses.first.ayah ?? s.rangeFrom ?? s.ayah ?? 1,
+              to: s.cumulative?.verses.last.ayah ?? s.rangeTo ?? s.ayah,
+              toSurah: s.cumulative?.verses.last.surah,
               reciterId: s.reciterId,
             ),
           ),
           const SizedBox(height: 12),
         ],
         if (!playing || s.timed) ...[
-          Semantics(header: true, child: Text(l.repeatLabel, style: title)),
-          Text(l.repeatHint, style: hint),
+          Semantics(
+            header: true,
+            child: Text(
+              s.cumulative == null ? l.repeatLabel : l.repeatGathered,
+              style: title,
+            ),
+          ),
+          Text(
+            s.cumulative == null ? l.repeatHint : l.repeatGatheredForeverHint,
+            style: hint,
+          ),
           const SizedBox(height: 6),
           chips<int>(
             [
@@ -589,13 +610,18 @@ class PlayerOptions extends ConsumerWidget {
           if (s.rangeTo != null) ...[
             Semantics(
               header: true,
-              child: Text(l.repeatEachVerse, style: title),
+              child: Text(
+                s.cumulative == null ? l.repeatEachVerse : l.repeatNewVerse,
+                style: title,
+              ),
             ),
             const SizedBox(height: 6),
             chips<int>(
               [
                 for (final n in repeatCounts)
-                  (n, n == 0 ? l.repeatForever : l.repeatTimes(digits(n))),
+                  // The new verse leads on to the verses gathered.
+                  if (n != 0 || s.cumulative == null)
+                    (n, n == 0 ? l.repeatForever : l.repeatTimes(digits(n))),
               ],
               s.verseRepeat,
               c.setVerseRepeat,
