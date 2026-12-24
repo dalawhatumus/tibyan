@@ -13,18 +13,20 @@ typedef WordGrammar = ({String? irab, String? sarf});
 /// tools/build_word_grammar.py). They are those of the Hafs reading; words
 /// are numbered as in the word boxes.
 class SurahGrammar {
-  const SurahGrammar._(this._irab, this._sarf, this._verses);
+  const SurahGrammar._(this._irab, this._sarf, this._verses, this._rests);
 
   factory SurahGrammar.parse(String json) {
     final d = jsonDecode(json) as Map<String, dynamic>;
+    Map<int, List<int>> byVerse(String name) => {
+      for (final MapEntry(:key, :value)
+          in (d[name] as Map<String, dynamic>).entries)
+        int.parse(key): (value as List).cast<int>(),
+    };
     return SurahGrammar._(
       (d['irab'] as List).cast<String>(),
       (d['sarf'] as List).cast<String>(),
-      {
-        for (final MapEntry(:key, :value)
-            in (d['verses'] as Map<String, dynamic>).entries)
-          int.parse(key): (value as List).cast<int>(),
-      },
+      byVerse('verses'),
+      byVerse('rests'),
     );
   }
 
@@ -48,6 +50,12 @@ class SurahGrammar {
   /// For each verse, two numbers per word: its texts in [_irab] and
   /// [_sarf], or -1.
   final Map<int, List<int>> _verses;
+  final Map<int, List<int>> _rests;
+
+  /// The other verses of the surah that the i'rab of [ayah] rests on: a word
+  /// of it may qualify or join one of theirs, so it is only true where they
+  /// too are read as in Hafs.
+  List<int> restsOn(int ayah) => _rests[ayah] ?? const [];
 
   /// Words of [ayah] the data was aligned with; 0 for no such verse.
   int wordCount(int ayah) => (_verses[ayah]?.length ?? 0) ~/ 2;

@@ -1097,7 +1097,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordIrabVerseDiffers =>
-      'The source gives the i\'rab of the reading of Hafs from Asim. Not every word of this verse is certain to be the same in the riwaya you are reading, and the i\'rab may change with that, so it is not shown here.';
+      'The source gives the i\'rab of the reading of Hafs from Asim. Not every word of this verse and of those it is connected with is certain to be the same in the riwaya you are reading, and the i\'rab may change with that, so it is not shown here.';
 
   @override
   String get rootOccurrencesTitle => 'Where the root occurs';

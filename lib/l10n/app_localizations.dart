@@ -1901,7 +1901,7 @@ abstract class AppLocalizations {
   /// No description provided for @wordIrabVerseDiffers.
   ///
   /// In ar, this message translates to:
-  /// **'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.'**
+  /// **'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.'**
   String get wordIrabVerseDiffers;
 
   /// No description provided for @rootOccurrencesTitle.

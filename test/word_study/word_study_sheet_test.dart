@@ -17,6 +17,7 @@ import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/books/books_providers.dart';
 import 'package:tibyan/features/books/data/book_pack.dart';
 import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
+import 'package:tibyan/features/mushaf/data/mushaf_repository.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/word_study/data/word_grammar.dart';
 import 'package:tibyan/features/word_study/data/word_study_repository.dart';
@@ -54,8 +55,9 @@ void main() {
     final registry = (await tester.runAsync(
       () => ThemeRegistry.load(rootBundle),
     ))!;
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The view, and not the surface alone: MediaQuery reads the view.
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -273,9 +275,31 @@ void main() {
         final e = await entry(tester, 1, 4, 2);
         expect(irab, findsNothing);
         expect(
-          find.textContaining('وليست كلمات هذه الآية كلها مطابقة لها يقينًا'),
+          find.textContaining('وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا'),
           findsOneWidget,
         );
+        expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
+      });
+
+      testWidgets('a verse read as in Hafs, after one that is not: the sarf, '
+          "and why there is no i'rab", (tester) async {
+        // 1:5 is the same; its i'rab rests on 1:4.
+        final (g, words) = (await tester.runAsync(
+          () async => (
+            await SurahGrammar.load(1),
+            verseWords(await MushafRepository(db).ayah(1, 5)),
+          ),
+        ))!;
+        expect(g.restsOn(5), contains(4));
+        expect(warsh.irabHolds(1, 5, words), isTrue);
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 5, word: 2),
+          riwaya: warsh,
+        );
+        final e = await entry(tester, 1, 5, 2);
+        expect(irab, findsNothing);
+        expect(find.textContaining('وما يتصل بها'), findsOneWidget);
         expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
       });
 

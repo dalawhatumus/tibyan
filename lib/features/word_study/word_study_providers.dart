@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/content_database.dart';
 import '../../core/settings/app_settings.dart';
+import '../mushaf/data/riwaya_data.dart';
 import '../mushaf/mushaf_providers.dart';
 import 'data/word_grammar.dart';
 import 'data/word_study_repository.dart';
@@ -37,8 +38,9 @@ final surahGrammarProvider = FutureProvider.autoDispose
     .family<SurahGrammar, int>((ref, surah) => SurahGrammar.load(surah));
 
 /// What of a Hafs verse the edition being read has too: the words it reads
-/// the same, and whether the verse's i'rab can stand there. Null for a Hafs
-/// edition, where that is everything.
+/// the same, and whether the verse's i'rab can stand there: it does when that
+/// verse, and those its i'rab rests on, are the same words there
+/// ([RiwayaData.irabHolds]). Null for a Hafs edition, where that is everything.
 typedef ReadAsHafs = ({Set<int> words, bool irab});
 
 final readAsHafsProvider = FutureProvider.autoDispose
@@ -46,10 +48,17 @@ final readAsHafsProvider = FutureProvider.autoDispose
       if (!ref.watch(editionProvider).isRiwaya) return null;
       final data = await ref.watch(riwayaDataProvider.future);
       if (data == null) return (words: const <int>{}, irab: false);
-      final row = await ref.watch(verseRowProvider(v).future);
-      final words = verseWords(row);
-      return (
-        words: data.wordsReadAsHafs(v.surah, v.ayah, words),
-        irab: data.irabHolds(v.surah, v.ayah, words),
+      Future<List<String>> hafs(int ayah) async => verseWords(
+        await ref.watch(
+          verseRowProvider((surah: v.surah, ayah: ayah)).future,
+        ),
       );
+      final words = await hafs(v.ayah);
+      final grammar = await ref.watch(surahGrammarProvider(v.surah).future);
+      var irab = data.irabHolds(v.surah, v.ayah, words);
+      for (final a in grammar.restsOn(v.ayah)) {
+        if (!irab) break;
+        irab = data.irabHolds(v.surah, a, await hafs(a));
+      }
+      return (words: data.wordsReadAsHafs(v.surah, v.ayah, words), irab: irab);
     });
