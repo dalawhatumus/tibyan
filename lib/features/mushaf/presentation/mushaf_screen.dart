@@ -72,6 +72,7 @@ import '../../khatma/khatma_providers.dart';
 import '../../khatma/presentation/journal_screen.dart';
 import '../../khatma/data/activity_repository.dart' show reflectionVerses;
 import '../../khatma/presentation/reader_khatma.dart';
+import '../../../core/ui/size_reporter.dart';
 import '../data/mushaf_repository.dart';
 import '../data/tajweed.dart';
 import '../data/riwaya_data.dart';
@@ -542,6 +543,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// How far the page is lifted so the verse services do not cover the
   /// verse they are open on.
   final _lift = ValueNotifier<double>(0);
+
+  /// The height of the khatma's lines at the foot (the portion's end, the
+  /// «ask» line), as laid out; 0 without one. The page and its tools are
+  /// kept above it: it never lies over the Quran's text.
+  final _foot = ValueNotifier<double>(0);
   final _pagesKey = GlobalKey();
   final _selectionMark = GlobalKey();
   final _servicesKey = GlobalKey();
@@ -1262,6 +1268,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     }
     _place.dispose();
     _lift.dispose();
+    _foot.dispose();
     _ticker?.dispose();
     _vertical?.dispose();
     _controller?.dispose();
@@ -2141,25 +2148,32 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                             onLongPress: menu
                                 ? () => unawaited(_openFocusMenu(_page, null))
                                 : null,
-                            child: SafeArea(
-                              // Focus mode's bar stands in the room above the page.
-                              top: !focus,
-                              // While listening, the page sits above the player bar so the
-                              // catchword and the reading tools stay visible. The
-                              // floating players stay over the page instead.
-                              minimum: EdgeInsets.only(
-                                bottom:
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _foot,
+                              builder: (context, foot, page) => SafeArea(
+                                // Focus mode's bar stands in the room above the page.
+                                top: !focus,
+                                // While listening, the page sits above the player bar so the
+                                // catchword and the reading tools stay visible. The
+                                // floating players stay over the page instead.
+                                minimum: EdgeInsets.only(
+                                  bottom: math.max(
                                     reciting.active &&
-                                        !_autoScroll &&
-                                        playerStyle == PlayerStyle.normal
-                                    ? MediaQuery.paddingOf(context).bottom +
-                                          12 +
-                                          PlayerBar.roomFor(
-                                            context,
-                                            MediaQuery.sizeOf(context).width -
-                                                24,
-                                          )
-                                    : 0,
+                                            !_autoScroll &&
+                                            playerStyle == PlayerStyle.normal
+                                        ? MediaQuery.paddingOf(context).bottom +
+                                              12 +
+                                              PlayerBar.roomFor(
+                                                context,
+                                                MediaQuery.sizeOf(context)
+                                                        .width -
+                                                    24,
+                                              )
+                                        : 0,
+                                    foot == 0 ? 0 : 12 + foot + 8,
+                                  ),
+                                ),
+                                child: page!,
                               ),
                               child: _lifted(
                                 Column(
@@ -2686,38 +2700,52 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       left: 12,
                       right: 12,
                       bottom: 12,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          WirdCompletionBanner(
-                            shownPages: shownPages,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
+                      // Seen once its room has been made (the next frame).
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: _foot,
+                        builder: (_, foot, child) => Opacity(
+                          key: const ValueKey('khatma-foot'),
+                          opacity: foot == 0 ? 0 : 1,
+                          child: child,
+                        ),
+                        child: SizeReporter(
+                          onSize: (size) {
+                            if (mounted) _foot.value = size.height;
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              WirdCompletionBanner(
+                                shownPages: shownPages,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !visitBar &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                              AskCreditLine(
+                                currentSession: () => _tracker.session,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !visitBar &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                            ],
                           ),
-                          AskCreditLine(
-                            currentSession: () => _tracker.session,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     const SajdahCardLayer(),

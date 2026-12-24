@@ -319,6 +319,36 @@ class _AskCreditLineState extends ConsumerState<AskCreditLine> {
     final l = AppLocalizations.of(context);
     final t = context.tokens.colors;
     final service = ref.read(khatmaServiceProvider);
+    final question = Text(
+      l.askCreditLine(title),
+      style: TextStyle(color: t.ink, height: 1.4),
+    );
+    final answers = [
+      TextButton(
+        onPressed: () {
+          final all = _dismiss(p);
+          unawaited(() async {
+            for (final q in all) {
+              await service.declinePending(q);
+            }
+          }());
+        },
+        child: Text(l.askCreditNo),
+      ),
+      FilledButton(
+        onPressed: () {
+          final all = _dismiss(p);
+          unawaited(() async {
+            for (final q in all) {
+              await service.acceptPending(q);
+            }
+          }());
+        },
+        child: Text(l.askCreditCount),
+      ),
+    ];
+    // Larger text: the answers go under the question.
+    final large = MediaQuery.textScalerOf(context).scale(100) > 130;
     return SafeArea(
       top: false,
       child: Material(
@@ -329,38 +359,23 @@ class _AskCreditLineState extends ConsumerState<AskCreditLine> {
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.askCreditLine(title),
-                  style: TextStyle(color: t.ink, height: 1.4),
+          child: large
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    question,
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      children: answers,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: question),
+                    ...answers,
+                  ],
                 ),
-              ),
-              TextButton(
-                onPressed: () {
-                  final all = _dismiss(p);
-                  unawaited(() async {
-                    for (final q in all) {
-                      await service.declinePending(q);
-                    }
-                  }());
-                },
-                child: Text(l.askCreditNo),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final all = _dismiss(p);
-                  unawaited(() async {
-                    for (final q in all) {
-                      await service.acceptPending(q);
-                    }
-                  }());
-                },
-                child: Text(l.askCreditCount),
-              ),
-            ],
-          ),
         ),
       ),
     );
