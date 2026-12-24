@@ -158,6 +158,37 @@ Map<int, ContourGeometry> pageContourGeometry(String svg, {Set<int>? wanted}) {
   return out;
 }
 
+/// The page's printed verse-end markers alone, as the page's content; empty
+/// when it has none.
+String svgMarkersAsContent(String svg) {
+  final group = svg.indexOf('<g id="ayah_markers"');
+  final text = svg.indexOf('<g id="content"');
+  if (group < 0 || text < group) return '';
+  return '${svg.substring(0, group)}<g id="content">'
+      '${svg.substring(group, text)}';
+}
+
+/// The boxes of the printed verse-end markers, as they are read: row by row,
+/// right to left. Each is a ring with its ornament and number inside.
+List<Rect> svgMarkerBoxes(String svg) {
+  final outlines = [
+    for (final c in pageContourGeometry(svgMarkersAsContent(svg)).values)
+      c.bounds,
+  ]..sort((a, b) => b.longestSide.compareTo(a.longestSide));
+  final rings = <Rect>[];
+  for (final o in outlines) {
+    final i = rings.indexWhere((r) => r.inflate(1).contains(o.center));
+    i < 0 ? rings.add(o) : rings[i] = rings[i].expandToInclude(o);
+  }
+  rings.sort((a, b) {
+    final row = a.center.dy - b.center.dy;
+    return row.abs() > a.height / 2
+        ? row.sign.toInt()
+        : b.center.dx.compareTo(a.center.dx);
+  });
+  return rings;
+}
+
 /// The path elements that hold the contours of [pageContourGeometry]: each
 /// one's first contour, how many it has, and whether it is filled by the
 /// even-odd rule. Contours fill together only with those of their path.

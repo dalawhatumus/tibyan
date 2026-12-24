@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show Rect;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -20,6 +21,7 @@ import 'data/divine_names.dart';
 import 'data/mushaf_repository.dart';
 import 'data/page_pack.dart';
 import 'data/riwaya_data.dart';
+import 'data/svg_contours.dart' show svgMarkerBoxes;
 import 'data/tajweed_index.dart';
 import 'presentation/widgets/illuminated_frame.dart';
 import 'presentation/widgets/mushaf_page.dart' show VerseKey, outlineRects;
@@ -199,6 +201,25 @@ class SvgPageGeometry {
   final Rect openingBody;
 }
 
+/// The verses of an opening page with their markers where the page prints
+/// them: the first pack of a riwaya (ad-Duri's) has their places off it.
+List<AyahPolygonRow> markersAsPrinted(List<AyahPolygonRow> verses, String svg) {
+  final printed = svgMarkerBoxes(svg);
+  if (printed.length != verses.where((v) => v.markerX != null).length) {
+    return verses;
+  }
+  final left = printed.iterator;
+  return [
+    for (final v in [...verses]..sort((a, b) => a.number.compareTo(b.number)))
+      v.markerX == null || !left.moveNext()
+          ? v
+          : v.copyWith(
+              markerX: Value(left.current.center.dx),
+              markerY: Value(left.current.center.dy),
+            ),
+  ];
+}
+
 final svgPageGeometryProvider = FutureProvider.family<SvgPageGeometry, int>((
   ref,
   page,
@@ -208,7 +229,12 @@ final svgPageGeometryProvider = FutureProvider.family<SvgPageGeometry, int>((
     final lines = data.lines(page);
     final i = page <= 2 ? page - 1 : 0;
     return SvgPageGeometry(
-      polygons: data.polygons(page),
+      polygons: page <= 2
+          ? markersAsPrinted(
+              data.polygons(page),
+              await ref.watch(pageStoreProvider).svg(page),
+            )
+          : data.polygons(page),
       cuts: lines.cuts,
       overflow: lines.overflow,
       firstLine: data.firstLine,
