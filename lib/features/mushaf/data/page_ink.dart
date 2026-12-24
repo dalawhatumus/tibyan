@@ -325,6 +325,7 @@ PageInk imageInk(
   final bounds = [for (final r in split) _boundsOf(r)];
   final owner = _owners(bounds, units, lines, 3);
   fixOwners(owner, page);
+  if (lines.whole) _underBasmala(owner, bounds, units);
   InkPart part(List<_Run> runs, Rect b, int unit) {
     final out = Float32List(runs.length * 4);
     for (final (i, (y, x0, x1)) in runs.indexed) {
@@ -354,6 +355,40 @@ void fixOwners(List<int> owner, String page) {
       f.substring(at + 1),
       radix: 36,
     );
+  }
+}
+
+/// On an opening page a pause sign over the first line of the text can be
+/// nearer the basmala than its own word, and was taken for the basmala's: a
+/// small mark below all of the basmala's letters (the kasra of the first one
+/// aside) is the word's nearest to it.
+void _underBasmala(List<int> owner, List<Rect> bounds, List<InkUnit> units) {
+  if (units.isEmpty) return;
+  final words = [
+    for (final (i, u) in units.indexed)
+      for (final r in u.rects) (i, r),
+  ];
+  final top = words.map((w) => w.$2.top).reduce(math.min);
+  final height = words.map((w) => w.$2.bottom).reduce(math.max) - top;
+  Rect? letters;
+  for (final (i, b) in bounds.indexed) {
+    if (owner[i] == InkPart.fixed &&
+        b.center.dy < top &&
+        b.height > height * 0.04) {
+      letters = letters?.expandToInclude(b) ?? b;
+    }
+  }
+  if (letters == null) return;
+  for (final (i, b) in bounds.indexed) {
+    if (owner[i] != InkPart.fixed ||
+        b.longestSide > height * 0.04 ||
+        b.center.dy <= letters.bottom ||
+        b.left > letters.right - height * 0.12 && b.width > b.height * 1.9) {
+      continue;
+    }
+    owner[i] = words
+        .reduce((a, w) => _far(w.$2, b) < _far(a.$2, b) ? w : a)
+        .$1;
   }
 }
 
