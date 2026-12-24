@@ -2152,7 +2152,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                     reciting.active &&
                                         !_autoScroll &&
                                         playerStyle == PlayerStyle.normal
-                                    ? MediaQuery.paddingOf(context).bottom + 80
+                                    ? MediaQuery.paddingOf(context).bottom +
+                                          12 +
+                                          PlayerBar.roomFor(
+                                            context,
+                                            MediaQuery.sizeOf(context).width -
+                                                24,
+                                          )
                                     : 0,
                               ),
                               child: _lifted(

@@ -1524,6 +1524,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'Step $step/$steps · Rep $done/$total';
+  }
+
+  @override
   String get khatmaToday => 'Today\'s portion';
 
   @override

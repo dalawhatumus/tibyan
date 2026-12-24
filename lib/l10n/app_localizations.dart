@@ -2599,6 +2599,17 @@ abstract class AppLocalizations {
     String total,
   );
 
+  /// No description provided for @repeatProgressCumulativeShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة {step}/{steps} · المرة {done}/{total}'**
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  );
+
   /// No description provided for @khatmaToday.
   ///
   /// In ar, this message translates to:

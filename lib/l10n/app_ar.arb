@@ -1070,6 +1070,23 @@
       }
     }
   },
+  "repeatProgressCumulativeShort": "الخطوة {step}/{steps} · المرة {done}/{total}",
+  "@repeatProgressCumulativeShort": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaToday": "ورد اليوم",
   "khatmaPagesRange": "من صفحة {from} إلى صفحة {to}",
   "@khatmaPagesRange": {
