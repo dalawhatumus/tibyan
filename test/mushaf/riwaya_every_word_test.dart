@@ -15,8 +15,8 @@ import 'package:tibyan/features/word_study/word_study_providers.dart';
 /// Writes what the app decides for every word of the four riwayat, for
 /// tools/check_word_grammar.py --riwayat to hold against the texts with a
 /// comparison of its own. Needs the installed packs:
-///   TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_WORDS_OUT=<folder>
-///     flutter test test/mushaf/riwaya_every_word_test.dart
+///   `TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_WORDS_OUT=<folder>`
+///   `flutter test test/mushaf/riwaya_every_word_test.dart`
 void main() {
   final packs = Platform.environment['TIBYAN_PACKS'];
   final out = Platform.environment['TIBYAN_WORDS_OUT'];

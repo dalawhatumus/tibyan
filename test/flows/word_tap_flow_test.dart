@@ -42,8 +42,8 @@ import '../testing/bundled_pages.dart';
 ///
 /// With the pages the repository has, three editions. With the installed
 /// packs, all seven, over more pages, and pictures for a person to look at:
-///   TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_TAPS_OUT=<folder>
-///     flutter test test/flows/word_tap_flow_test.dart
+///   `TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_TAPS_OUT=<folder>`
+///   `flutter test test/flows/word_tap_flow_test.dart`
 void main() {
   final packs = Platform.environment['TIBYAN_PACKS'];
   final picturesTo = Platform.environment['TIBYAN_TAPS_OUT'];

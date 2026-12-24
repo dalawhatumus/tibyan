@@ -395,12 +395,15 @@ def named_elsewhere(entries, words, v):
     in saying what a word of it is to another, found by its consonants not in
     that verse but in the nearest one before it, or else after it."""
     s, a = v
-    text = {u: ''.join(map(g.consonants, w)) for u, w in words.items() if u[0] == s}
+    def spelled(ws):  # الليل and اللاتي have one lam in the mushaf.
+        return ''.join(map(g.consonants, ws)).replace('لل', 'ل')
+
+    text = {u: spelled(w) for u, w in words.items() if u[0] == s}
     order = sorted((u for u in text if u != v), key=lambda u: (u[1] > a, abs(u[1] - a)))
     out = []
     for i, entry in enumerate(entries[v], 1):
         for name in re.findall(r'(?:على|من|لـ|المبتدإ|خبر|بـ|جملة|للفعل|مفعولي|إلى) ?﴿([^﴾]*)﴾', bare(entry)):
-            n = ''.join(map(g.consonants, name.split('...')[0].split()))
+            n = spelled(name.split('...')[0].split())
             if len(n) > 2 and n not in text[v]:
                 out += [(i, name, u) for u in order if n in text[u]][:1]
     return out
