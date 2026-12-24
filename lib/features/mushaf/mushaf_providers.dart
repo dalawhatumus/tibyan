@@ -124,10 +124,19 @@ final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>((ref) {
   return db;
 });
 
-final pageStoreProvider = Provider<PageStore>((ref) {
-  final installer = ref.watch(pageInstallerProvider);
-  return PageStore(installer.dir, assetDir: installer.spec.assetDir);
+/// The folder of the pages being read; it changes when an update of the
+/// pack lands ([PagePackSpec.update]).
+final _pagesDirProvider = Provider<String>((ref) {
+  ref.watch(packInstallsProvider);
+  return ref.watch(pageInstallerProvider).dir.path;
 });
+
+final pageStoreProvider = Provider<PageStore>(
+  (ref) => PageStore(
+    Directory(ref.watch(_pagesDirProvider)),
+    assetDir: ref.watch(pageInstallerProvider).spec.assetDir,
+  ),
+);
 
 /// Font family of a riwaya's KFGQPC font, once loaded from its pack.
 String riwayaFontFamily(Riwaya r) => 'KFGQPC_${r.name}';
@@ -143,7 +152,7 @@ bool riwayaFontLoaded(Riwaya r) => _loadedRiwayaFonts.contains(r);
 final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
   final edition = ref.watch(editionProvider);
   if (!edition.isRiwaya || !ref.watch(pagesInstalledProvider)) return null;
-  final dir = ref.watch(pageInstallerProvider).dir;
+  final dir = Directory(ref.watch(_pagesDirProvider));
   final data = await RiwayaData.load(dir);
   final r = edition.riwaya;
   if (_loadedRiwayaFonts.add(r)) {
@@ -254,12 +263,21 @@ final pagesInstalledProvider = Provider<bool>((ref) {
 });
 
 /// System-managed pack downloads (they go on in the background).
-final backgroundPacksProvider = Provider<BackgroundPacks>(
-  (ref) => BackgroundPacks(
+final backgroundPacksProvider = Provider<BackgroundPacks>((ref) {
+  final packs = BackgroundPacks(
     root: ref.watch(packsDirProvider),
     downloads: ref.watch(backgroundDownloadsProvider),
-  ),
-);
+  );
+  // Whichever pack lands, and whatever screen is open: an update moves the
+  // folder the pages are read from.
+  final sub = packs.progress.listen((e) {
+    if (e.$2.phase == PackPhase.installed) {
+      ref.read(packInstallsProvider.notifier).changed();
+    }
+  });
+  ref.onDispose(sub.cancel);
+  return packs;
+});
 
 /// An edition's name in the interface language, for notifications.
 String editionName(AppLocalizations l, MushafEdition e) => switch (e) {

@@ -254,16 +254,33 @@ def _holders(items):
     return out
 
 
+def _border(height):
+    """How far down from a row to the next one ink of a [height] stops
+    belonging to it. Half way, but a pause sign (and the dots in it) stands
+    higher over its word than any vowel, and a letter's dots hang lower."""
+    if height < 2:
+        return 0.37
+    if height < 3.3:
+        return 0.53
+    if 6 < height < 9:
+        return 0.4
+    return 0.5
+
+
 def _item_lines(items, first, pitch, fixes=None):
-    """The line (0..14) each item belongs to: that of the nearer row
-    ([_rows]). What hangs from a row ends before the middle between it and
-    the next, and there what stands over the next begins. This tells every
-    letter, and all marks but a few hundred of a riwaya's 604 pages, where
-    marks of two rows meet; [fixes] ({item: line}, [line_fixes]) names
-    those. A hole goes with what it is in."""
+    """The line (0..14) each item belongs to, from how far it is between two
+    rows ([_rows], [_border]): what hangs from a row ends about where what
+    stands over the next one begins. This tells every letter, and all marks
+    but some hundred of a riwaya's 604 pages, where marks of two rows meet;
+    [fixes] ({item: line}, [line_fixes]) names those. A hole goes with what
+    it is in."""
     rows = _rows([b for b, _ in items if b[3] - b[1] > 4], first, pitch)
-    lines = [min(range(LINES), key=lambda k: abs(rows[k] - (b[1] + b[3]) / 2))
-             for b, _ in items]
+    lines = []
+    for b, _ in items:
+        y = (b[1] + b[3]) / 2
+        k = max(0, min(LINES - 2, sum(1 for r in rows if r <= y) - 1))
+        upper = y < rows[k] + (rows[k + 1] - rows[k]) * _border(b[3] - b[1])
+        lines.append(k if upper else k + 1)
     for i, line in (fixes or {}).items():
         lines[i] = line
     holders = _holders(items)

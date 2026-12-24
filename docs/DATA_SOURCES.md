@@ -303,10 +303,16 @@
 
 | الحزمة | الحجم (بايت) | SHA-256 | الرابط |
 |---|---|---|---|
-| `pages-warsh-v1.zip` | 78,608,758 | `826e9be1da8a7b6dcd60f542d88fafcd030382576296b475fe1569c793409e51` | `https://tibyan.ahmedhelal.dev/mirror/packs/pages-warsh-v1.zip` |
-| `pages-qalun-v1.zip` | 82,756,503 | `611b716755f3b6150d99017bf9a46d8cad3012092acae4216d2b16435c16d852` | `…/mirror/packs/pages-qalun-v1.zip` |
-| `pages-douri-v1.zip` | 70,224,157 | `3c3beaf4e0f69e5f4efd1a09af301997e529285f51194e2b7a25c5def381fe7a` | `…/mirror/packs/pages-douri-v1.zip` |
-| `pages-shubah-v1.zip` | 72,332,382 | `9fe1042cb316df8a84d724facaada1ae916f02c3e9ab32eaeaa3890be091bcbd` | `…/mirror/packs/pages-shubah-v1.zip` |
+| `pages-warsh-v3.zip` | 79,854,766 | `6bb8df67f59c03a0e9ccbae4e97624c29dc1affa757cb05334193fb7d707a0c9` | `https://altibyan.app/mirror/packs/pages-warsh-v3.zip` |
+| `pages-warsh-v2-to-v3.zip` | 1,755,224 | `bbf082156140632bc5b0741b74e563d93c642eb0fb415da7dc0108d753effe41` | `…/mirror/packs/pages-warsh-v2-to-v3.zip` |
+| `pages-qalun-v3.zip` | 83,992,370 | `7e970f00bd218971ef6f5c1ebdbfce8e105ad702ba896da13c0392d474e01f7f` | `…/mirror/packs/pages-qalun-v3.zip` |
+| `pages-qalun-v2-to-v3.zip` | 1,874,742 | `5d7cdabc7a764ff6d2d10deb894b637f18d8750e827919dbead102065956b9be` | `…/mirror/packs/pages-qalun-v2-to-v3.zip` |
+| `pages-douri-v3.zip` | 71,159,773 | `febd95ab4abe68e6271283f07e273f6c3e3b32b893e2fd7e45ad0977e7cd5623` | `…/mirror/packs/pages-douri-v3.zip` |
+| `pages-douri-v2-to-v3.zip` | 1,291,635 | `778fef605de24f75952fa341f9d07a2395c0fec2fd91437888dc9bc83e817e2a` | `…/mirror/packs/pages-douri-v2-to-v3.zip` |
+| `pages-shubah-v3.zip` | 73,239,842 | `5525cad7fc98500ee6dfbf6ccf758cf52470dcf53131413327ef4c31bbb3cabd` | `…/mirror/packs/pages-shubah-v3.zip` |
+| `pages-shubah-v2-to-v3.zip` | 1,247,128 | `dd8f60e76162e99baa7152bc761f93b6acfebed499f03658904f83bf5a573c96` | `…/mirror/packs/pages-shubah-v2-to-v3.zip` |
+
+**الإصدار الثالث (2026-12-24):** لم يتغير فيه إلا قطع الأسطر (`cuts` و`overflow`) في `riwaya.json`؛ الصفحات والخطوط والنصوص والكلمات بايت ببايت كما في الثاني (`tools/reline_riwaya_packs.py` يبنيه منه ويتحقق من ذلك). كان الثاني يوزّع حروف السطر القليل الحروف (15 حرفا فأقل: آخر السورة، والسطر الطويل المدّات) على السطرين المجاورين، فتتفرق عند تباعد الأسطر. وملف `v2-to-v3` فيه `riwaya.json.xz` و`manifest.json` وحدهما: به يصير الإصدار المثبَّت في الجهاز ثالثا دون تنزيل الصفحات من جديد. وعلامات قليلة تلتقي فيها علامات سطرين مسمّاة بأرقامها في `tools/riwaya_line_fixes.json` بعد النظر إليها واحدة واحدة.
 
 لا مصدر بديل لهذه الحزم (لا جهة أخرى تقدم نفس البايتات)؛ تُبنى من جديد من المصادر أعلاه. المصادر الأصلية كلها على المرآة: `mirror/sources/quran-ws-riwayat/` و`mirror/sources/kfgqpc-riwayat/` و`mirror/sources/quranpedia/`، مع `SHA256SUMS` محسوب على الخادم ومطابق للبصمات هنا. والتلاوات: `mirror/sources/recitations/<نفس مسار mp3quran>/` مع `SHA256SUMS` في كل مجلد.
 
