@@ -4300,7 +4300,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewDone.
   ///
   /// In ar, this message translates to:
-  /// **'حسنا'**
+  /// **'حسنًا'**
   String get whatsNewDone;
 
   /// No description provided for @newOneVerse.
@@ -9131,7 +9131,7 @@ abstract class AppLocalizations {
   /// No description provided for @wn205ZoomBodyMac.
   ///
   /// In ar, this message translates to:
-  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘W لإغلاق النافذة.'**
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.'**
   String get wn205ZoomBodyMac;
 
   /// No description provided for @wn205ZoomBodyCtrl.

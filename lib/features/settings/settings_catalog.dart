@@ -836,10 +836,7 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
           title: AppLocalizations.of(c).whatsNewTitle,
           onTap: () {
             final prefs = r.read(sharedPreferencesProvider);
-            showWhatsNew(
-              c,
-              onShown: () => unawaited(markWhatsNewSeen(prefs)),
-            );
+            showWhatsNew(c, onShown: () => unawaited(markWhatsNewSeen(prefs)));
           },
         ),
         keywords: 'الجديد تحديث whats new update changes',

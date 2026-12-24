@@ -2591,7 +2591,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whatsNewTitle => 'ما الجديد';
 
   @override
-  String get whatsNewDone => 'حسنا';
+  String get whatsNewDone => 'حسنًا';
 
   @override
   String get newOneVerse => 'آية آية';
@@ -5471,7 +5471,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wn205ZoomBodyMac =>
-      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘W لإغلاق النافذة.';
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.';
 
   @override
   String get wn205ZoomBodyCtrl =>

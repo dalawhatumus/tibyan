@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,9 +100,8 @@ void main() {
             interfaceStyle: style,
           ),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(scale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
             child: child!,
           ),
         ),
@@ -312,6 +310,22 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     expect(sheet, findsOneWidget);
+  });
+
+  testWidgets('a screen opened in the same moment: seen once it is left', (
+    tester,
+  ) async {
+    await start(tester, saved: {});
+    var shown = 0;
+    unawaited(showWhatsNew(home(tester), onShown: () => shown++));
+    unawaited(router.push('/khatma'));
+    await tester.pumpAndSettle();
+    expect(find.text('khatma'), findsOneWidget);
+    expect(shown, 0);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    expect(shown, 1);
   });
 
   testWidgets('the app left for the background: it opens on the return', (

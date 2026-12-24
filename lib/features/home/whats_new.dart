@@ -174,7 +174,9 @@ WhatsNewItem? _riwayatNote(AppLocalizations l, List<WhatsNewRiwaya> riwayat) {
   ];
   // «أ، وب، وج»: the comma keeps the «و» between two riwayat apart from
   // the one inside «البزي وقنبل».
-  final (comma, last) = l.localeName == 'ar' ? ('، و', '، و') : (', ', ', and ');
+  final (comma, last) = l.localeName == 'ar'
+      ? ('، و', '، و')
+      : (', ', ', and ');
   final joined = names.length == 1
       ? names.single
       : names.sublist(0, names.length - 1).join(comma) + last + names.last;
@@ -200,8 +202,9 @@ Future<void> showWhatsNew(
     isScrollControlled: true,
     useSafeArea: true,
     constraints: const BoxConstraints(maxWidth: ContentWidth.narrow),
-    builder: (_) =>
-        _WhatsNewSheet(router: router, onShown: onShown, riwayat: riwayat),
+    builder: (_) => LookTheme(
+      child: _WhatsNewSheet(router: router, onShown: onShown, riwayat: riwayat),
+    ),
   );
 }
 
@@ -221,30 +224,35 @@ class _WhatsNewSheet extends StatefulWidget {
 }
 
 class _WhatsNewSheetState extends State<_WhatsNewSheet> {
-  Animation<double>? _entrance;
+  ModalRoute<Object?>? _route;
   bool _shown = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final entrance = ModalRoute.of(context)?.animation;
-    if (entrance == _entrance) return;
-    _entrance?.removeListener(_onEntrance);
-    _entrance = entrance?..addListener(_onEntrance);
+    final route = ModalRoute.of(context);
+    if (route != _route) {
+      _route?.animation?.removeListener(_checkShown);
+      _route = route;
+      _route?.animation?.addListener(_checkShown);
+    }
+    // Also when a screen that had come over it goes away.
+    _checkShown();
   }
 
-  /// The first frame with some of the sheet above the screen's edge: once
-  /// it is drawn, the notes have been shown. A frame earlier nothing was
-  /// visible; any later, a crash in between would open them again.
-  void _onEntrance() {
-    if (_shown || _entrance!.value <= 0) return;
+  /// The first frame with some of the sheet above the screen's edge and
+  /// nothing over it: once it is drawn, the notes have been shown. A frame
+  /// earlier nothing was visible; any later, a crash in between would open
+  /// them again.
+  void _checkShown() {
+    if (_shown || !_route!.isCurrent || _route!.animation!.value <= 0) return;
     _shown = true;
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onShown?.call());
   }
 
   @override
   void dispose() {
-    _entrance?.removeListener(_onEntrance);
+    _route?.animation?.removeListener(_checkShown);
     super.dispose();
   }
 
@@ -273,6 +281,15 @@ class _WhatsNewSheetState extends State<_WhatsNewSheet> {
       snapSizes: const [.85],
       builder: (context, controller) => Column(
         children: [
+          // Where the notes slide under the handle.
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Divider(
+              color: controller.hasClients && controller.offset > 0
+                  ? look.line
+                  : Colors.transparent,
+            ),
+          ),
           Expanded(
             child: ListView(
               key: const Key('whatsNewList'),
@@ -314,15 +331,13 @@ class _WhatsNewSheetState extends State<_WhatsNewSheet> {
               minimum: const EdgeInsets.only(bottom: 12),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: FilledButton(
-                  key: const Key('whatsNewDone'),
-                  onPressed: () => Navigator.pop(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: look.control,
-                    foregroundColor: look.onControl,
-                    minimumSize: Size.fromHeight(look.target),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const Key('whatsNewDone'),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(l.whatsNewDone),
                   ),
-                  child: Text(l.whatsNewDone),
                 ),
               ),
             ),
@@ -349,21 +364,27 @@ class _VersionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(top: 18, bottom: 10),
       child: Semantics(
         header: true,
-        child: Row(
-          children: [
-            line,
-            const MetaSeparator(),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: look.goldText,
-                fontWeight: FontWeight.w700,
+        child: LayoutBuilder(
+          builder: (context, box) => Row(
+            children: [
+              line,
+              const MetaSeparator(),
+              // In very large text it wraps, and the lines keep their place.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth - 80),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: look.goldText,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
-            const MetaSeparator(),
-            line,
-          ],
+              const MetaSeparator(),
+              line,
+            ],
+          ),
         ),
       ),
     );
@@ -380,81 +401,87 @@ class _WhatsNewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final look = context.look;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            look.control.withValues(alpha: .05),
-            look.surface,
-          ),
-          borderRadius: BorderRadius.circular(look.isMakhtuta ? 4 : 14),
-          border: Border.all(color: look.line),
+    final l = AppLocalizations.of(context);
+    // The small button's own touch target already leaves room around it.
+    final small = onTry != null && !look.elderly;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.fromLTRB(14, 14, 14, small ? 8 : 14),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          look.control.withValues(alpha: .05),
+          look.surface,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(14, 14, 14, onTry == null ? 14 : 0),
-              child: MergeSemantics(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ExcludeSemantics(
-                      child: SizedBox.square(
-                        dimension: 40,
-                        child: CustomPaint(
-                          painter: StarPainter(
-                            look.control.withValues(alpha: .10),
-                            look.isHandasi ? look.control : look.gold,
-                          ),
-                          child: Icon(
-                            item.icon,
-                            size: 20,
-                            color: look.isLayli ? look.goldText : look.accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                              color: look.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.body,
-                            style: TextStyle(color: look.sub, height: 1.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+        borderRadius: BorderRadius.circular(look.isMakhtuta ? 4 : 14),
+        border: Border.all(color: look.line),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 40,
+              child: CustomPaint(
+                painter: StarPainter(
+                  look.control.withValues(alpha: .10),
+                  look.isHandasi ? look.control : look.gold,
+                ),
+                child: Icon(
+                  item.icon,
+                  size: 20,
+                  color: look.isLayli ? look.goldText : look.accent,
                 ),
               ),
             ),
-            if (onTry != null)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: onTry,
-                  style: TextButton.styleFrom(
-                    foregroundColor: look.isLayli ? look.goldText : look.accent,
-                    minimumSize: Size(look.target, look.target),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: look.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.body,
+                        style: TextStyle(color: look.sub, height: 1.5),
+                      ),
+                    ],
                   ),
-                  child: Text(AppLocalizations.of(context).whatsNewTry),
                 ),
-              ),
-          ],
-        ),
+                if (onTry != null)
+                  Padding(
+                    padding: EdgeInsets.only(top: small ? 4 : 12),
+                    child: OutlinedButton(
+                      onPressed: onTry,
+                      style: small
+                          ? OutlinedButton.styleFrom(
+                              minimumSize: const Size(64, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                            )
+                          : null,
+                      child: Text(
+                        l.whatsNewTry,
+                        semanticsLabel: '${l.whatsNewTry}: ${item.title}',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -112,7 +112,10 @@ class _WhatsNewHostState extends ConsumerState<WhatsNewHost>
 
   Future<void> _offer() async {
     // Off screen, the return arms it again.
-    if (!mounted || !_calm || !_onTop || !appOnScreen) return;
+    if (!appOnScreen) return;
+    // A tap or a link of this very moment is taken in first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_calm || !_onTop || _wait!.isActive) return;
     if (_somethingElse()) return _claimed();
     final prefs = ref.read(sharedPreferencesProvider);
     // Seen meanwhile, from the settings.
