@@ -44,7 +44,7 @@ trap 'exit 130' INT TERM
 for ((a = first; a <= last; a += 100)); do
   b=$((a + 99)); [ $b -gt "$last" ] && b=$last
   if [ -n "${PRINT_LOCK:-}" ]; then
-    until mkdir "$PRINT_LOCK" 2>/dev/null; do sleep 15; done
+    until mkdir "$PRINT_LOCK" 2>/dev/null; do sleep 3; done
     held=1
   fi
   PRINT_AUDIT=$edition HIDE_PACK=$pack PRINT_PAGES=$a-$b \

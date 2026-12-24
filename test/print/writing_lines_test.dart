@@ -50,8 +50,23 @@ void main() {
     expect(_spans(out), [(0, 900.0, 100.0), (2, 900.0, 100.0)]);
     for (final l in out) {
       expect(l.from.dy, l.to.dy);
-      expect(l.from.dy, _centres[l.row] + 14);
+      expect(l.from.dy, closeTo(_centres[l.row] + 14.5, 0.001));
     }
+  });
+
+  test('a little under the row\'s own markers; a row without any, between '
+      'its neighbours', () {
+    final out = _write(
+      [for (var j = 0; j < 3; j++) _word(1, j, 100, 900, j)],
+      markers: [
+        _marker(100, 0).translate(0, 10),
+        _marker(100, 2).translate(0, -2),
+      ],
+    );
+    expect(
+      [for (final l in out) l.from.dy - _centres[l.row]],
+      [closeTo(17, 0.001), closeTo(11, 0.001), closeTo(5, 0.001)],
+    );
   });
 
   test('broken at the markers, clear of them on both sides', () {
@@ -132,6 +147,6 @@ void main() {
     for (var i = 1; i < ys.length; i++) {
       expect(ys[i] - ys[i - 1], closeTo(80, 0.001));
     }
-    expect(ys.first, closeTo(60 + 80 * 0.14, 0.001));
+    expect(ys.first, closeTo(60 + 80 * 0.145, 0.001));
   });
 }

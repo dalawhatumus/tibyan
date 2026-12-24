@@ -18,8 +18,10 @@ enum HiddenPlace {
 /// How strong the ink of [HiddenPlace.faint] is.
 const faintInk = 0.2;
 
-/// How far below the middle of its row a writing line runs, in line pitches.
-const _drop = 0.14;
+/// How far below the middle of its row's markers a writing line runs, in
+/// line pitches; and how far these are below the row's own middle, on a page
+/// that has none.
+const _drop = 0.07, _markerDrop = 0.075;
 
 /// A line to write on: its row (a line of the page, or on an opening page
 /// the row's number) and its ends, right to left, in edition units.
@@ -84,6 +86,26 @@ List<WritingLine> writingLines({
   final right = rows.values.map((r) => r.right).reduce(math.max);
   final near = lines.whole ? 0.0 : pitch * 0.6;
 
+  // A row can be off the page's even grid (after a surah's header): its
+  // markers say where it is printed; a row without any is between those
+  // above and below it that have.
+  final printed = <int, List<double>>{};
+  for (final m in markers) {
+    final row = rowOf(m);
+    (printed[row] ??= []).add(m.center.dy - rowMiddles[row]);
+  }
+  final known = printed.keys.toList()..sort();
+  double offset(int row) {
+    if (known.isEmpty) return apart * _markerDrop;
+    double at(int r) =>
+        printed[r]!.reduce((a, b) => a + b) / printed[r]!.length;
+    final above = known.lastWhere((r) => r <= row, orElse: () => known.first);
+    final below = known.firstWhere((r) => r >= row, orElse: () => known.last);
+    if (above >= below) return at(above == row ? row : below);
+    return at(above) +
+        (at(below) - at(above)) * (row - above) / (below - above);
+  }
+
   final out = <WritingLine>[];
   for (final row in rows.keys.toList()..sort()) {
     if (!all.any((e) => e.$2 && rowOf(e.$1) == row)) continue;
@@ -98,7 +120,7 @@ List<WritingLine> writingLines({
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     final start = right - extent.right <= near ? right : extent.right;
     final end = extent.left - left <= near ? left : extent.left;
-    final y = rowMiddles[row] + apart * _drop;
+    final y = rowMiddles[row] + offset(row) + apart * _drop;
     void add(double from, double to) {
       if (from - to < pitch * 0.25) return;
       // Between two words shown there is nothing to write.

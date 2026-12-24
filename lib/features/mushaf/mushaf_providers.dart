@@ -203,8 +203,10 @@ class SvgPageGeometry {
 
 /// The verses of an opening page with their markers where the page prints
 /// them: the first pack of a riwaya (ad-Duri's) has their places off it.
-List<AyahPolygonRow> markersAsPrinted(List<AyahPolygonRow> verses, String svg) {
-  final printed = svgMarkerBoxes(svg);
+List<AyahPolygonRow> markersAsPrinted(
+  List<AyahPolygonRow> verses,
+  List<Rect> printed,
+) {
   if (printed.length != verses.where((v) => v.markerX != null).length) {
     return verses;
   }
@@ -228,18 +230,22 @@ final svgPageGeometryProvider = FutureProvider.family<SvgPageGeometry, int>((
   if (data != null) {
     final lines = data.lines(page);
     final i = page <= 2 ? page - 1 : 0;
+    final markers = page <= 2
+        ? svgMarkerBoxes(await ref.watch(pageStoreProvider).svg(page))
+        : const <Rect>[];
     return SvgPageGeometry(
       polygons: page <= 2
-          ? markersAsPrinted(
-              data.polygons(page),
-              await ref.watch(pageStoreProvider).svg(page),
-            )
+          ? markersAsPrinted(data.polygons(page), markers)
           : data.polygons(page),
       cuts: lines.cuts,
       overflow: lines.overflow,
       firstLine: data.firstLine,
       pitch: data.pitch,
-      openingInk: data.openingInk[i],
+      // The packs' box is of the words: a marker at a row's end can pass it.
+      openingInk: markers.fold(
+        data.openingInk[i],
+        (box, m) => box.expandToInclude(m.inflate(1)),
+      ),
       openingBody: data.openingBody[i],
     );
   }

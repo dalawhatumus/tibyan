@@ -1489,11 +1489,9 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                   ? faintInk
                                   : 0,
                             );
-                            canvas.restore();
-                            // The printed markers again, on their own.
-                            drawEach(markerItems);
-                            // Only at their places: the band of a line can
-                            // hold a sliver of a marker of the one above.
+                            // The markers only at their places: the band of
+                            // a line can hold a sliver of a marker of the
+                            // one above.
                             final places = Path();
                             for (final v in verses) {
                               final m = v.marker;
@@ -1511,37 +1509,50 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                 );
                               }
                             }
-                            canvas
-                              ..save()
-                              ..clipPath(places);
-                            if (markerArt != null) {
-                              // In the place of what is left of them, not
-                              // over it: their edges stay as they are.
-                              for (final paint in [
-                                if (x.hiddenPlace == HiddenPlace.faint)
-                                  Paint()..blendMode = BlendMode.dstOut,
-                                Paint(),
-                              ]) {
+                            void drawMarkers(Paint paint) {
+                              canvas
+                                ..save()
+                                ..clipPath(places);
+                              if (markerArt != null) {
                                 canvas.drawImageRect(
                                   markerArt,
                                   _imageRect(markerArt),
                                   Offset.zero & layout.size,
                                   paint,
                                 );
+                              } else if (markerPicture != null) {
+                                canvas.saveLayer(null, paint);
+                                layout.paintBands(
+                                  canvas,
+                                  emphasis: x.emphasisLines,
+                                  (c, bold, line) => _paintMarkers(
+                                    c,
+                                    picture: markerPicture.picture,
+                                    viewBox: viewBox,
+                                    ink: ink,
+                                  ),
+                                );
+                                canvas.restore();
                               }
-                            } else if (markerPicture != null) {
-                              layout.paintBands(
-                                canvas,
-                                emphasis: x.emphasisLines,
-                                (c, bold, line) => _paintMarkers(
-                                  c,
-                                  picture: markerPicture.picture,
-                                  viewBox: viewBox,
-                                  ink: ink,
-                                ),
-                              );
+                              canvas.restore();
                             }
+
+                            // What is left of them goes, to their faintest
+                            // edge, so they are drawn once, as they were.
+                            drawMarkers(
+                              Paint()
+                                ..blendMode = BlendMode.dstOut
+                                ..colorFilter = const ColorFilter.matrix([
+                                  ...[1, 0, 0, 0, 0],
+                                  ...[0, 1, 0, 0, 0],
+                                  ...[0, 0, 1, 0, 0],
+                                  ...[0, 0, 0, 40, 0],
+                                ]),
+                            );
                             canvas.restore();
+                            // The printed markers again, on their own.
+                            drawEach(markerItems);
+                            drawMarkers(Paint());
                           }
                           drawEach(overItems);
                           x.wordOverlay?.call(canvas, toScreen);

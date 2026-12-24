@@ -30,7 +30,7 @@ import '../testing/print_checks.dart';
 ///   PRINT_AUDIT=warsh       a [MushafEdition]'s name
 ///   HIDE_PACK=folder        its unpacked pack; or HIDE_PACKS, a folder with
 ///                           every pack as installed (`packs/<pack id>/`)
-///   PRINT_PAGES=3-60        the pages
+///   PRINT_PAGES=1-3,50      the pages
 ///   PRINT_OUT=folder        `<edition>.jsonl`, a line a page
 ///   PRINT_SAVE=1            saves the pictures of each page
 ///
@@ -50,7 +50,11 @@ void main() {
       final root = env['HIDE_PACK'] == null
           ? Directory(env['HIDE_PACKS']!)
           : packRootOf(Directory(env['HIDE_PACK']!), edition);
-      final range = env['PRINT_PAGES']!.split('-');
+      final wanted = [
+        for (final part in env['PRINT_PAGES']!.split(','))
+          if (part.split('-').map(int.parse).toList() case final ends)
+            for (var p = ends.first; p <= ends.last; p++) p,
+      ];
       final out = Directory(env['PRINT_OUT'] ?? 'build/print_audit')
         ..createSync(recursive: true);
       final log = File('${out.path}/$name.jsonl');
@@ -68,13 +72,17 @@ void main() {
         ),
       );
       MushafPage.clearBaked();
+      if (edition == MushafEdition.madina1405) {
+        // It keeps a table of its pages for good: read outside the test's
+        // clock, or nothing outside it could ever wait for it.
+        await tester.pumpWidget(finder);
+        await tester.runAsync(
+          () async => (await loadOldPage(ref, wanted.first)).image.dispose(),
+        );
+      }
       final work = Directory.systemTemp.createTempSync('print_audit');
 
-      for (
-        var page = int.parse(range.first);
-        page <= int.parse(range.last);
-        page++
-      ) {
+      for (final page in wanted) {
         final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
         final screen = <String>[], print = <String>[];
         final noText = data.verses.isEmpty;
@@ -186,9 +194,13 @@ void main() {
         // Three pixels to a unit of an outlined page; an image's own pixels.
         final scale = edition.isSvg ? 3.0 : 1.0;
         final w = (box.width * scale).round(), h = (box.height * scale).round();
+        // The two programs smooth edges each in its own way: compared as
+        // drawn [fine] times as large (an image: as large as it is printed),
+        // and brought down to size alike.
+        final fine = edition.isSvg ? 3 : 2;
         final art = (await tester.runAsync(
-          () => _artwork(ref, edition, page, box, w, h),
-        ))!;
+          () => _artwork(ref, edition, page, box, w * fine, h * fine),
+        ))!.smaller(fine);
         final made = (await tester.runAsync(() async {
           final base = '${work.path}/$page';
           final run = await Process.run('nice', [
@@ -201,18 +213,31 @@ void main() {
           final files = [for (var i = 1; i <= 3; i++) File('$base-$i.pgm')]
               .where((f) => f.existsSync())
               .toList();
-          final out = [for (final f in files) Ink.ofPgm(f.readAsBytesSync())];
-          for (final f in [written, ...files]) {
+          final large = File('$base-fine.pgm');
+          final again = await Process.run('nice', [
+            ...['-n', '15', 'pdftoppm', '-gray', '-singlefile', '-l', '1'],
+            ...['-scale-to-x', '${w * fine}', '-scale-to-y', '${h * fine}'],
+            written.path,
+            '$base-fine',
+          ]);
+          if (again.exitCode != 0) throw StateError('${again.stderr}');
+          final out = [
+            Ink.ofPgm(large.readAsBytesSync()).smaller(fine),
+            for (final f in files) Ink.ofPgm(f.readAsBytesSync()),
+          ];
+          for (final f in [written, large, ...files]) {
             f.deleteSync();
           }
           return out;
         }))!;
-        final original = made.first;
-        print.addAll(checkSame(art, original, 'print against the artwork'));
+        final original = made[1];
+        print.addAll(checkSame(art, made[0], 'print against the artwork'));
         if (noText) {
-          if (made.length != 1) print.add('${made.length} pictures of a cover');
+          if (made.length != 2) {
+            print.add('${made.length - 1} pictures of a cover');
+          }
         } else {
-          final [_, l, f] = made;
+          final [_, _, l, f] = made;
           final k = keptOf(original, f, faintInk);
           Rect at(Rect r) => Rect.fromLTRB(
             (r.left - box.left) * w / box.width,
@@ -354,9 +379,24 @@ Future<List<_Row>> _rowsOf(
       ])
       ..add(order.last.bottom);
   }
+  // An outline has no corner between two rows its verse fills alike.
+  final heights = [
+    for (var i = 1; i < edges.length; i++) edges[i] - edges[i - 1],
+  ]..sort();
+  final usual = heights[heights.length ~/ 2];
   return [
     for (var i = 1; i < edges.length; i++)
-      (band: Rect.fromLTRB(0, edges[i - 1], 1, edges[i]), text: true),
+      if (((edges[i] - edges[i - 1]) / usual).round() case final n)
+        for (var k = 0; k < n; k++)
+          (
+            band: Rect.fromLTRB(
+              0,
+              edges[i - 1] + (edges[i] - edges[i - 1]) * k / n,
+              1,
+              edges[i - 1] + (edges[i] - edges[i - 1]) * (k + 1) / n,
+            ),
+            text: true,
+          ),
   ];
 }
 

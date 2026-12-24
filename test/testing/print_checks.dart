@@ -28,6 +28,25 @@ class Ink {
     return Ink(out, width);
   }
 
+  /// Each [n] by [n] pixels brought to one, their mean.
+  Ink smaller(int n) {
+    final w = width ~/ n, h = height ~/ n;
+    final out = Uint8List(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var sum = 0;
+        for (var j = 0; j < n; j++) {
+          final from = (y * n + j) * width + x * n;
+          for (var i = from; i < from + n; i++) {
+            sum += at[i];
+          }
+        }
+        out[y * w + x] = (sum / (n * n)).round();
+      }
+    }
+    return Ink(out, w);
+  }
+
   /// From a grey picture on white (a PGM file's bytes).
   factory Ink.ofPgm(Uint8List file) {
     var at = 0;

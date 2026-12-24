@@ -39,13 +39,13 @@ void main() {
       _verse(2, 375, -241),
       _verse(1, 434, -270),
       _verse(3, 273, -212),
-    ], _svg);
+    ], svgMarkerBoxes(_svg));
     expect(
       [for (final v in out) (v.number, v.markerX, v.markerY)],
       [(1, 160.0, 190.0), (2, 40.0, 188.0), (3, 60.0, 230.0)],
     );
     // Not as many as the verses that end here: nothing is guessed.
     final two = [_verse(1, 1, 1), _verse(2, 2, 2)];
-    expect(markersAsPrinted(two, _svg), two);
+    expect(markersAsPrinted(two, svgMarkerBoxes(_svg)), two);
   });
 }
