@@ -15,7 +15,10 @@ what a person should look at. Changes nothing.
   3. Entries that look wrong in the source. They are shown as they are.
   4. With --riwayat, the folder test/mushaf/riwaya_every_word_test.dart wrote:
      no word of a riwaya that the app gives the Hafs grammar differs from the
-     Hafs word in more than the script (script_only()).
+     Hafs word in more than the script (script_only()); and what the app takes
+     for a mere pronunciation in a verse whose i'rab it shows is held against
+     the source's own table of the readings, qeraat_info (check_readings()).
+     That table is not shown in the app.
 
 Usage: python3 -I tools/check_word_grammar.py QURAN_DB OUT_DIR [--riwayat DIR]
 """
@@ -24,6 +27,7 @@ import collections
 import gzip
 import json
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -137,13 +141,23 @@ SUSPICIOUS = {
 
 
 def drawn(word):
+    """The letters of [word], each with its signs. A hamza written right after
+    its seat is canonically one letter with it; written after the signs of the
+    letter before, it has no seat, as over a tatweel."""
     out = []
-    for c in word:
+    for before, c in zip(' ' + word, word):
         if 'ء' <= c <= 'غ' or 'ف' <= c <= 'ي' or c in 'ٱےـ':
             out.append((c, []))
+        elif c == '\u0654' and before in WITH_HAMZA:
+            out[-1] = (WITH_HAMZA[before], [])
+        elif c == '\u0654' and out and out[-1][0] != 'ـ':
+            out.append(('ـ', [c]))
         elif out:
             out[-1][1].append(c)
     return out
+
+
+WITH_HAMZA = {'ا': 'أ', 'و': 'ؤ', 'ي': 'ئ', 'ے': 'ئ'}
 
 
 BARE_LAM = 'the doubled lam written bare'
@@ -177,9 +191,12 @@ def script_only(own, hafs):
                 return None
             continue
         if c != d:
-            if (c, d) != ('ے', 'ي'):
+            if (c, d) == ('ے', 'ي'):
+                kinds.add('the returning ya')
+            elif (c, d) == ('ي', 'ى') and '\u0670' in x and x <= set('\u0670\u0653'):
+                kinds.add('the alif drawn as a ya')
+            else:
                 return None
-            kinds.add('the returning ya')
         # The madd sign, but on an alif after a hamza, where it may be a word
         # with two; and the shadda that joins a word to the one before.
         for sign, kind, there in (
@@ -188,10 +205,17 @@ def script_only(own, hafs):
             if there and sign in x ^ y:
                 kinds.add(kind)
                 x, y = x - {sign}, y - {sign}
+        if c == 'ـ' and x ^ y == set('\u0654\u0655'):
+            kinds.add('a hamza above or below')
+            continue
         if x == y:
             continue
         if c == 'ل' and y - {'\u0653'} == {'\u0651', '\u064e'} and not x and i:
             kinds.add(BARE_LAM)
+        elif x ^ y == set('\u064e\u06e2') and (
+                c in 'اى' and x >= set('\u064e\u06e2') and i and set(b[i - 1][1]) >= set('\u064e\u06e2')
+                or i + 1 < len(b) and b[i + 1][0] in 'اى' and set(a[i + 1][1]) >= set('\u064e\u06e2')):
+            kinds.add('the tanwin on its alif')
         elif x ^ y == {'\u064b'} and (
                 c in 'اى' and '\u064b' in x and '\u064b' in {SAME_SIGN.get(k, k) for k in b[i - 1][1]}
                 or i + 1 < len(b) and b[i + 1][0] in 'اى'
@@ -202,7 +226,166 @@ def script_only(own, hafs):
     return kinds
 
 
-def check_riwayat(folder, save):
+def pronounced(own, hafs):
+    """The kinds of difference between a riwaya's word and the Hafs word, as
+    the app names them; None when there is any other."""
+    def letters(word):
+        out = [('ي' if c == 'ے' else c, set(x) - PAUSE - set(SUKUN) - {'\u0653'})
+               for c, x in drawn(word)]
+        for i, (c, x) in enumerate(out):
+            if c == 'ـ' and '\u0655' in x:
+                x -= {'\u0655'}
+                x |= {'\u0654'}
+            if c == 'ي' and x == {'\u0670'}:
+                out[i] = 'ى', x
+            for tanwin in map(set, ('\u064b', '\u0657', '\u064e\u06e2')):
+                if i and c in 'اى' and x >= tanwin and not out[i - 1][1] & set('\u064e\u064f\u0650'):
+                    x -= tanwin
+                    out[i - 1][1].update(tanwin)
+        out[0][1].discard('\u0651')
+        return out
+
+    a, b, kinds = letters(own), letters(hafs), set()
+    if a[0] == ('ا', {'\u0670'}) and b[:2] == [('ء', {'\u064e'}), ('ا', set())]:
+        kinds.add('a hamza at the start')
+        a = b[:2] + a[1:]
+    if len(a) != len(b):
+        return None
+    for i, ((c, x), (d, y)) in enumerate(zip(a, b)):
+        last = i == len(a) - 1
+        if d == 'ٱ' and c in 'اٱ':
+            continue
+        if c != d:
+            kinds.add('a hamza at the start' if i == 0 else 'a hamza inside')
+            if c not in 'اوي' or d not in 'أإؤئ':
+                return None
+            continue
+        if {SAME_SIGN.get(k, k) for k in x} == {SAME_SIGN.get(k, k) for k in y}:
+            continue
+        less, more = y - x, x - y
+        if less == {'\u064e'} and len(more) == 1 and more <= set('\u06ea\u065c\u06ed'):
+            kinds.add('a tilted fatha')
+        elif c == 'م' and last and not less and more == {'\u064f', '\u06e5'}:
+            kinds.add('the plural mim')
+        elif c == 'م' and last and (less, more) == ({'\u064f'}, {'\u0650'}) and a[i - 1][0] == 'ه':
+            kinds.add('the mim before a hamzat wasl')
+        elif c == 'ت' and i and not less and more == {'\u0651'} and a[i - 1][0] in 'ذث':
+            kinds.add('joined into the ta')
+        elif c == 'ا' and last and not more and less == {'\u06e0'}:
+            kinds.add('the alif of ana')
+        elif c == 'ي' and last and not less and more == {'\u064e'} and '\u0650' in a[i - 1][1]:
+            kinds.add("the speaker's ya")
+        elif not less and len(more) == 1 and more <= set('\u064e\u064f\u0650'):
+            kinds.add('the vowel of a dropped hamza')
+        elif c == 'ه' and not more and i == 1 and len(a) == 3:
+            kinds.add('ha with a sukun')
+        elif not (c == 'ل' and less - {'\u0670'} == {'\u0651', '\u064e'} and not x):
+            return None
+    return kinds
+
+
+# In qeraat_info: the reader of each riwaya with his master, and the words that
+# tell each kind there; the meeting of two words is told at the first of them.
+RAWI = {'warsh': ('ورش', 'نافع'), 'qalun': ('قالون', 'نافع'), 'douri': ('الدوري', 'أبو عمرو'),
+        'shubah': ('شعبة', 'عاصم'), 'hafs': ('حفص', 'عاصم')}
+TOLD = {
+    'a hamza at the start': 'نقل|تسهيل|إبدال|إسقاط',
+    'a hamza inside': 'نقل|تسهيل|إبدال|أبدل|مبدلة|بلا همز',
+    'a tilted fatha': 'إمال|أمال|تقليل|قلل',
+    'the plural mim': 'ميم الجمع',
+    "the speaker's ya": 'ياء الإضافة|نقل',
+    'the vowel of a dropped hamza': 'نقل',
+    'ha with a sukun': 'بإسكان الهاء',
+    'the mim before a hamzat wasl': 'كسر',
+    'joined into the ta': 'إدغام|أدغم',
+    'the alif of ana': '',  # A sign of the Hafs print; a difference only before a hamza.
+}
+# Words of that table for more than a way of pronouncing: where only one of two
+# wordings has one, the pair is listed first.
+WAYS = re.compile('(?<!ال)فتح(?! هاء التأنيث)|ضم|كسر|إسكان|سكون|تخفيف|تشديد|الياء|التاء|النون|الرفع|النصب|الخفض|ألف|حذف|'
+                  'همزة وصل(?!ا)|قطع|الغيب|الخطاب|الإفراد|الجمع|التنوين|الاستفهام|الإخبار')
+NAMES = 'أبو|أبي|ابن|الكسائي|خلف|خلاد|عاصم|حمزة|نافع|يعقوب|الدوري|السوسي|البزي|قنبل|' \
+        'هشام|حفص|شعبة|قالون|ورش|رويس|روح'
+
+
+def read_readings(db):
+    """{(surah, ayah, word): [[(names, what they read)]]}, a list for the word
+    and one for each way of joining it to the next."""
+    out = collections.defaultdict(list)
+    for s, a, w, text in sqlite3.connect(f'file:{db}?mode=ro', uri=True).execute(
+            'SELECT surahNo, ayahNo, wordNo, content FROM qeraat_info'):
+        for part in re.split('---.*?---', text):
+            entries = []
+            for e in part.split('@')[1:]:
+                names, _, reading = e.replace(':', '/', 1).partition('/') if '/' not in e \
+                    else e.partition('/')
+                names = re.sub(r'\([^)]*\)', '', bare(names)).replace('أبوعمرو', 'أبو عمرو')
+                entries.append((re.split(rf'\s+و(?={NAMES})', names.strip()),
+                                ' '.join(bare(reading).split()).strip(' ."')))
+            out[s, a, w].append(entries)
+    return out
+
+
+def reading_of(entries, riwaya):
+    """What [riwaya] reads in one list of read_readings()."""
+    rawi, qari = RAWI[riwaya]
+    his = [t for names, t in entries for n in names
+           if n == qari or n.split(' عن ')[0] == rawi and 'الكسائي' not in n]
+    return ' + '.join(his or [t for names, t in entries if names[0].startswith(('باقي', 'كل '))])
+
+
+def check_readings(name, rows, readings, place, save):
+    """Every word beside a shown i'rab, or with a shown sarf, against the
+    source's own table of the readings."""
+    source = {mine: theirs for theirs, mine in place.items()}
+    keys = [tuple(map(int, r[:3])) for r in rows]
+    counts, untold, unknown = collections.Counter(), [], []
+    wordings, examples = collections.Counter(), collections.defaultdict(list)
+    for n, (key, r) in enumerate(zip(keys, rows)):
+        here = readings.get(source.get(key), [])
+        if r[5] == '1' or r[6] == '1':
+            for i, entries in enumerate(here):
+                pair = reading_of(entries, name), reading_of(entries, 'hafs')
+                if pair[0] != pair[1]:
+                    wordings['the word' if i == 0 else 'joined', *pair] += 1
+                    seen = examples['the word' if i == 0 else 'joined', *pair]
+                    if len(seen) < 5:
+                        seen.append(':'.join(r[:3]) + f' {r[7]} {r[8]}')
+        if r[6] != '1' or r[5] == '1':
+            continue
+        kinds = pronounced(r[8], r[7])
+        if kinds is None:
+            unknown.append(r)
+        for kind in kinds or ():
+            at = keys[n - 1] if kind == 'a hamza at the start' and n else key
+            told = ' | '.join(reading_of(e, name) for e in readings.get(source.get(at), []))
+            ok = bool(re.search(TOLD[kind], told))
+            counts[kind, ok] += 1
+            if not ok:
+                untold.append((*r[:3], kind, r[7], r[8], rows[n - 1][7], told))
+    def apart(k):
+        mine, his = (set(WAYS.findall(t)) for t in k[1:])
+        return ' '.join(sorted(mine - his)) + ' / ' + ' '.join(sorted(his - mine))
+    listed = sorted(wordings.items(), key=lambda kn: (apart(kn[0]) == ' / ', -kn[1]))
+    save(f'riwaya-{name}-readings-table.tsv',
+         ('times', 'where', 'told apart by', name, 'hafs', 'examples'),
+         [(n, k[0], apart(k), *k[1:], ' ; '.join(examples[k])) for k, n in listed])
+    save(f'riwaya-{name}-not-told.tsv',
+         ('surah', 'ayah', 'word', 'kind', 'hafs', name, 'word before', 'the table'), untold)
+    kinds = sorted({k for k, _ in counts})
+    return [
+        '  - each kind, and how often the source\'s table of the readings tells it there: '
+        + ('; '.join(f'{k} {counts[k, True]} of {counts[k, True] + counts[k, False]}' for k in kinds)
+           or 'none'),
+        f'  - of another kind: {len(unknown)} {[tuple(r[:3]) for r in unknown[:20]]}',
+        f'  - other wordings than for Hafs in that table, at the words whose sarf or i\'rab '
+        f'shows: {sum(wordings.values())} in {len(wordings)} forms (riwaya-{name}-readings-table.tsv); '
+        f'{sum(apart(k) != " / " for k in wordings)} of them name a vowel, a letter or the like that '
+        'the other does not',
+    ], len(unknown)
+
+
+def check_riwayat(folder, save, readings, place):
     lines, bad = ['', '## The riwayat, every word', ''], 0
     for name in ('warsh', 'qalun', 'douri', 'shubah'):
         rows = [r.split('\t') for r in
@@ -236,6 +419,9 @@ def check_riwayat(folder, save):
             + ('، '.join(f'{w} {n}' for w, n in lam.most_common()) or 'none'),
             f'  - words read another way (pronunciation only) in verses whose i\'rab shows: '
             f'{sum(others.values())} in {len(others)} forms']
+        more, unknown = check_readings(name, rows, readings, place, save)
+        lines += more
+        bad += unknown
     return lines, bad
 
 
@@ -343,7 +529,7 @@ def main():
         *(f'- {k}: {n} words' for k, n in collections.Counter(s[0] for s in spots).items())]
     bad = 0
     if args.riwayat:
-        more, bad = check_riwayat(args.riwayat, save)
+        more, bad = check_riwayat(args.riwayat, save, read_readings(args.quran_db), place)
         lines += more
     (args.out / 'all-rows.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
