@@ -5337,103 +5337,152 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fasilMoveDown => 'أخّرها';
 
   @override
-  String whatsNewBuild(String build) {
-    return 'التحديث $build';
-  }
-
-  @override
   String get whatsNewIntro => 'ما أضفناه وحسّنّاه في التحديثات الأخيرة.';
 
   @override
-  String get wn42Fawasil => 'فواصل على ذوقك';
+  String get whatsNewTry => 'جرّبها';
 
   @override
-  String get wn42FawasilBody =>
-      'لكل فاصل شكله وخامته ولونه، وتتسع الصفحة لثمانية فواصل؛ فإن أضفت تاسعًا عرضنا عليك نقل أحدها أو حذفه.';
+  String wn210RiwayatTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'روايات جديدة',
+      two: 'روايتان جديدتان',
+      one: 'رواية جديدة',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42Index => 'الفواصل في الفهرس';
+  String wn210RiwayatBody(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'مصاحف روايات $names متاحة الآن في التطبيق. نزّل ما تريده منها واختره من قائمة المصاحف.',
+      two:
+          'مصحفا روايتي $names متاحان الآن في التطبيق. نزّلهما واخترهما من قائمة المصاحف.',
+      one:
+          'مصحف رواية $names متاح الآن في التطبيق. نزّله واختره من قائمة المصاحف.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42IndexBody =>
-      'انقل أي فاصل إلى سورة وآية أو إلى صفحة، وأعد تسميته أو ترتيبه، واحذفه مع إمكان التراجع.';
+  String get wn210RiwayaSusi => 'السوسي عن أبي عمرو';
 
   @override
-  String get wn42Ribbons => 'أشرطة في الهامش';
+  String get wn210RiwayaBazzi => 'البزي عن ابن كثير';
 
   @override
-  String get wn42RibbonsBody =>
-      'تتدلى الأشرطة في هامش الصفحة بجوار النص كشريط المصحف، ولا تغطي سطرًا أبدًا.';
+  String get wn210RiwayaQunbul => 'قنبل عن ابن كثير';
 
   @override
-  String get wn42Speed => 'تقليب أسلس';
+  String get wn210RiwayaBazziQunbul => 'البزي وقنبل عن ابن كثير';
 
   @override
-  String get wn42SpeedBody =>
-      'صار تقليب الصفحات أخف وأسرع، وتنفتح الصفحة من الفهرس ومن الشاشة الرئيسية في الحال.';
+  String get wn210RiwayaKhalaf => 'خلف عن حمزة';
 
   @override
-  String get wn42Crash => 'تقارير أعطال مجهولة الهوية';
+  String get wn210RiwayaHisham => 'هشام عن ابن عامر';
 
   @override
-  String get wn42CrashBody =>
-      'بإذنك وحده: تقارير لا تحمل اسمك ولا جهازك ولا ما تكتبه، تعيننا على إصلاح الأخطاء أسرع، ويمكنك تغييرها من الإعدادات.';
+  String get wn210Hidden => 'إخفاء كامل عند الحفظ';
 
   @override
-  String get wn41Hifz => 'وضع الحفظ';
+  String get wn210HiddenBody =>
+      'عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.';
 
   @override
-  String get wn41HifzBody =>
-      'يخفي المصحف الكلمات لتستظهرها، بخمسة أنماط للإخفاء، وتنكشف الكلمة بلمسة أو مع تلاوتك.';
+  String get wn210Writing => 'أسطر للكتابة ونص باهت';
 
   @override
-  String get wn41Group => 'الختمة الجماعية';
+  String get wn210WritingBody =>
+      'في أوضاع الإخفاء: أسطر مكان الكلمات المخفية، أو نص باهت جدًا تكتب فوقه.';
 
   @override
-  String get wn41GroupBody =>
-      'أنشئ ختمة وشارك رابطها، فيختار كل مشارك جزءًا باسمه، بلا حساب ولا بريد.';
+  String get wn210Print => 'الطباعة وملفات PDF';
 
   @override
-  String get wn41Report => 'التقرير الأسبوعي';
+  String get wn210PrintBody =>
+      'اطبع صفحة أو سورة أو جزءًا أو حزبًا، أو احفظها في ملف PDF.';
 
   @override
-  String get wn41ReportBody =>
-      'دقائق قراءتك واستماعك وصفحات أسبوعك وتقدّم ختماتك، بملاحظات هادئة لا تقارن بين الأسابيع.';
+  String get wn210Hold => 'مشاركة السورة والجزء والحزب';
 
   @override
-  String get wn41Sync => 'المزامنة بين أجهزتك';
+  String get wn210HoldBody =>
+      'اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.';
 
   @override
-  String get wn41SyncBody =>
-      'تنتقل فواصلك وختماتك ومسبحتك وإعداداتك بين أجهزتك عبر iCloud أو Google Drive الخاص بك، دون خادم لتبيان.';
+  String get wn210Irab => 'الإعراب والصرف';
 
   @override
-  String get wn41Watch => 'الساعة';
+  String get wn210IrabBody => 'تعرض شاشة الكلمة الآن إعرابها وصرفها.';
 
   @override
-  String get wn41WatchBody =>
-      'ورد اليوم والمسبحة على Apple Watch وWear OS، مع إضافات لواجهة الساعة.';
+  String get wn210Khatmas => 'أكثر من ختمة معًا';
 
   @override
-  String get wn41Video => 'المشاركة مقطعًا مرئيًا';
+  String get wn210KhatmasBody => 'ابدأ أكثر من ختمة، وتابعها كلها في وقت واحد.';
 
   @override
-  String get wn41VideoBody =>
-      'شارك آيات بتلاوة القارئ الذي تختاره في مقطع رأسي يُصنع على جهازك، بلا موسيقى ولا مؤثرات.';
+  String get wn210Cumulative => 'تكرار تراكمي للحفظ';
 
   @override
-  String get wn41A11y => 'إمكانية الوصول';
+  String get wn210CumulativeBody =>
+      'تُضاف إلى التكرار آية بعد آية، ويُعاد معها ما سبقها.';
 
   @override
-  String get wn41A11yBody =>
-      'تقليل الحركة، وقراءة رقم الآية لقارئ الشاشة، ونص أكبر حتى الضعف دون تداخل.';
+  String get wn205Quarter => 'ربع الحزب أعلى الصفحة';
 
   @override
-  String get wn40Tasbih => 'المسبحة';
+  String get wn205QuarterBody =>
+      'يظهر أعلى صفحة المصحف رقم الحزب والربع الذي تقرأ فيه، في كل المصاحف.';
 
   @override
-  String get wn40TasbihBody =>
-      'زر التصفير والضغط المطوّل يستجيبان كما ينبغي، ولكل ذكر من الأذكار المعدّة وصف قصير.';
+  String get wn205Place => 'موضع قراءتك محفوظ';
+
+  @override
+  String get wn205PlaceBody =>
+      'لا يغيّره البحث ولا الفهرس ولا الروابط. وبعد أي انتقال يظهر شريط فيه «ارجع لموضعي» و«تابع من هنا».';
+
+  @override
+  String get wn205Services => 'خدمات الآية أقصر وأوضح';
+
+  @override
+  String get wn205ServicesBody =>
+      'الأهم أولًا في أزرار متجاورة، ثم الفواصل، والباقي في «المزيد» و«مشاركة».';
+
+  @override
+  String get wn205Glow => 'إطار ذهبي حول الآية';
+
+  @override
+  String get wn205GlowBody =>
+      'الآية التي تصل إليها من البحث أو من رابط أو فاصل يحيط بها إطار ذهبي، ويزول بأول لمسة.';
+
+  @override
+  String get wn205Zoom => 'أزرار تكبير الصفحة';
+
+  @override
+  String get wn205ZoomBody =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات.';
+
+  @override
+  String get wn205ZoomBodyMac =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘W لإغلاق النافذة.';
+
+  @override
+  String get wn205ZoomBodyCtrl =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: Ctrl مع + أو − أو 0.';
+
+  @override
+  String get wn205Fixes => 'إصلاحات وتحسينات';
+
+  @override
+  String get wn205FixesBody =>
+      'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.';
 
   @override
   String get khatmaPlansLoadFailed =>
@@ -5443,39 +5492,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String fasilColorOption(int n, int count) {
     return 'اللون $n من $count';
   }
-
-  @override
-  String get wn42Night => 'ليلي وأسود متمايزان';
-
-  @override
-  String get wn42NightBody =>
-      'صار الوضعان الليلي والأسود مختلفين بوضوح، والأسود أسود خالص يناسب شاشات OLED.';
-
-  @override
-  String get wn42Kahf => 'تذكير سورة الكهف';
-
-  @override
-  String get wn42KahfBody =>
-      'تذكير يوم الجمعة بقراءة سورة الكهف، مفعّل افتراضيًا ويمكنك إيقافه من الإعدادات.';
-
-  @override
-  String get wn42Voice => 'اختصارات Siri وGoogle Assistant';
-
-  @override
-  String get wn42VoiceBody => 'افتح المصحف أو ورد اليوم أو المسبحة بصوتك.';
-
-  @override
-  String get wn42Live => 'التلاوة على شاشة القفل';
-
-  @override
-  String get wn42LiveBody =>
-      'نشاط مباشر وجزيرة ديناميكية على iPhone يعرضان التلاوة وتقدّم السورة، مع الانتقال إلى الآية السابقة والتالية.';
-
-  @override
-  String get wn42Desktop => 'تبيان على Windows وLinux';
-
-  @override
-  String get wn42DesktopBody => 'تطبيقان لسطح المكتب، يُنزَّلان من موقع تبيان.';
 
   @override
   String get widgetListen => 'استمع';
