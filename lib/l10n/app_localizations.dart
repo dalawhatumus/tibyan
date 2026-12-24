@@ -1862,6 +1862,42 @@ abstract class AppLocalizations {
   /// **'لا بيانات لهذه الكلمة في المدونة القرآنية.'**
   String get wordNoCorpusData;
 
+  /// No description provided for @wordIrabTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب'**
+  String get wordIrabTitle;
+
+  /// No description provided for @wordSarfTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصرف'**
+  String get wordSarfTitle;
+
+  /// No description provided for @wordNoIrab.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا إعراب لهذه الكلمة في المصدر.'**
+  String get wordNoIrab;
+
+  /// No description provided for @wordNoSarf.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا صرف لهذه الكلمة في المصدر.'**
+  String get wordNoSarf;
+
+  /// No description provided for @wordGrammarHafsOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب والصرف في المصدر لرواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرضان هنا.'**
+  String get wordGrammarHafsOnly;
+
+  /// No description provided for @wordGrammarFromHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها، وقد يختلف ما حولها.'**
+  String get wordGrammarFromHafs;
+
   /// No description provided for @rootOccurrencesTitle.
   ///
   /// In ar, this message translates to:

@@ -1095,6 +1095,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wordNoCorpusData => 'لا بيانات لهذه الكلمة في المدونة القرآنية.';
 
   @override
+  String get wordIrabTitle => 'الإعراب';
+
+  @override
+  String get wordSarfTitle => 'الصرف';
+
+  @override
+  String get wordNoIrab => 'لا إعراب لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordNoSarf => 'لا صرف لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordGrammarHafsOnly =>
+      'الإعراب والصرف في المصدر لرواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرضان هنا.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها، وقد يختلف ما حولها.';
+
+  @override
   String get rootOccurrencesTitle => 'مواضع الجذر';
 
   @override

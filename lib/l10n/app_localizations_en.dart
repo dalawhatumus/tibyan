@@ -1076,6 +1076,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Quranic Arabic Corpus has no data for this word.';
 
   @override
+  String get wordIrabTitle => 'I\'rab (grammar)';
+
+  @override
+  String get wordSarfTitle => 'Sarf (morphology)';
+
+  @override
+  String get wordNoIrab => 'The source gives no i\'rab for this word.';
+
+  @override
+  String get wordNoSarf => 'The source gives no sarf for this word.';
+
+  @override
+  String get wordGrammarHafsOnly =>
+      'The source gives the i\'rab and sarf of the reading of Hafs from Asim. This word is not certain to be the same in the riwaya you are reading, so they are not shown here.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'The source follows the reading of Hafs from Asim. This word is the same in the riwaya you are reading, though the words around it may differ.';
+
+  @override
   String get rootOccurrencesTitle => 'Where the root occurs';
 
   @override

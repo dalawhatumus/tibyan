@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,13 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/flags/feature_flags.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/books/books_providers.dart';
 import 'package:tibyan/features/books/data/book_pack.dart';
+import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/word_study/data/word_grammar.dart';
 import 'package:tibyan/features/word_study/data/word_study_repository.dart';
 import 'package:tibyan/features/word_study/word_study_sheet.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
@@ -40,13 +44,17 @@ void main() {
     Widget child, {
     bool wujuh = false,
     List<BookPack> packs = const [],
+    RiwayaData? riwaya,
+    Size size = const Size(420, 2400),
+    double textScale = 1,
+    ThemeModeId mode = ThemeModeId.light,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await tester.runAsync(SharedPreferences.getInstance);
     final registry = (await tester.runAsync(
       () => ThemeRegistry.load(rootBundle),
     ))!;
-    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
@@ -58,6 +66,10 @@ void main() {
             FeatureFlags({Feature.wujuhNazair.key: wujuh}),
           ),
           installedBookPacksProvider.overrideWithValue(packs),
+          editionProvider.overrideWithValue(
+            riwaya == null ? MushafEdition.madina1441 : MushafEdition.warsh,
+          ),
+          riwayaDataProvider.overrideWith((ref) async => riwaya),
         ],
         child: MaterialApp(
           locale: const Locale('ar'),
@@ -65,8 +77,13 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: buildTheme(
             style: registry.byId(registry.defaultStyleId),
-            mode: ThemeModeId.light,
+            mode: mode,
             uiFont: UiFont.plex,
+          ),
+          builder: (context, app) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: textScale,
+            maxScaleFactor: textScale,
+            child: app!,
           ),
           home: Scaffold(body: child),
         ),
@@ -157,6 +174,147 @@ void main() {
       expect(find.textContaining(e.body, findRichText: true), findsOneWidget);
     }
     expect(find.textContaining('نقاية'), findsOneWidget);
+  });
+
+  group('i\'rab and sarf', () {
+    Future<WordGrammar> entry(WidgetTester t, int s, int a, int w) async {
+      final words = verseWords(
+        (await t.runAsync(
+          () => (db.select(
+            db.ayah,
+          )..where((x) => x.surah.equals(s) & x.number.equals(a))).getSingle(),
+        ))!,
+      );
+      final g = (await t.runAsync(() => SurahGrammar.load(s)))!;
+      return g.of(a, w, words: words.length)!;
+    }
+
+    final irab = find.byKey(const ValueKey('irab'));
+    final sarf = find.byKey(const ValueKey('sarf'));
+
+    testWidgets('both verbatim, with the source credited', (tester) async {
+      await pump(tester, const WordStudySheet(surah: 1, ayah: 1, word: 3));
+      expect(find.text('الإعراب'), findsOneWidget);
+      expect(find.text('الصرف'), findsOneWidget);
+      final e = await entry(tester, 1, 1, 3);
+      expect(e.irab, startsWith('نَعْتٌ مَجْرُورٌ'));
+      expect(e.sarf, endsWith('(رحم).'));
+      expect(find.text(e.irab!, findRichText: true), findsOneWidget);
+      expect(find.text(e.sarf!, findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Tafsir Center for Quranic Studies (https://tafsir.net)',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a word the source splits says there is no entry', (
+      tester,
+    ) async {
+      await pump(tester, const WordStudySheet(surah: 27, ayah: 20, word: 4));
+      expect(find.text('لا إعراب لهذه الكلمة في المصدر.'), findsOneWidget);
+      expect(find.text('لا صرف لهذه الكلمة في المصدر.'), findsOneWidget);
+      expect(irab, findsNothing);
+      expect(sarf, findsNothing);
+      expect(find.textContaining('tafsir.net'), findsNothing);
+    });
+
+    testWidgets('the longest entry fits a small screen, large text, dark', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const WordStudySheet(surah: 22, ayah: 4, word: 7),
+        size: const Size(320, 640),
+        textScale: 2,
+        mode: ThemeModeId.night,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+        sarf,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+      expect(sarf, findsOneWidget);
+    });
+
+    group('on Warsh\'s pages', () {
+      final warsh = RiwayaData.parse(
+        File('test/fixtures/riwaya_warsh_sample.json').readAsStringSync(),
+      );
+
+      testWidgets('a word read as in Hafs: shown, and said to be Hafs\'s', (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 4, word: 2),
+          riwaya: warsh,
+        );
+        final e = await entry(tester, 1, 4, 2);
+        expect(find.text(e.irab!, findRichText: true), findsOneWidget);
+        expect(
+          find.textContaining('المصدر على رواية حفص عن عاصم'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('a word read otherwise, also when chosen in the sheet: a '
+          'note only', (tester) async {
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 4, word: 2),
+          riwaya: warsh,
+        );
+        // Warsh reads مَلِكِ.
+        await tester.tap(find.byKey(const ValueKey('word-1')));
+        for (var i = 0; i < 6; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)),
+          );
+          await tester.pump();
+        }
+        expect(irab, findsNothing);
+        expect(sarf, findsNothing);
+        expect(
+          find.textContaining('الإعراب والصرف في المصدر لرواية حفص عن عاصم'),
+          findsOneWidget,
+        );
+      });
+    });
+  });
+
+  test('every word of the mushaf has its place in the i\'rab and sarf, and '
+      'only two have no entry', () async {
+    final rows = await db.select(db.ayah).get();
+    final none = <(int, int, int)>[];
+    var count = 0;
+    SurahGrammar? g;
+    for (final (i, a) in rows.indexed) {
+      if (i == 0 || rows[i - 1].surah != a.surah) {
+        g = await SurahGrammar.load(a.surah);
+      }
+      final n = verseWords(a).length;
+      expect(g!.wordCount(a.number), n, reason: '${a.surah}:${a.number}');
+      for (var w = 1; w <= n; w++) {
+        count++;
+        final e = g.of(a.number, w, words: n)!;
+        if (e.irab == null || e.sarf == null) {
+          none.add((a.surah, a.number, w));
+        }
+      }
+      // Aligned with another number of words: nothing.
+      expect(g.of(a.number, 1, words: n + 1), isNull);
+    }
+    expect(count, 77430);
+    // مَالِيَ and وَمَالِيَ, two words in the source.
+    expect(none, [(27, 20, 4), (36, 22, 1)]);
+    // The words after the split keep their own entry.
+    final naml = await SurahGrammar.load(27);
+    expect(naml.of(20, 5, words: 11)!.sarf, startsWith('{لَا}'));
+    expect(naml.of(20, 7, words: 11)!.sarf, startsWith('{الْهُدْهُدَ}'));
   });
 
   group('al-Damghani\'s senses of the word (wujuh)', () {

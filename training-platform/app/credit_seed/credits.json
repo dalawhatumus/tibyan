@@ -30,6 +30,20 @@
         "credit": "حصن المسلم — د. سعيد بن علي بن وهف القحطاني"
       }
     },
+    "tafsir-center-quran-db": {
+      "ar": {
+        "title": "إعراب كلمات القرآن وصرفها",
+        "publisher": "مركز تفسير للدراسات القرآنية",
+        "license": "المشاع الإبداعي، النسبة 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/ ؛ ما تغيّر: اختيار جدولي الإعراب والصرف، وربطهما بترقيم كلمات المصحف في التطبيق، وضغطهما؛ والنصوص كما نشرها المركز دون تعديل. وهي على رواية حفص",
+        "credit": "الإعراب والصرف: Tafsir Center for Quranic Studies (https://tafsir.net)، CC BY 4.0"
+      },
+      "en": {
+        "title": "I'rab and sarf of the words of the Quran",
+        "publisher": "Tafsir Center for Quranic Studies",
+        "license": "CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; changes made: the i'rab and sarf tables were selected, matched to the app's numbering of the mushaf's words, and compressed; the texts are as the Center published them, unmodified. They follow the reading of Hafs",
+        "credit": "I'rab and sarf: Tafsir Center for Quranic Studies (https://tafsir.net), CC BY 4.0"
+      }
+    },
     "kfgqpc-qcf4-surah-names": {
       "ar": {
         "title": "خط أسماء السور (QCF4_QBSML)",

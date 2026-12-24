@@ -35,6 +35,7 @@ const _referenced = [
   'shamarly-archive-org',
   'quranic-corpus',
   'nuqayah-almuyassar-gharib',
+  'tafsir-center-quran-db',
   'quranicaudio',
   'qul-timing',
   'forced-alignment-timing',

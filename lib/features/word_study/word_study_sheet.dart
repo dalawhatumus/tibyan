@@ -93,9 +93,11 @@ String? _credit(BuildContext context, List<SourceRow>? sources, String key) {
 
 const _gharibKey = 'nuqayah-almuyassar-gharib';
 const _corpusKey = 'quranic-corpus';
+const _grammarKey = 'tafsir-center-quran-db';
 
 /// The word, its meaning in «الميسر في غريب القرآن», its root and lemma
-/// (Quranic Arabic Corpus), and every verse where the root occurs.
+/// (Quranic Arabic Corpus), its i'rab and sarf (Tafsir Center for Quranic
+/// Studies), and every verse where the root occurs.
 /// Everything shown is quoted from those sources; a word without an entry
 /// shows none.
 class WordStudySheet extends ConsumerStatefulWidget {
@@ -182,6 +184,16 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
         ? const <GharibRow>[]
         : meaningsOfWord(gharib, word);
     final found = occurrences?.value;
+    final grammar = word == null
+        ? null
+        : ref.watch(surahGrammarProvider(widget.surah));
+    final entry = word == null
+        ? null
+        : grammar?.value?.of(widget.ayah, word, words: words.length);
+    // On a riwaya's pages: the words it reads as Hafs does.
+    final asHafs = word == null
+        ? null
+        : ref.watch(wordsReadAsHafsProvider(_verse));
     // al-Damghani's senses of this word here, from a reviewed pack.
     final BookQuery? wujuh = word == null
         ? null
@@ -298,6 +310,28 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                       credit(_corpusKey),
                     ],
                   },
+                section(l.wordIrabTitle),
+                if (asHafs != null && asHafs.hasValue)
+                  if (asHafs.value case final same? when !same.contains(word))
+                    note(l.wordGrammarHafsOnly)
+                  else if (grammar != null && grammar.hasValue) ...[
+                    if (entry?.irab case final text?)
+                      _GrammarText(text, key: const ValueKey('irab'))
+                    else
+                      note(l.wordNoIrab),
+                    section(l.wordSarfTitle),
+                    if (entry?.sarf case final text?)
+                      _GrammarText(text, key: const ValueKey('sarf'))
+                    else
+                      note(l.wordNoSarf),
+                    if (asHafs.value != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: note(l.wordGrammarFromHafs),
+                      ),
+                    if (entry?.irab != null || entry?.sarf != null)
+                      credit(_grammarKey),
+                  ],
                 if (hasWujuh)
                   Padding(
                     padding: const EdgeInsets.only(top: 18),
@@ -382,6 +416,34 @@ class _GharibEntry extends StatelessWidget {
           height: 1.9,
           color: t.ink,
         ),
+      ),
+    );
+  }
+}
+
+/// An i'rab or sarf entry, verbatim; the words it quotes between ﴿ ﴾ in
+/// gold.
+class _GrammarText extends StatelessWidget {
+  const _GrammarText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens.colors;
+    return Text.rich(
+      TextSpan(
+        children: quranQuoteSpans(
+          text,
+          quoteStyle: TextStyle(color: t.goldText),
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      style: TextStyle(
+        fontFamily: 'UthmanTahaNaskh',
+        fontSize: 18,
+        height: 1.9,
+        color: t.ink,
       ),
     );
   }
