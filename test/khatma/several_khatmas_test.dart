@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -12,9 +11,6 @@ import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
-import 'package:tibyan/core/sync/cloud/cloud_store.dart';
-import 'package:tibyan/core/sync/cloud/cloud_sync_engine.dart';
-import 'package:tibyan/core/sync/cloud/sync_records.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/features/khatma/data/khatmah_book.dart';
 import 'package:tibyan/features/khatma/data/khatmah_store.dart';
@@ -30,6 +26,7 @@ import 'package:tibyan/features/khatma/services/reminder_scheduler.dart';
 import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 
+import 'old_khatmas.dart';
 import 'support.dart';
 
 /// Several khatmas at once: each keeps its own name, plan, mushaf, place
@@ -37,6 +34,7 @@ import 'support.dart';
 /// follows it.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final packs = Platform.environment['RIWAYA_PACKS'];
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late QuranIndex index;
   late ThemeRegistry registry;
@@ -77,11 +75,21 @@ void main() {
           quranIndexProvider.overrideWith((ref) async => index),
           homeWidgetSyncProvider.overrideWithValue(widget),
           reminderSchedulerProvider.overrideWithValue(reminders),
-          installedEditionsProvider.overrideWithValue(const {
+          installedEditionsProvider.overrideWithValue({
             MushafEdition.madina1441,
             MushafEdition.madina1405,
             MushafEdition.shamarly,
+            if (packs != null) ...[
+              for (final e in MushafEdition.values)
+                if (e.isRiwaya) e,
+            ],
           }),
+          if (packs != null)
+            editionRiwayaDataProvider.overrideWith(
+              (ref, e) async => e.isRiwaya
+                  ? RiwayaData.load(Directory('$packs/${e.name}'))
+                  : null,
+            ),
         ],
       );
       service = c.read(khatmaServiceProvider);
@@ -151,6 +159,39 @@ void main() {
       expect(s.keys, ['ج']);
       expect(s['ج']!.done, 2);
       expect(s['ج']!.khatmah.isPrimary, isTrue);
+    });
+
+    test('two khatmas of days that follow (the Ramadan plan): the first is '
+        'read, the second waits for its days', () async {
+      final today = Day.logical(DateTime.now(), 3);
+      for (var i = 0; i < 2; i++) {
+        await service.create(
+          title: 'رمضان ${i + 1}',
+          edition: MushafEdition.shamarly,
+          unit: PortionUnit.page,
+          start: today.add(i * 15),
+          target: today.add(i * 15 + 14),
+          primary: i == 0,
+        );
+      }
+      await c
+          .read(settingsProvider.notifier)
+          .setEdition(MushafEdition.shamarly);
+      await service.pageRead((
+        session: 's',
+        page: 2,
+        edition: 'shamarly',
+        at: DateTime.now(),
+      ));
+      final s = await all();
+      expect(s['رمضان 1']!.khatmah.isPrimary, isTrue);
+      expect(s['رمضان 1']!.read, {2});
+      expect(s['رمضان 2']!.done, 0);
+      expect(s['رمضان 2']!.edition, MushafEdition.shamarly);
+      expect(
+        await (await c.read(khatmahBookProvider.future)).pending(),
+        isEmpty,
+      );
     });
 
     test('the widget and «continue» follow the primary one', () async {
@@ -234,6 +275,147 @@ void main() {
       expect(s['أ']!.khatmah.editionOwn, isTrue);
     });
 
+    test('khatmas in every mushaf: whatever is done with one, the others '
+        'keep their plan, place, progress and record', () async {
+      final editions = [
+        MushafEdition.madina1441,
+        MushafEdition.madina1405,
+        MushafEdition.shamarly,
+        if (packs != null) ...[
+          for (final e in MushafEdition.values)
+            if (e.isRiwaya) e,
+        ],
+        // A second one in the same mushaf.
+        MushafEdition.madina1441,
+      ];
+      final uuids = <String>[];
+      for (final (i, e) in editions.indexed) {
+        final k = await make(
+          'ختمة $i',
+          primary: i == 0,
+          edition: e,
+          reminder: 1200 + i,
+          counting: i.isEven ? CountingMode.auto : CountingMode.wirdConfirm,
+        );
+        uuids.add(k.uuid);
+        // Each at a place of its own.
+        await service.markRead(
+          k.uuid,
+          IntervalSet.range(500 * i + 1, 500 * i + 40 + i),
+        );
+      }
+
+      /// All there is of the khatmas other than [uuid]: their rows and
+      /// what the screens show. Which one is the primary is left out.
+      Future<Map<String, String>> others(String uuid) async {
+        final rows = await dumpRows(db, without: {'is_primary'});
+        final shown = {
+          for (final s in await service.openStatuses()) s.khatmah.uuid: s,
+        };
+        return {
+          for (final u in uuids)
+            if (u != uuid)
+              u: [
+                for (final r in rows['khatma']!)
+                  if (r['uuid'] == u) r,
+                for (final t in ['khatma_pause', 'session_attribution'])
+                  for (final r in rows[t]!)
+                    if (r['khatma_uuid'] == u) r,
+                if (shown[u] case final s?) ...[
+                  s.edition,
+                  s.read,
+                  s.total,
+                  s.nextPage,
+                  s.progress,
+                  s.todayPortion,
+                  s.behind,
+                  s.end,
+                ],
+              ].join('\n'),
+        };
+      }
+
+      for (final (i, uuid) in uuids.indexed) {
+        final edition = editions[i];
+        Future<void> alone(String what, Future<void> Function() f) async {
+          final before = await others(uuid);
+          await f();
+          await pumpEventQueue();
+          expect(await others(uuid), before, reason: '$what $i $edition');
+        }
+
+        Future<Khatmah> k() async => (await store.byUuid(uuid))!;
+        await service.setPrimary(uuid);
+        // Read in its own mushaf, page by page.
+        await c.read(settingsProvider.notifier).setEdition(edition);
+        final at = DateTime.now();
+        await alone('reading', () async {
+          for (final page in [100, 101]) {
+            await service.pageRead((
+              session: 'session-$i',
+              page: page,
+              edition: edition.name,
+              at: at,
+            ));
+          }
+        });
+        final auto = (await k()).counting == CountingMode.auto;
+        final own = {
+          for (final s in await service.openStatuses()) s.khatmah.uuid: s,
+        }[uuid]!;
+        expect(own.edition, edition);
+        expect(own.read.containsAll({100, 101}), auto);
+        await alone(
+          'marking the portion',
+          () => service.markTodayRead(uuid: uuid),
+        );
+        await alone(
+          'renaming',
+          () async => service.updatePlan((await k()).copyWith(title: 'اسم $i')),
+        );
+        expect((await k()).title, 'اسم $i');
+        await alone('its reminder', () => service.setReminder(60, uuid: uuid));
+        await alone('its plan', () => service.moveTarget(uuid: uuid));
+        await alone('pausing', () => service.pause(uuid));
+        await alone('resuming', () => service.resume(uuid));
+        await alone(
+          'its mushaf',
+          () async =>
+              service.updatePlan((await k()).copyWith(editionOwn: false)),
+        );
+        await alone(
+          'its mushaf back',
+          () async =>
+              service.updatePlan((await k()).copyWith(editionOwn: true)),
+        );
+      }
+      // Finished, the primary one; then deleted, one after another.
+      for (final (i, uuid) in uuids.indexed) {
+        if (i == uuids.length - 1) break;
+        await service.setPrimary(uuid);
+        final before = await others(uuid);
+        if (i.isEven) {
+          await service.markRead(uuid, IntervalSet.range(1, 6236));
+          expect((await store.byUuid(uuid))!.status, KhatmahStatus.completed);
+        } else {
+          await service.delete(uuid);
+          expect((await store.byUuid(uuid))!.status, KhatmahStatus.cancelled);
+        }
+        expect(await others(uuid), before, reason: 'closing $i');
+        expect(
+          (await service.openStatuses()).where((s) => s.khatmah.isPrimary),
+          hasLength(1),
+        );
+      }
+      // The finished ones stay in the history, whole.
+      final done = await c.read(completedKhatmasProvider.future);
+      expect(done, hasLength(uuids.length ~/ 2));
+      for (final r in done) {
+        final l = await store.ledger((await store.byUuid(r.uuid))!, index);
+        expect(l.complete, isTrue);
+      }
+    });
+
     test('the reader\'s own marks follow the mushaf open', () async {
       await make('أ', primary: true, edition: MushafEdition.shamarly);
       expect(
@@ -274,100 +456,66 @@ void main() {
     expect((neu.isPrimary, neu.counting), (false, CountingMode.ask));
   });
 
-  group('what older versions wrote', () {
-    Future<UserDatabase> version14() async {
-      final file = File(
-        '${Directory.systemTemp.createTempSync('khatma14').path}/user.db',
-      );
-      addTearDown(() => file.parent.deleteSync(recursive: true));
-      final now = UserDatabase(NativeDatabase(file));
-      final store = KhatmahStore(now);
-      await store.insert(
-        Khatmah(
-          uuid: 'k',
-          title: 'ختمتي',
-          startDate: Day(2026, 10, 1),
-          targetDate: Day(2026, 10, 30),
-          dailyWeight: 20,
-          isPrimary: true,
-          counting: CountingMode.auto,
-          edition: 'shamarly',
-          reminderTime: 1200,
-        ),
-      );
-      final at = DateTime(2026, 10, 1, 9);
-      await store.putSession(
-        SessionRecord(
-          uuid: 's',
-          start: at,
-          end: at,
-          ranges: IntervalSet.range(1, 148),
-        ),
-      );
-      await store.putCredit(
-        Credit(
-          sessionUuid: 's',
-          khatmaUuid: 'k',
-          ranges: IntervalSet.range(1, 148),
-          newWeight: index.weightOf(1, 148),
-          decidedBy: DecidedBy.auto,
-          day: Day(2026, 10, 1),
-          at: at,
-        ),
-      );
-      // Back to what version 14 left on the device.
-      await now.customStatement('ALTER TABLE khatma DROP COLUMN edition_own');
-      await now.customStatement('PRAGMA user_version = 14');
-      await now.close();
-      return UserDatabase(NativeDatabase(file));
-    }
+  group('backups', () {
+    /// A database holding what 2.0.5 wrote.
+    UserDatabase version205(OldKhatmas old) => UserDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          userDbSchema(14).forEach(raw.execute);
+          insertRows(raw, old.rows);
+          raw.userVersion = 14;
+        },
+      ),
+    );
 
-    test('the one khatma of a schema 14 database keeps everything', () async {
-      final db = await version14();
-      addTearDown(db.close);
-      final store = KhatmahStore(db);
-      final k = (await store.khatmahs(open: true)).single;
-      expect(k.title, 'ختمتي');
-      expect(k.isPrimary, isTrue);
-      expect(k.counting, CountingMode.auto);
-      expect(k.reminderTime, 1200);
-      expect(k.edition, 'shamarly');
-      // It follows whatever mushaf is open, as it did.
-      expect(k.editionOwn, isFalse);
-      expect(
-        khatmaEdition(
-          k,
-          MushafEdition.madina1405,
-          () => {...MushafEdition.values},
-        ),
-        MushafEdition.madina1405,
-      );
-      final ledger = await store.ledger(k, index);
-      expect(ledger.covered, IntervalSet.range(1, 148));
-    });
-
-    test('an old backup is read, its khatma and progress whole', () async {
-      final a = await version14();
-      final json = jsonDecode(await Backup(a).export()) as Map;
+    test('one made by 2.0.5 is read: every khatma, its progress and its '
+        'history', () async {
+      final old = await OldKhatmas.write(index);
+      final a = version205(old);
+      final text = await Backup(a).export();
       await a.close();
-      for (final row in (json['tables'] as Map)['khatma'] as List) {
-        (row as Map).remove('edition_own');
-      }
       final b = UserDatabase(NativeDatabase.memory());
       addTearDown(b.close);
-      await Backup(b).import(jsonEncode(json));
       final store = KhatmahStore(b);
-      final k = (await store.khatmahs(open: true)).single;
-      expect((k.uuid, k.isPrimary, k.editionOwn), ('k', true, false));
-      expect((await store.ledger(k, index)).covered, IntervalSet.range(1, 148));
+      // Beside the khatma already on this device, which stays as it was.
+      await store.insert(
+        Khatmah(
+          uuid: 'here',
+          title: 'هنا',
+          startDate: Day(2026, 9, 1),
+          isPrimary: true,
+          edition: 'shamarly',
+          editionOwn: true,
+          createdAt: DateTime(2026, 9),
+        ),
+      );
+      for (var i = 0; i < 2; i++) {
+        await Backup(b).import(text);
+        await KhatmahBook(store: store, index: index).prepare(index.hafsPages);
+      }
+      final now = {for (final k in await store.khatmahs()) k.uuid: k};
+      expect(now, hasLength(old.khatmahs.length + 1));
+      expect((now['here']!.isPrimary, now['here']!.editionOwn), (true, true));
+      for (final o in old.khatmahs) {
+        final k = now[o.uuid]!;
+        expect(
+          (k.title, k.edition, k.status.name),
+          (o.title, o.edition, o.status.name),
+        );
+        expect(k.isPrimary, isFalse);
+        expect(
+          describeLedger(await store.ledger(k, index)),
+          describeLedger(old.ledgers[o.uuid]),
+        );
+      }
     });
 
-    test('a backup of several khatmas brings each back', () async {
+    test('one of several khatmas brings each back with its mushaf', () async {
       final a = UserDatabase(NativeDatabase.memory());
       final b = UserDatabase(NativeDatabase.memory());
       addTearDown(a.close);
       addTearDown(b.close);
-      for (final (i, e) in ['shamarly', 'warsh'].indexed) {
+      for (final (i, e) in ['shamarly', 'warsh', 'madina1405'].indexed) {
         await KhatmahStore(a).insert(
           Khatmah(
             uuid: e,
@@ -376,7 +524,7 @@ void main() {
             dailyWeight: 20,
             isPrimary: i == 0,
             edition: e,
-            editionOwn: true,
+            editionOwn: i < 2,
           ),
         );
       }
@@ -384,69 +532,12 @@ void main() {
       final got = {for (final k in await KhatmahStore(b).khatmahs()) k.uuid: k};
       expect(got['shamarly']!.isPrimary, isTrue);
       expect(got['warsh']!.isPrimary, isFalse);
-      expect(got.values.every((k) => k.editionOwn), isTrue);
       expect(got['warsh']!.edition, 'warsh');
-    });
-  });
-
-  group('sync with a device on the version before', () {
-    test('its khatma arrives without the new column; its edit keeps the '
-        'mushaf chosen here', () async {
-      final cloud = MemoryCloudStore();
-      final a = UserDatabase(NativeDatabase.memory());
-      final old = UserDatabase(NativeDatabase.memory());
-      addTearDown(a.close);
-      addTearDown(old.close);
-      await old.customStatement('SELECT 1');
-      // The device before: its table has no such column.
-      await old.customStatement('ALTER TABLE khatma DROP COLUMN edition_own');
-      var now = DateTime(2026, 10, 1, 9);
-      CloudSyncEngine engine(UserDatabase db, String id) => CloudSyncEngine(
-        db: db,
-        prefs: MapSyncPrefs(),
-        store: cloud,
-        deviceId: id,
-        clock: () => now,
-      );
-      final ea = engine(a, 'a'), eo = engine(old, 'old');
-      await KhatmahStore(a).insert(
-        Khatmah(
-          uuid: 'k',
-          title: 'قبل',
-          startDate: Day(2026, 10, 1),
-          dailyWeight: 20,
-          isPrimary: true,
-          edition: 'shamarly',
-          editionOwn: true,
-          createdAt: now,
-        ),
-      );
-      await a.customStatement('UPDATE khatma SET updated_at = ?', [
-        now.millisecondsSinceEpoch ~/ 1000,
-      ]);
-      await ea.sync();
-      await eo.sync();
-      final there = await old.customSelect('SELECT * FROM khatma').get();
-      expect(there.single.data['title'], 'قبل');
-      expect(there.single.data['edition'], 'shamarly');
-
-      now = now.add(const Duration(minutes: 5));
-      await old.customStatement(
-        "UPDATE khatma SET title = 'بعد', updated_at = ?",
-        [now.millisecondsSinceEpoch ~/ 1000],
-      );
-      await eo.sync();
-      now = now.add(const Duration(minutes: 5));
-      await ea.sync();
-      final k = (await KhatmahStore(a).khatmahs()).single;
-      expect(k.title, 'بعد');
-      expect(k.edition, 'shamarly');
-      expect(k.editionOwn, isTrue);
+      expect([for (final k in got.values) k.editionOwn], [true, true, false]);
     });
   });
 
   // `RIWAYA_PACKS=<dir>` with <riwaya>/riwaya.json.xz of the page packs.
-  final packs = Platform.environment['RIWAYA_PACKS'];
   for (final id in const ['warsh', 'qalun', 'douri', 'shubah']) {
     test('$id: portions stop at its own divisions and verses', () async {
       final data = await RiwayaData.load(Directory('$packs/$id'));
