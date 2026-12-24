@@ -128,10 +128,13 @@ String khatmaSummary(
   NumberFormatter digits,
   KhatmaStatus s,
 ) => [
-  editionName(l, s.edition),
-  l.khatmaProgress(digits(s.done), s.total, digits(s.total)),
+  [
+    editionName(l, s.edition),
+    l.khatmaProgress(digits(s.done), s.total, digits(s.total)),
+  ].join(' · '),
+  // On a line of its own: with the rest it wraps on a phone.
   if (!s.khatmah.isActive) l.khatmaPaused,
-].join(' · ');
+].join('\n');
 
 /// «مصحف الختمة»: the mushafs on the device, or the one open (null).
 class KhatmaMushafField extends ConsumerWidget {
