@@ -9,6 +9,8 @@ import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/domain/memorize_session.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/image_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
@@ -33,6 +35,7 @@ void main() {
   const phone = Size(412, 860);
   const modes = [
     HideMode.memorize,
+    HideMode.alternate,
     HideMode.recite,
     HideMode.test,
     HideMode.tasmee,
@@ -52,32 +55,42 @@ void main() {
     MushafPage.clearBaked();
     for (final page in pages) {
       final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
+      Future<PageShot> shoot(HideMode mode) => shootHidden(
+        tester,
+        c,
+        page,
+        mode,
+        data,
+        size: size,
+        fill: fill,
+        theme: theme,
+      );
+      final whole = await shoot(HideMode.none);
       for (final mode in modes) {
         // The audio tasmee is on the new edition's pages only.
         if (mode == HideMode.tasmee && edition != MushafEdition.madina1441) {
           continue;
         }
-        final shot = await shootHidden(
+        final shot = await shoot(mode);
+        final alternate = MemorizeSession(style: MaskStyle.alternate);
+        final found = await exactly(
           tester,
-          c,
-          page,
-          mode,
+          whole,
+          shot,
           data,
-          size: size,
-          fill: fill,
-          theme: theme,
+          hidden: mode == HideMode.alternate
+              ? alternate.hiddenOn(data.boxes)
+              : null,
+          verses: mode == HideMode.alternate
+              ? alternate.wholeVersesOn(data.verses, data.boxes)
+              : const {},
+          faint: faintOf(c, theme),
         );
-        final left = leftoverOf(shot, data, faint: faintOf(c, theme));
-        expect(
-          left.pixels,
-          0,
-          reason: '${edition.name} page $page, ${mode.name}: ${left.box}',
-        );
-        expect(
-          markerInk(shot, data),
-          isTrue,
-          reason: '${edition.name} page $page, ${mode.name}: the markers stay',
-        );
+        final at = '${edition.name} page $page, ${mode.name}';
+        expect(found.left, 0, reason: '$at: left at ${found.leftAt}');
+        expect(found.lost, 0, reason: '$at: gone at ${found.lostAt}');
+        expect(keptInText(data), isEmpty, reason: '$at: text kept');
+        expect(markerInk(shot, data), isTrue, reason: '$at: the markers stay');
       }
     }
   }
@@ -114,23 +127,31 @@ void main() {
       });
     }
 
-    testWidgets('every other word: hidden ones gone, shown ones whole', (
-      tester,
-    ) async {
+    testWidgets('ink goes with the word it is written in', (tester) async {
       final c = await from.container(tester, MushafEdition.madina1441);
-      MushafPage.clearBaked();
       final data = (await tester.runAsync(() => hiddenPageData(c, 19)))!;
-      Future<PageShot> shot(HideMode mode) =>
-          shootHidden(tester, c, 19, mode, data, size: phone);
-      final partly = partlyHidden(
-        await shot(HideMode.none),
-        await shot(HideMode.alternate),
-        data,
-        hidden: MemorizeSession(style: MaskStyle.alternate)
-            .hiddenOn(data.boxes),
-      );
-      expect(partly.left, 0, reason: '${partly.leftAt}');
-      expect(partly.cut, 0, reason: '${partly.cutAt}');
+      final svg = (await tester.runAsync(
+        () => c.read(pageStoreProvider).svg(19),
+      ))!;
+      final units = inkUnitsOf(data.boxes, const []);
+      // The alif of «أُوْلَٰٓئِكَ» (2:121), which stands in the box of the word
+      // before it.
+      int wordAt(PageInk ink) {
+        final alif = ink.parts.singleWhere(
+          (p) =>
+              p.bounds.height > 10 &&
+              p.bounds.width < 4 &&
+              p.bounds.contains(const Offset(129.1, 133)),
+        );
+        return ink.units[alif.unit].word;
+      }
+
+      expect(wordAt(svgInk(svg, units, data.lines, page: 'madina1441/19')), 7);
+      // The table is for these words only: with others it is left alone.
+      expect(wordAt(svgInk(svg, units, data.lines)), 6);
+      final owner = [0, 1, 2];
+      fixOwners(owner, 'madina1441/19');
+      expect(owner, [0, 1, 2]);
     });
   });
 
@@ -145,6 +166,10 @@ void main() {
           // A marker's box that takes in a word; pause signs on the line of
           // a basmala.
           if (!e.isRiwaya) ...const [454, 476],
+          // A marker's number printed with the text; a mark cut between two
+          // lines; a header's name on the line above it.
+          if (e == MushafEdition.qalun) 141,
+          if (e == MushafEdition.shubah) ...const [221, 585],
         ]);
         await tester.runAsync(from.close);
       }, skip: packs == null);

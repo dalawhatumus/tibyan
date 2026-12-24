@@ -3,6 +3,10 @@
 # widgets with its words hidden in each way the app hides them. Nothing of
 # the text may be left; the verse-end markers must be.
 #
+# Whose each mark is on a page with some words shown is the app's own share
+# of the ink here; tools/build_ink_fixes.py checks that against the text, and
+# puts it right: run it first for a new edition.
+#
 # A new edition (a new riwaya) must pass this before it is released, and
 # every edition again after a change to how pages or hidden words are drawn.
 #
@@ -22,9 +26,11 @@
 # HIDE_PAGES=3-60 for some pages; HIDE_SIZE, HIDE_THEME, HIDE_FILL ...: see
 # test/tools/hidden_words_audit_test.dart.
 #
-# Prints, per mode, the pages checked, and lists those with ink left and
-# those with a verse marker missing (and, not a failure, those where ink on
-# a surah header's or basmala's line went too: a mark of the text there); the figures of each page are in
+# Prints, per mode, the pages checked, and lists those with ink left, those
+# with a verse marker missing, those where ink that must stay is gone (a
+# marker, a surah header, a basmala, a word still shown), and those where ink
+# outside a header or a basmala is taken for one. Not a single pixel is let
+# pass. The figures of each page are in
 # $HIDE_OUT/<edition>.jsonl (default build/hidden_audit), with a crop of the
 # worst page of each shard. Ends with 1 when a page fails or was not drawn.
 # One flutter process at a time, at low priority, 100 pages each: about ten
@@ -34,7 +40,7 @@ edition=${1:?edition} pack=${2:?folder or zip of its pack}
 pack=$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")
 cd "$(dirname "$0")/.."
 export HIDE_OUT=${HIDE_OUT:-build/hidden_audit}
-export HIDE_MODES=${HIDE_MODES:-none,memorize,alternate,recite,test,tasmee}
+export HIDE_MODES=${HIDE_MODES:-memorize,alternate,recite,test,tasmee}
 mkdir -p "$HIDE_OUT"
 if [ -f "$pack" ]; then
   # In the system's temporary folder, which it cleans itself.
@@ -76,11 +82,14 @@ for mode in os.environ['HIDE_MODES'].split(','):
     missed = [p for p in want if p not in rs]
     left = [f"{p}({rs[p]['pixels']})" for p in want if p in rs and rs[p]['pixels']]
     gone = [p for p in want if p in rs and 'markers' in rs[p]]
-    bad = bad or bool(missed or left or gone)
+    lost = [f"{p}({rs[p]['lost']})" for p in want if p in rs and 'lost' in rs[p]]
+    kept = [p for p in want if p in rs and 'kept' in rs[p]]
+    bad = bad or bool(missed or left or gone or lost or kept)
     print(f'  {mode:9} checked {len(rs)}/{len(want)}; '
-          f'ink left {len(left)}; markers missing {len(gone)}')
-    lost = [f"{p}({rs[p]['header']})" for p in want if p in rs and 'header' in rs[p]]
-    if lost: print('    header or basmala ink gone on (pixels):', *lost)
+          f'ink left {len(left)}; markers missing {len(gone)}; '
+          f'kept ink lost {len(lost)}')
+    if lost: print('    ink that must stay gone on (pixels):', *lost)
+    if kept: print('    text taken for a header on:', *kept)
     if left: print('    ink left on (pixels):', ' '.join(left))
     if gone: print('    markers missing on:', *gone)
     if missed: print('    NOT CHECKED:', *missed)

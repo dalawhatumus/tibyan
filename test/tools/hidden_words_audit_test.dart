@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/domain/memorize_session.dart';
-import 'package:tibyan/features/mushaf/data/page_pack.dart';
+import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 
 import '../testing/hidden_pages.dart';
@@ -23,10 +23,10 @@ import '../testing/hidden_pages.dart';
 ///   HIDE_PACK=folder      its unpacked pack; or HIDE_PACKS, a folder with
 ///                         every pack as installed (`packs/<pack id>/`)
 ///   HIDE_PAGES=3-60       the pages
-///   HIDE_MODES=memorize,recite,test,tasmee   (default); also
-///                         none,alternate: every other word hidden, against
-///                         the whole page: hidden ink left and shown ink
-///                         gone (`cut`), where the words' boxes tell
+///   HIDE_MODES=memorize,recite,test,tasmee   (default); also alternate:
+///                         every other word hidden. Each is held against
+///                         the whole page: ink left (`pixels`) that is no
+///                         kept piece's, and kept ink gone (`lost`)
 ///   HIDE_SIZE=412x860     the page's room, logical
 ///   HIDE_RATIO=1.5        pixels per logical pixel
 ///   HIDE_FILL=lines       lines | stretch | full | none (framed layout)
@@ -41,19 +41,18 @@ void main() {
   testWidgets(
     'hidden pages of $name',
     (tester) async {
-      // An edition the app does not know yet: a riwaya's pack, drawn as
-      // any other riwaya's (they differ only in their packs).
-      final edition =
-          MushafEdition.values.asNameMap()[name] ?? MushafEdition.warsh;
+      final edition = editionNamed(name!);
       final root = env['HIDE_PACK'] == null
           ? Directory(env['HIDE_PACKS']!)
-          : _rootOf(Directory(env['HIDE_PACK']!), edition);
+          : packRootOf(Directory(env['HIDE_PACK']!), edition);
       final range = env['HIDE_PAGES']!.split('-');
-      final modes = [
+      final modes = {
+        // Every other picture is held against the whole page.
+        HideMode.none,
         for (final m
             in (env['HIDE_MODES'] ?? 'memorize,recite,test,tasmee').split(','))
           HideMode.values.byName(m),
-      ];
+      };
       final size = (env['HIDE_SIZE'] ?? '412x860').split('x');
       final ratio = double.parse(env['HIDE_RATIO'] ?? '1.5');
       final fill = env['HIDE_FILL'] == 'none'
@@ -83,6 +82,7 @@ void main() {
           continue;
         }
         PageShot? whole;
+        debugLastInk = null;
         for (final mode in modes) {
           if (mode == HideMode.tasmee && edition != MushafEdition.madina1441) {
             continue;
@@ -101,47 +101,49 @@ void main() {
           );
           if (mode == HideMode.none) {
             whole = shot;
-            if (env['HIDE_SAVE'] != '1') continue;
+            if (env['HIDE_SAVE'] == '1') {
+              await saveShot(
+                tester,
+                shot,
+                null,
+                File('${out.path}/${name}_p${page}_none.png'),
+              );
+            }
+            continue;
           }
-          final Leftover left;
-          int? cut, header;
-          if (mode == HideMode.alternate) {
-            // «memorize» every other word: against the whole page.
-            final partly = partlyHidden(
-              whole!,
-              shot,
-              data,
-              hidden: MemorizeSession(style: MaskStyle.alternate)
-                  .hiddenOn(data.boxes),
-            );
-            cut = partly.cut;
-            left = Leftover(
-              partly.left + partly.cut,
-              0,
-              partly.leftAt ?? partly.cutAt,
-            );
-          } else {
-            left = leftoverOf(shot, data, faint: faint);
-            if (whole != null) header = headerLost(whole, shot, data);
-          }
+          final alternate = mode == HideMode.alternate
+              ? MemorizeSession(style: MaskStyle.alternate)
+              : null;
+          final e = await exactly(
+            tester,
+            whole!,
+            shot,
+            data,
+            hidden: alternate?.hiddenOn(data.boxes),
+            verses:
+                alternate?.wholeVersesOn(data.verses, data.boxes) ?? const {},
+            faint: faint,
+          );
+          final at = e.leftAt ?? e.lostAt;
+          final kept = keptInText(data).length;
           log.writeAsStringSync(
             '${jsonEncode({
               'page': page,
               'mode': mode.name,
-              'pixels': left.pixels,
-              if ((header ?? 0) > 0) 'header': header,
-              'strongest': left.strongest,
-              'cut': ?cut,
+              'pixels': e.left,
+              if (e.lost > 0) 'lost': e.lost,
+              if (kept > 0) 'kept': kept,
+              if (data.uncertified > 0) 'uncertified': data.uncertified,
               if (!markerInk(shot, data)) 'markers': 'missing',
-              if (left.box case final b?) 'at': [b.center.dx, b.center.dy],
+              if (at case final b?) 'at': [b.center.dx, b.center.dy],
               'size': env['HIDE_SIZE'] ?? '412x860',
               'fill': fill?.name ?? 'none',
               'theme': '$style/${theme.name}',
             })}\n',
             mode: FileMode.append,
           );
-          if (left.box != null && left.pixels > (worst[mode]?.$1 ?? 0)) {
-            worst[mode] = (left.pixels, shot, left.box!, page);
+          if (at != null && e.left + e.lost > (worst[mode]?.$1 ?? 0)) {
+            worst[mode] = (e.left + e.lost, shot, at, page);
           }
           if (env['HIDE_SAVE'] == '1') {
             await saveShot(
@@ -167,19 +169,6 @@ void main() {
     skip: name == null,
     timeout: const Timeout(Duration(hours: 2)),
   );
-}
-
-/// A pack root holding only [pack], as the installed pack of [edition].
-Directory _rootOf(Directory pack, MushafEdition edition) {
-  final root = Directory.systemTemp.createTempSync('hidden_audit');
-  final dir = Directory('${root.path}/packs/${PagePackSpec.of(edition).id}')
-    ..createSync(recursive: true);
-  for (final f in pack.absolute.listSync().whereType<File>()) {
-    Link('${dir.path}/${f.uri.pathSegments.last}').createSync(f.path);
-  }
-  final done = File('${dir.path}/.installed');
-  if (!done.existsSync()) done.createSync();
-  return root;
 }
 
 /// Writes [shot] (its [box] only, when given) as a PNG.

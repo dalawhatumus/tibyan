@@ -22,7 +22,10 @@ import 'package:tibyan/features/hifz/domain/memorize_session.dart';
 import 'package:tibyan/features/hifz/domain/recitation_test.dart';
 import 'package:tibyan/features/hifz/hifz_providers.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/data/page_pack.dart';
 import 'package:tibyan/features/mushaf/data/svg_contours.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
+import 'package:tibyan/features/mushaf/data/svg_words.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
@@ -66,34 +69,33 @@ class HiddenPageData {
     this.verses,
     this.boxes,
     this.units,
-    this.textLess,
     this.markers,
-    this.lines,
-    this.fixed,
-    this.markerPieces,
-  );
+    this.lines, {
+    this.markerShapes = const [],
+    this.uncertified = 0,
+    required this.atHeader,
+  });
+
+  /// Whether ink with these bounds is where a surah's header or its basmala
+  /// is, by the page's lines alone.
+  final bool Function(Rect) atHeader;
+
+  /// The outlines of an SVG page's verse-end markers.
+  final List<ContourGeometry> markerShapes;
+
+  /// Words of an SVG page whose outlines do not add up to their box: whose
+  /// ink is whose is then not certain.
+  final int uncertified;
 
   final List<VerseKey> verses;
   final Map<MemoWord, List<Rect>> boxes;
   final Map<VerseKey, RevealUnits> units;
-
-  /// The bands (edition units) of the lines that hold no verse: a surah's
-  /// header, its basmala.
-  final List<Rect> textLess;
 
   /// The verse-end markers (edition units), a little beyond their ring.
   final List<Rect> markers;
 
   /// How the page's lines are cut.
   final InkLines lines;
-
-  /// The ink of the textless lines (edition units), by the line it is drawn
-  /// with: a tail of the basmala reaches past its line.
-  final List<(int, Rect)> fixed;
-
-  /// The markers' own outlines (SVG pages): one held by another line than
-  /// its marker's is drawn apart from it.
-  final List<Rect> markerPieces;
 
   /// Where [shot] draws the ink in [r] that line [line] holds.
   Rect drawnAt(PageShot shot, int line, Rect r) {
@@ -113,26 +115,24 @@ class HiddenPageData {
       on.top + (r.bottom - band.top) * k,
     );
   }
+}
 
-  /// The markers as [shot] draws them.
-  Iterable<Rect> markersOn(PageShot shot) sync* {
-    for (final m in markers) {
-      for (final line in lines.linesOfMarker(m.center)) {
-        yield drawnAt(shot, line, m);
-      }
-    }
-    for (final o in markerPieces) {
-      // One cut between two lines is drawn in part on each.
-      yield drawnAt(shot, lines.lineOfMark(o), o.inflate(0.8));
-      if (lines.whole) continue;
-      for (var j = 0; j < lines.tops.length; j++) {
-        if (o.bottom > lines.tops[j] && o.top < lines.bottoms[j] ||
-            lines.overflow.any((v) => v.$1 == j && v.$2.overlaps(o))) {
-          yield drawnAt(shot, j, o.inflate(0.8));
-        }
-      }
-    }
+/// The edition called [name]; of one the app does not know yet, a riwaya
+/// it does: they differ only in their packs.
+MushafEdition editionNamed(String name) =>
+    MushafEdition.values.asNameMap()[name] ?? MushafEdition.warsh;
+
+/// A pack root holding only [pack], as the installed pack of [edition].
+Directory packRootOf(Directory pack, MushafEdition edition) {
+  final root = Directory.systemTemp.createTempSync('hidden_audit');
+  final dir = Directory('${root.path}/packs/${PagePackSpec.of(edition).id}')
+    ..createSync(recursive: true);
+  for (final f in pack.absolute.listSync().whereType<File>()) {
+    Link('${dir.path}/${f.uri.pathSegments.last}').createSync(f.path);
   }
+  final done = File('${dir.path}/.installed');
+  if (!done.existsSync()) done.createSync();
+  return root;
 }
 
 class HiddenPages {
@@ -198,9 +198,9 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
   // The lines and, on each, whether a verse is there.
   final PageGeometryBands g;
   final overflow = <(int, Rect)>[];
-  var ink = const <Rect>[];
   final markers = <Rect>[];
-  var markerPieces = const <Rect>[];
+  String? svgText;
+  var shapes = const <ContourGeometry>[];
   final pieces = <Rect>[
     for (final rs in boxes.values) ...rs,
     for (final u in units.values)
@@ -239,6 +239,17 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
       cuts: await repo.lineCuts('madina1405', page),
     );
     g = (og.bandTops, og.bandBottoms, og.whole);
+    for (final o in await repo.oldLineOverflow(page)) {
+      overflow.add((
+        o.line,
+        Rect.fromLTRB(
+          o.x0.toDouble(),
+          o.y0.toDouble(),
+          o.x1.toDouble(),
+          o.y1.toDouble(),
+        ),
+      ));
+    }
     final last = <(int, int), GlyphRow>{};
     for (final r in await c.read(ayahInfoDatabaseProvider)!.page(page)) {
       final k = (r.suraNumber, r.ayahNumber);
@@ -270,13 +281,15 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     final svg = await c.read(pageStoreProvider).svg(page);
     final group = svg.indexOf('<g id="ayah_markers"');
     final text = svg.indexOf('<g id="content"');
-    ink = [for (final c in pageContourGeometry(svg).values) c.bounds];
-    final outlines = pageContourGeometry(
-      '${svg.substring(0, group)}<g id="content">'
-      '${svg.substring(group, text)}',
-    ).values.map((c) => c.bounds).toList();
+    svgText = svg;
+    shapes = [
+      ...pageContourGeometry(
+        '${svg.substring(0, group)}<g id="content">'
+        '${svg.substring(group, text)}',
+      ).values,
+    ];
+    final outlines = shapes.map((c) => c.bounds).toList();
     // Each marker is a ring with its ornament and number inside.
-    markerPieces = outlines;
     outlines.sort((a, b) => b.longestSide.compareTo(a.longestSide));
     final rings = <Rect>[];
     for (final o in outlines) {
@@ -324,13 +337,29 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
         .every((r) => b.center.dy < r.top);
   }
 
-  return HiddenPageData(verses, boxes, units, textLess, markers, lines, [
-    for (final b in ink)
-      if (atHeader(b)) (lines.lineOfMark(b), b),
-    if (ink.isEmpty)
-      for (final (line, r) in overflow)
-        if (textless((tops[line] + bottoms[line]) / 2)) (line, r),
-  ], markerPieces);
+  final words = inkUnitsOf(boxes, [
+    for (final MapEntry(key: v, value: u) in units.entries)
+      for (final piece in u.pieces)
+        for (final r in piece) (v, r),
+  ]);
+  final known = svgText == null
+      ? null
+      : svgWords(
+          svgText,
+          [...pageContourGeometry(svgText).values],
+          words,
+          page: '${edition.name}/$page',
+        );
+  return HiddenPageData(
+    verses,
+    boxes,
+    units,
+    markers,
+    lines,
+    markerShapes: shapes,
+    uncertified: svgText == null ? 0 : known?.wrong.length ?? words.length,
+    atHeader: atHeader,
+  );
 }
 
 typedef PageGeometryBands = (List<double>, List<double>, bool);
@@ -500,21 +529,8 @@ Future<PageShot> shootHidden(
   });
 }
 
-/// Ink left on a page with every word hidden.
-class Leftover {
-  Leftover(this.pixels, this.strongest, this.box);
-
-  /// Pixels unlike the ground, and how far the strongest is from it (0
-  /// to 765: the sum over the three channels).
-  final int pixels;
-  final int strongest;
-
-  /// Around the strongest pixel's surroundings (picture pixels).
-  final Rect? box;
-}
-
 /// How far the faint lines of memorization mode are from the ground, as
-/// [leftoverOf] counts it: two words' lines can lie on each other.
+/// [exactly] counts it: two words' lines can lie on each other.
 int faintOf(
   ProviderContainer c,
   ThemeModeId theme, {
@@ -551,6 +567,38 @@ bool markerInk(PageShot shot, HiddenPageData data) {
   );
 }
 
+/// The pieces of the page's ink that the app keeps as a header's or a
+/// basmala's though they are not of one: neither on the lines of one, nor
+/// (its name, or a kasra, that reaches past a cut) next to such a piece, as
+/// near as an eighth of a line.
+List<InkPart> keptInText(HiddenPageData data) {
+  final lines = data.lines;
+  final reach = (lines.bottoms.last - lines.tops.first) / lines.tops.length / 8;
+  final header = <Rect>[];
+  var rest = <InkPart>[];
+  for (final p in debugLastInk!.parts) {
+    if (p.unit != InkPart.fixed) continue;
+    // Beyond the page's edge, where nothing is drawn (Warsh, page 300).
+    if (p.bounds.right < -20) continue;
+    // A marker's number, printed with the text.
+    if (data.markers.any((m) => m.contains(p.bounds.center))) continue;
+    data.atHeader(p.bounds) ? header.add(p.bounds) : rest.add(p);
+  }
+  for (var more = true; more;) {
+    final next = [
+      for (final p in rest)
+        if (header.any((r) => r.overlaps(p.bounds.inflate(reach)))) p,
+    ];
+    more = next.isNotEmpty;
+    header.addAll([for (final p in next) p.bounds]);
+    rest = [
+      for (final p in rest)
+        if (!next.contains(p)) p,
+    ];
+  }
+  return rest;
+}
+
 /// How far a pixel must be from the ground to count.
 const inkThreshold = 36;
 
@@ -559,187 +607,158 @@ int _distance(PageShot s, int i, int r, int g, int b) =>
     (s.bytes.getUint8(i + 1) - g).abs() +
     (s.bytes.getUint8(i + 2) - b).abs();
 
-/// Measures the ink of [shot] outside the verse-end markers and the textless lines. The mode's own faint lines, up to [faint] from
-/// the ground, do not count.
-Leftover leftoverOf(PageShot shot, HiddenPageData data, {int faint = 0}) {
-  final w = shot.width, h = shot.height;
-  // The ground: the page's top left corner (its margin).
-  final r0 = shot.bytes.getUint8(0),
-      g0 = shot.bytes.getUint8(1),
-      b0 = shot.bytes.getUint8(2);
-  final skip = Uint8List(w * h);
-  void fill(Rect r, int v, [bool Function(int x, int y)? test]) {
-    for (
-      var y = math.max(0, r.top.floor());
-      y < math.min(h, r.bottom.ceil());
-      y++
-    ) {
-      for (
-        var x = math.max(0, r.left.floor());
-        x < math.min(w, r.right.ceil());
-        x++
-      ) {
-        if (test == null || test(x, y)) skip[y * w + x] = v;
-      }
-    }
-  }
-
-  for (final rs in data.boxes.values) {
-    for (final r in rs) {
-      final (a, b) = maskLine(maskBox(shot.toScreen(r)));
-      fill(Rect.fromPoints(a, b).inflate(3), 1);
-    }
-  }
-  for (final r in data.textLess) {
-    fill(shot.toScreen(r), 2);
-  }
-  for (final (line, r) in data.fixed) {
-    fill(data.drawnAt(shot, line, r.inflate(1)), 2);
-  }
-  for (final m in data.markersOn(shot)) {
-    fill(m, 2, (x, y) {
-      if (m.width < m.height * 0.6 || m.height < m.width * 0.6) return true;
-      final dx = (x + .5 - m.center.dx) / (m.width / 2);
-      final dy = (y + .5 - m.center.dy) / (m.height / 2);
-      return dx.abs() <= 1 && dy.abs() <= 1 && dx * dx + dy * dy <= 1.2;
-    });
-  }
-  var n = 0, best = 0, bx = 0, by = 0;
-  for (var y = 0; y < h; y++) {
-    for (var x = 0; x < w; x++) {
-      final k = skip[y * w + x];
-      if (k == 2) continue;
-      final d = _distance(shot, (y * w + x) * 4, r0, g0, b0);
-      if (d < inkThreshold || (k == 1 && d <= faint)) continue;
-      n++;
-      if (d > best) {
-        best = d;
-        bx = x;
-        by = y;
-      }
-    }
-  }
-  return Leftover(
-    n,
-    best,
-    n == 0
-        ? null
-        : Rect.fromCenter(
-            center: Offset(bx.toDouble(), by.toDouble()),
-            width: 160,
-            height: 120,
-          ),
-  );
-}
-
-/// The ink of the headers and basmalas (the lines that hold no verse) that
-/// is in [whole] and gone from [shot], in pixels.
-int headerLost(PageShot whole, PageShot shot, HiddenPageData data) {
-  if (data.lines.whole) return 0;
-  final r0 = shot.bytes.getUint8(0),
-      g0 = shot.bytes.getUint8(1),
-      b0 = shot.bytes.getUint8(2);
-  var n = 0;
-  for (final t in data.textLess) {
-    final r = shot.toScreen(t);
-    for (
-      var y = math.max(0, r.top.ceil());
-      y < math.min(shot.height, r.bottom.floor());
-      y++
-    ) {
-      for (var i = y * shot.width; i < (y + 1) * shot.width; i++) {
-        if (_distance(whole, i * 4, r0, g0, b0) > 330 &&
-            _distance(shot, i * 4, r0, g0, b0) < 200) {
-          n++;
-        }
-      }
-    }
-  }
-  return n;
-}
-
-/// Of a page with some words hidden: hidden ink still there, and shown ink
-/// gone, in pixels. Judged from the words' boxes alone, not from how the
-/// app shares the ink: by each connected piece of the whole page's ink that
-/// lies in boxes of one kind only. A piece in both kinds (letters of two
-/// words that touch, a mark between two words) is not judged.
-({int left, int cut, Rect? leftAt, Rect? cutAt}) partlyHidden(
+/// A page with [hidden] words and whole [verses] hidden (null: all) against
+/// what must be on it, piece of ink by piece of ink: [left], ink of [shot] that is none of the
+/// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot] not.
+Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
+  WidgetTester tester,
   PageShot whole,
   PageShot shot,
   HiddenPageData data, {
-  required Set<MemoWord> hidden,
-}) {
+  Set<MemoWord>? hidden,
+  Set<VerseKey> verses = const {},
+  required int faint,
+}) async {
+  final ink = debugLastInk!, lines = data.lines;
   final w = shot.width, h = shot.height;
-  // 1: a hidden word's box, 2: a shown one's, 4: a marker's.
-  final on = Uint8List(w * h);
-  void fill(Rect r, int v) {
-    for (
-      var y = math.max(0, r.top.floor());
-      y < math.min(h, r.bottom.ceil());
-      y++
-    ) {
-      for (
-        var x = math.max(0, r.left.floor());
-        x < math.min(w, r.right.ceil());
-        x++
-      ) {
-        on[y * w + x] |= v;
-      }
-    }
+  bool kept(InkPart p) {
+    if (p.unit < 0) return true;
+    final u = ink.units[p.unit];
+    return hidden != null &&
+        (u.word != 0
+            ? !hidden.contains((u.surah, u.ayah, u.word))
+            : !verses.contains((surah: u.surah, ayah: u.ayah)));
   }
 
-  for (final MapEntry(key: k, value: rs) in data.boxes.entries) {
-    for (final r in rs) {
-      final s = shot.toScreen(r);
-      fill(s.inflate(1), hidden.contains(k) ? 1 : 2);
+  Path shape(InkPart p) {
+    final runs = p.runs;
+    if (runs == null) return p.contour!.toPath();
+    final path = Path();
+    for (var i = 0; i < runs.length; i += 4) {
+      path.addRect(
+        Rect.fromLTRB(runs[i], runs[i + 1], runs[i + 2], runs[i + 3]),
+      );
     }
+    return path;
   }
-  for (final m in data.markersOn(shot)) {
-    fill(m, 4);
+
+  // A word's outlines on a line together: the holes of its letters are
+  // outlines too, that turn the other way.
+  final together = <(int, int), (Rect, Path)>{};
+  void add(int line, int unit, Rect b, Path path) {
+    final (all, to) = together[(line, unit)] ?? (b, Path());
+    together[(line, unit)] = (
+      all.expandToInclude(b),
+      to..addPath(path, Offset.zero),
+    );
   }
-  // Verses without word boxes: shown or hidden whole, not judged here.
-  final r0 = shot.bytes.getUint8(0),
-      g0 = shot.bytes.getUint8(1),
-      b0 = shot.bytes.getUint8(2);
-  var left = 0, cut = 0;
-  Rect? leftAt, cutAt;
-  final seen = Uint8List(w * h);
-  bool inked(PageShot p, int i) => _distance(p, i * 4, r0, g0, b0) > 330;
-  for (var start = 0; start < w * h; start++) {
-    if (seen[start] != 0 || !inked(whole, start)) continue;
-    seen[start] = 1;
-    final piece = [start];
-    var inHidden = 0, inShown = 0, inMarker = 0, there = 0;
-    for (var n = 0; n < piece.length; n++) {
-      final i = piece[n], k = on[i];
-      if (k & 4 != 0) inMarker++;
-      if (k & 3 == 1) inHidden++;
-      if (k & 3 == 2) inShown++;
-      if (inked(shot, i)) there++;
-      final x = i % w, y = i ~/ w;
-      for (var v = math.max(0, y - 1); v <= math.min(h - 1, y + 1); v++) {
-        for (var u = math.max(0, x - 1); u <= math.min(w - 1, x + 1); u++) {
-          final j = v * w + u;
-          if (seen[j] != 0 || !inked(whole, j)) continue;
-          seen[j] = 1;
-          piece.add(j);
+
+  for (final p in ink.parts) {
+    if (kept(p)) add(p.line, p.unit, p.bounds, shape(p));
+  }
+  for (final c in data.markerShapes) {
+    add(lines.lineOfMark(c.bounds), InkPart.marker, c.bounds, c.toPath());
+  }
+  final parts = [
+    for (final MapEntry(key: (line, _), value: (b, path)) in together.entries)
+      (line, b, path),
+  ];
+  // Red: where kept ink may be, with its rim; green: where it must be.
+  final bytes = (await tester.runAsync(() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final may = Paint()
+      ..color = const Color(0xFFFF0000)
+      ..blendMode = BlendMode.plus;
+    final rim = Paint()
+      ..color = const Color(0xFFFF0000)
+      ..blendMode = BlendMode.plus
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    final must = Paint()
+      ..color = const Color(0xFF00FF00)
+      ..blendMode = BlendMode.plus;
+    for (final (own, b, path) in parts) {
+      void at(int line, {Rect? clip}) {
+        final to = data.drawnAt(shot, line, b);
+        if (b.width <= 0 || b.height <= 0) return;
+        canvas.save();
+        if (clip != null) canvas.clipRect(data.drawnAt(shot, line, clip));
+        canvas
+          ..translate(to.left, to.top)
+          ..scale(to.width / b.width, to.height / b.height)
+          ..translate(-b.left, -b.top)
+          ..drawPath(path, may)
+          ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height);
+        if (clip == null) canvas.drawPath(path, must);
+        canvas.restore();
+      }
+
+      at(own);
+      if (lines.whole) continue;
+      // One cut between two lines is drawn in part on each.
+      for (var j = 0; j < lines.tops.length; j++) {
+        if (j == own) continue;
+        final band = Rect.fromLTRB(-50, lines.tops[j], 2e3, lines.bottoms[j]);
+        for (final r in [
+          band,
+          for (final (line, r) in lines.overflow)
+            if (line == j) r.inflate(0.6),
+        ]) {
+          if (r.overlaps(b.inflate(0.6))) at(j, clip: r.inflate(0.4));
         }
       }
     }
-    if (inMarker > 0) continue;
-    final gone = piece.length - there;
-    final at = Rect.fromCenter(
-      center: Offset((start % w).toDouble(), (start ~/ w).toDouble()),
-      width: 200,
-      height: 120,
-    );
-    if (inHidden >= piece.length * 0.9 && there > piece.length * 0.1) {
-      left += there;
-      leftAt ??= at;
-    } else if (inShown >= piece.length * 0.9 && gone > piece.length * 0.1) {
-      cut += gone;
-      cutAt ??= at;
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(w, h);
+    final d = await image.toByteData();
+    image.dispose();
+    picture.dispose();
+    return d!;
+  }))!;
+  final line = Uint8List(w * h);
+  for (final rs in data.boxes.values) {
+    for (final r in rs) {
+      final (a, b) = maskLine(maskBox(shot.toScreen(r)));
+      final on = Rect.fromPoints(a, b).inflate(3);
+      for (
+        var y = math.max(0, on.top.floor());
+        y < math.min(h, on.bottom);
+        y++
+      ) {
+        for (
+          var x = math.max(0, on.left.floor());
+          x < math.min(w, on.right);
+          x++
+        ) {
+          line[y * w + x] = 1;
+        }
+      }
     }
   }
-  return (left: left, cut: cut, leftAt: leftAt, cutAt: cutAt);
+  final r0 = shot.bytes.getUint8(0),
+      g0 = shot.bytes.getUint8(1),
+      b0 = shot.bytes.getUint8(2);
+  var left = 0, lost = 0;
+  Rect? leftAt, lostAt;
+  Rect near(int i) => Rect.fromCenter(
+    center: Offset((i % w).toDouble(), (i ~/ w).toDouble()),
+    width: 160,
+    height: 120,
+  );
+  for (var i = 0; i < w * h; i++) {
+    final d = _distance(shot, i * 4, r0, g0, b0);
+    if (bytes.getUint8(i * 4) == 0) {
+      if (d < inkThreshold || line[i] == 1 && d <= faint) continue;
+      left++;
+      leftAt ??= near(i);
+    } else if (bytes.getUint8(i * 4 + 1) > 250) {
+      // Wholly inside the outline, dark on the whole page, and not here.
+      if (_distance(whole, i * 4, r0, g0, b0) > 330 && d < 200) {
+        lost++;
+        lostAt ??= near(i);
+      }
+    }
+  }
+  return (left: left, lost: lost, leftAt: leftAt, lostAt: lostAt);
 }
