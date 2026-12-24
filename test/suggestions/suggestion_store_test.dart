@@ -75,7 +75,7 @@ void main() {
       },
     );
     final old = UserDatabase(raw);
-    // A fresh file is created at 14; the upgrade path is guarded, so it
+    // A fresh file is created at 15; the upgrade path is guarded, so it
     // also runs on a database that already has the tables.
     expect(old.schemaVersion, 15);
     await old.customSelect('SELECT 1').get();

@@ -236,6 +236,10 @@ Widget _wizardApp({Key? boundaryKey}) => ProviderScope(
     editionPagesProvider.overrideWith(
       (ref, edition) async => _index.madina1441,
     ),
+    installedEditionsProvider.overrideWithValue(const {
+      MushafEdition.madina1441,
+      MushafEdition.shamarly,
+    }),
     todayProvider.overrideWith(_FixedToday.new),
   ],
   child: _materialApp(const NewKhatmaScreen(), boundaryKey: boundaryKey),

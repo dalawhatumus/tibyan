@@ -170,7 +170,8 @@ final unitStartsProvider =
     );
 
 /// A khatma's state as the screens show it: in the pages of its own mushaf
-/// (or, for one that follows it, the edition being read), from the engine's verse coverage and the planner's portion.
+/// (or, for one that follows it, the edition being read), from the engine's
+/// verse coverage and the planner's portion.
 class KhatmaStatus {
   KhatmaStatus({
     required this.row,
@@ -1271,8 +1272,10 @@ class KhatmaService {
     if (page == null) return '/khatma';
     final from = editionNamed(uri.queryParameters['edition'] ?? '');
     // The widget's page of a khatma read in its own mushaf opens there.
-    final primary = await (await _book).primary();
-    if (primary != null && _editionOf(primary) == from) await _open(from);
+    if (from != _ref.read(editionProvider)) {
+      final primary = await (await _book).primary();
+      if (primary != null && _editionOf(primary) == from) await _open(from);
+    }
     final now = _ref.read(editionProvider);
     final pages = await pagesIn(page, from, now);
     return mushafLocation(

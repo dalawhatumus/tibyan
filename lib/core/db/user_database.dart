@@ -293,7 +293,7 @@ class UserDatabase extends _$UserDatabase {
           ).get())
             r.read<String>('name'),
         };
-        if (!have.contains(khatmas.editionOwn.name)) {
+        if (have.isNotEmpty && !have.contains(khatmas.editionOwn.name)) {
           await m.addColumn(khatmas, khatmas.editionOwn);
         }
       }

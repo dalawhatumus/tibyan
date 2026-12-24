@@ -38,7 +38,8 @@ String formatMinutes(BuildContext context, int minutes) =>
         .formatTimeOfDay(TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60));
 
 /// The khatmas open, the primary one first; one of them ([selectedPlanId])
-/// with today's portion, progress, catch-up and the reminder. Reports and the tadabbur journal open from the bar.
+/// with today's portion, progress, catch-up and the reminder. Reports and
+/// the tadabbur journal open from the bar.
 class KhatmaScreen extends ConsumerStatefulWidget {
   const KhatmaScreen({super.key, this.selectedPlanId});
 
