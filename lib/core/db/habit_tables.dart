@@ -99,6 +99,13 @@ class Khatmas extends Table with SyncColumns {
 
   /// A catch-up the reader chose (JSON), or null.
   TextColumn get recovery => text().nullable()();
+
+  // v15 (several khatmas).
+
+  /// Whether the khatma is read in [edition], its own mushaf: its pages are
+  /// shown in it and continuing opens it. False (every khatma made before
+  /// v15) follows the mushaf open, as those always did.
+  BoolColumn get editionOwn => boolean().withDefault(const Constant(false))();
 }
 
 /// A stretch a khatma was paused: its days are not counted.

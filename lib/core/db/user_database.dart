@@ -159,7 +159,7 @@ class UserDatabase extends _$UserDatabase {
   UserDatabase.open() : super(driftDatabase(name: 'user'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -282,6 +282,19 @@ class UserDatabase extends _$UserDatabase {
         }
         if (!have.contains('feature_usage')) {
           await m.createTable(featureUsages);
+        }
+      }
+      if (from < 15) {
+        // Several khatmas, each in its own mushaf. A table made by an
+        // earlier step of this same upgrade already has the column.
+        final have = {
+          for (final r in await customSelect(
+            'PRAGMA table_info("khatma")',
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains(khatmas.editionOwn.name)) {
+          await m.addColumn(khatmas, khatmas.editionOwn);
         }
       }
     },

@@ -268,8 +268,11 @@ class KhatmahEngine {
   ];
 
   /// Keeps exactly one primary khatma among the open ones: when none is
-  /// (the primary one was completed or deleted), the oldest open one
-  /// takes its place. Returns only the khatmas that changed.
+  /// (the primary one was completed or deleted), the oldest active one
+  /// (or, with none active, the oldest paused) takes its place. Two devices
+  /// may each have made one: the later steps down as it does in
+  /// [setPrimary], so reading never counts at once for both. Returns only
+  /// the khatmas that changed.
   List<Khatmah> ensurePrimary(List<Khatmah> all) {
     final open = [
       for (final k in all)
@@ -286,7 +289,7 @@ class KhatmahEngine {
     }
     if (primaries.length == 1 || open.isEmpty) return changed;
     if (primaries.isEmpty) {
-      final first = open.first;
+      final first = open.where((k) => k.isActive).firstOrNull ?? open.first;
       changed.add(
         first.copyWith(
           isPrimary: true,
@@ -299,7 +302,14 @@ class KhatmahEngine {
     }
     // More than one: the oldest stays.
     for (final k in primaries.skip(1)) {
-      changed.add(k.copyWith(isPrimary: false));
+      changed.add(
+        k.copyWith(
+          isPrimary: false,
+          counting: k.counting == CountingMode.auto
+              ? CountingMode.ask
+              : k.counting,
+        ),
+      );
     }
     return changed;
   }

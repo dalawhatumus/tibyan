@@ -117,6 +117,7 @@ class KhatmahStore {
       aheadChoice: enumNamed(AheadChoice.values, r.aheadChoice),
       recovery: RecoveryChoice.fromJson(r.recovery),
       edition: r.edition,
+      editionOwn: r.editionOwn,
       reminderTime: r.reminderTime,
       pauses: [
         for (final p in pauses)
@@ -134,6 +135,7 @@ class KhatmahStore {
   KhatmasCompanion _columns(Khatmah k) => KhatmasCompanion(
     title: Value(k.title),
     edition: Value(k.edition),
+    editionOwn: Value(k.editionOwn),
     unit: Value(k.unit.name),
     startDate: Value(k.startDate.key),
     // The old column is required: an open-ended khatma keeps its start.
