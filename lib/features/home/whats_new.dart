@@ -594,7 +594,11 @@ class _CardButton extends StatelessWidget {
                 minimumSize: const Size(64, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-        child: Text(label, semanticsLabel: '$label: $of'),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          semanticsLabel: '$label: $of',
+        ),
       ),
     );
   }
