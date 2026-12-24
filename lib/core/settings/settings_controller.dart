@@ -8,7 +8,8 @@ import '../crash/crash_reporting.dart';
 import '../theme/app_theme.dart';
 import '../theme/interface_style.dart';
 import '../theme/theme_registry.dart';
-import '../../features/home/whats_new.dart' show whatsNewId, whatsNewSeenKey;
+import '../../features/home/whats_new_seen.dart'
+    show markWhatsNewSeen, whatsNewSeenKey;
 import '../../features/khatma/domain/khatmah.dart' show CountingMode;
 import 'app_settings.dart';
 
@@ -367,9 +368,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> completeOnboarding() async {
     state = state.copyWith(onboardingDone: true);
-    await _prefs.setBool(_kOnboarding, true);
     // A new reader meets everything at once: no «what's new» for them.
-    await _prefs.setString(whatsNewSeenKey, whatsNewId);
+    // Kept first, so a stop between the two never makes them an old one.
+    await markWhatsNewSeen(_prefs);
+    await _prefs.setBool(_kOnboarding, true);
   }
 
   Future<void> setEdition(MushafEdition edition) async {

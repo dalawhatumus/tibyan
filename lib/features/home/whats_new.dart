@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/interface_style.dart';
@@ -11,14 +10,9 @@ import '../../core/ui/meta_separator.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 import '../../l10n/app_localizations.dart';
+import 'whats_new_seen.dart';
 
-/// The «what's new» notes: shown once after an update that brings them,
-/// never on a first install (the reader is new to all of it), and from
-/// the settings at any time. Bump [whatsNewId] when the list changes.
-const whatsNewId = 'build-42b';
-
-/// Where the last notes seen are remembered.
-const whatsNewSeenKey = 'app.whatsNewSeen';
+export 'whats_new_seen.dart';
 
 typedef WhatsNewItem = ({IconData icon, String title, String body});
 
@@ -105,17 +99,6 @@ List<WhatsNewGroup> whatsNewGroups(AppLocalizations l) => [
     ],
   ),
 ];
-
-/// Whether the notes should open now: the reader has used the app before
-/// (onboarding done) and has not seen these notes.
-bool shouldShowWhatsNew(SharedPreferences prefs) =>
-    (prefs.getBool('settings.onboardingDone') ?? false) &&
-    prefs.getString(whatsNewSeenKey) != whatsNewId;
-
-/// Marks the notes as seen (also on a first install, so they never show
-/// for what the reader meets anyway).
-Future<void> markWhatsNewSeen(SharedPreferences prefs) =>
-    prefs.setString(whatsNewSeenKey, whatsNewId);
 
 /// Opens the notes once per update, after the first frame of [context].
 void maybeShowWhatsNew(BuildContext context, WidgetRef ref) {
