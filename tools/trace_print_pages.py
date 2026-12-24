@@ -51,10 +51,11 @@ import riwayat as R
 # before: PDF pages before page 1;
 # left: the picture column that is x = 0 of the page (odd, even);
 # discs: centre of the text disc of pages 1 and 2;
+# seen: verses whose printed number was read by eye (its digits touch);
 # markers: a page and box of a marker clear of letters (usual and larger size).
 PRINTS = {
     'sousi': dict(before=3, left=(166.0, 347.0),
-                  discs={1: (556, 1160), 2: (976, 1160)},
+                  discs={1: (556, 1160), 2: (976, 1160)}, seen={(2, 277)},
                   markers={False: (297, (920, 638, 971, 710)),
                            True: (62, (686, 315, 740, 390))}),
 }
@@ -515,6 +516,7 @@ def pack(riwaya, last=604):
                 if edges[0] < (q[1] + q[3]) / 2 < edges[-1]:
                     a, b = extent.get(j, (999, 0))
                     extent[j] = (min(a, q[0] - 1), max(b, q[2] + 1))
+        ink, _ = B.read_page(svg)
         verses, parts, at = [], [], {}
         for j in range(len(centres)):
             if j in new:
@@ -536,7 +538,8 @@ def pack(riwaya, last=604):
                 verses.append((surah, ayah, parts, m['cx'], m['cy']))
                 at[(surah, ayah)] = True
                 parts, b = [], cut
-            if b - a > 9:                         # more than the margin is left
+            if any(edges[j] < (q[1] + q[3]) / 2 < edges[j + 1] and (q[0] + q[2]) / 2 < b
+                   and q[3] - q[1] > 4 for q, _ in ink):   # letters after the last marker
                 parts.append((a, edges[j], b, edges[j + 1]))
         assert not rows, (n, 'markers on a surah line', rows)
         if parts:
@@ -553,31 +556,39 @@ def outline_text(parts, opening):
 
 
 def check_numbers(numbers):
-    """Every printed number against its place in the count: its digits are
-    compared with the average picture of each digit over all markers.
-    Returns the markers whose nearest digit is another one."""
+    """Every printed number against its place in the count: each digit must
+    look like others that are counted as the same digit. Returns the markers
+    whose digit has another digit's look, or whose digits touch: these are
+    looked at by eye (PRINTS, seen)."""
     size = (24, 16)
 
     def cell(c):
-        a = np.array(c, float) / 4
-        z = np.zeros(size)
+        a = np.array(c, np.float32) / 4
+        ys, xs = np.where(a > .4)
+        a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        z = np.zeros(size, np.float32)
         h, w = min(a.shape[0], size[0]), min(a.shape[1], size[1])
         y, x = (size[0] - h) // 2, (size[1] - w) // 2
         z[y:y + h, x:x + w] = a[:h, :w]
-        return ndi.gaussian_filter(z, .8)
-    bad, seen = [], {}
+        return ndi.gaussian_filter(z, .8).ravel()
+    bad, cells, names, where = [], [], [], []
     for n, s, a, m in numbers:
         if len(str(a)) != len(m['crops']):
             bad.append((n, s, a, f'{len(m["crops"])} digits printed'))
             continue
         for d, c in zip(str(a), m['crops']):
-            seen.setdefault(d, []).append((cell(c), n, s, a))
-    mean = {d: np.median([c for c, *_ in v], axis=0) for d, v in seen.items()}
-    for d, v in seen.items():
-        for c, n, s, a in v:
-            near = min(mean, key=lambda k: float(((mean[k] - c) ** 2).sum()))
-            if near != d:
-                bad.append((n, s, a, f'{d} looks like {near}'))
+            cells.append(cell(c))
+            names.append(d)
+            where.append((n, s, a))
+    cells, names = np.array(cells), np.array(names)
+    sq = (cells ** 2).sum(1)
+    for i in range(0, len(cells), 1000):
+        far = sq[i:i + 1000, None] + sq[None] - 2 * cells[i:i + 1000] @ cells.T
+        far[np.arange(len(far)), np.arange(i, i + len(far))] = np.inf
+        for k, near in enumerate(np.argpartition(far, 5, 1)[:, :5], i):
+            look = collections.Counter(names[near]).most_common(1)[0][0]
+            if look != names[k]:
+                bad.append((*where[k], f'{names[k]} looks like {look}'))
     return bad
 
 
@@ -587,7 +598,7 @@ def write(riwaya):
     wrong = check_numbers(numbers)
     print(f'{riwaya}: {len(pages)} pages, {len(numbers)} markers, {sum(counts.values())} verses in '
           f'{len(counts)} surahs; numbers that do not read as counted: {wrong}')
-    assert len(counts) == 114 and not wrong
+    assert len(counts) == 114 and all(w[1:3] in P['seen'] for w in wrong)
     stamp = dict(date_time=(1980, 1, 1, 0, 0, 0))
     with zipfile.ZipFile(R.RCACHE / f'{name}-kfqc-svg.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         for p in pages:
