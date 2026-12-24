@@ -465,10 +465,10 @@ def ring(parts):
     return [(x1, y0), (x1, y1), *below, (x0, y1), (x0, y0)]
 
 
-def pack(riwaya):
+def pack(riwaya, last=604):
     """Verse numbers and outlines from the markers and banners, and the
     two zips. Returns the verses by page for the checks."""
-    pages = [json.loads((work_dir(riwaya) / f'{n:03d}.json').read_text()) for n in range(1, 605)]
+    pages = [json.loads((work_dir(riwaya) / f'{n:03d}.json').read_text()) for n in range(1, last + 1)]
     orn = ornament()
     bare = {p['page']: page_svg(p, orn) for p in pages}
 
@@ -488,7 +488,7 @@ def pack(riwaya):
             new = {0: True}
         else:
             centres = [first + j * pitch for j in range(15)]
-            cuts, _ = L.svg_page_cuts_by_line(svg, first, pitch)
+            cuts = row_cuts(svg, centres)
             head, new = {0} if basmala_next else set(), {}
             basmala_next = False
 
