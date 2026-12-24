@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../hifz/domain/memorize_session.dart';
 import '../../data/page_ink.dart';
+import '../../data/writing_lines.dart';
 import 'page_interaction.dart';
 import 'mushaf_page.dart' show VerseKey;
 
@@ -340,5 +341,40 @@ void paintHiddenLines(Canvas canvas, Iterable<Rect> boxes, Color line) {
     if (m.width <= 6) continue;
     final (a, z) = maskLine(m);
     canvas.drawLine(a, z, stroke);
+  }
+}
+
+/// [writingLines] for the words [states] hides.
+List<WritingLine> writingLinesOn({
+  required List<InkUnit> units,
+  required List<UnitState> states,
+  required InkLines lines,
+  required List<double> centres,
+  required double pitch,
+  required Iterable<Rect> markers,
+}) => writingLines(
+  units: units,
+  hidden: (i) => states[i] != UnitState.shown,
+  lines: lines,
+  centres: centres,
+  pitch: pitch,
+  markers: markers,
+  cues: [
+    for (final (i, u) in units.indexed)
+      if (states[i] == UnitState.cue) cueRect(u.rects),
+  ],
+);
+
+/// Draws writing lines, their ends on screen.
+void paintWritingLines(
+  Canvas canvas,
+  Iterable<(Offset, Offset)> lines,
+  Color color,
+) {
+  final stroke = Paint()
+    ..color = color
+    ..strokeWidth = 1.2;
+  for (final (a, b) in lines) {
+    canvas.drawLine(a, b, stroke);
   }
 }

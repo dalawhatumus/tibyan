@@ -12,6 +12,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/duotone.dart';
 import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
 import '../fit_width_scroll.dart';
 import 'mushaf_page.dart';
 import 'theme_art.dart';
@@ -56,6 +57,7 @@ class PageInteraction {
     this.wordOverlay,
     this.coveredWords = const {},
     this.cueWords = const {},
+    this.hiddenPlace = HiddenPlace.blank,
     this.onPickDrag,
     this.glow,
     this.selectionMark,
@@ -75,6 +77,9 @@ class PageInteraction {
 
   /// Those of [coveredWords] whose first letter stays as a cue.
   final Set<MemoWord> cueWords;
+
+  /// Memorization mode: what is in the place of the hidden words.
+  final HiddenPlace hiddenPlace;
 
   /// Memorization mode: a long press, then a drag across words; the
   /// points where it began and where it is now, in edition units as for
@@ -235,6 +240,7 @@ class PageInteraction {
     wordOverlay: wordOverlay,
     coveredWords: coveredWords,
     cueWords: cueWords,
+    hiddenPlace: hiddenPlace,
     onPickDrag: onPickDrag,
     glow: glow,
     selectionMark: selectionMark,

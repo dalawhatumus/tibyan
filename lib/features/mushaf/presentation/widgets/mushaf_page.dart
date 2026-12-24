@@ -18,6 +18,7 @@ import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/compiled_svg.dart';
 import '../../data/page_ink.dart';
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
 import '../../mushaf_providers.dart';
 import '../fit_width_scroll.dart';
 import 'hidden_words.dart';
@@ -771,7 +772,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     for (final (line, path) in geometry.overflow) {
       overflow.putIfAbsent(line, () => []).add(parseOutline(path));
     }
-    final viewBox = _viewBox(svg);
+    final viewBox = svgViewBox(svg);
     await tajweed;
     return (
       info,
@@ -1085,6 +1086,20 @@ class _MushafPageState extends ConsumerState<MushafPage> {
               );
               if (states != null) _readInk(words, units, inkLines);
             }
+            final writing = states == null || x.hiddenPlace != HiddenPlace.lines
+                ? const <WritingLine>[]
+                : writingLinesOn(
+                    units: units,
+                    states: states,
+                    lines: inkLines!,
+                    centres: lineGeometry.centres,
+                    pitch: geometry.pitch,
+                    markers: [
+                      for (final v in verses)
+                        if (v.marker case final m?)
+                          Rect.fromCircle(center: m, radius: markerR),
+                    ],
+                  );
             final pageInk = _inkKey?.$1 == _loadId ? _ink : null;
             final look = x.markerLook;
             final ink = tokens.mode.isLight ? null : tokens.colors.ink;
@@ -1382,47 +1397,75 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             );
                           }
 
+                          void drawInk() {
+                            if (art != null) {
+                              canvas.drawImageRect(
+                                art,
+                                _imageRect(art),
+                                Offset.zero & layout.size,
+                                Paint(),
+                              );
+                            } else {
+                              // Not baked yet: draw the picture itself, line
+                              // band by line band.
+                              layout.paintBands(
+                                canvas,
+                                emphasis: x.emphasisLines,
+                                (c, bold, line) => _paintInk(
+                                  c,
+                                  picture: picture.picture,
+                                  viewBox: viewBox,
+                                  ink: ink,
+                                  bold: bold,
+                                  line: line,
+                                  divineColor: x.divineColor,
+                                  divineNames: x.divineNames,
+                                  divineByLine: divineByLine,
+                                  tajweedByLine: tajweedByLine,
+                                ),
+                              );
+                            }
+                          }
+
                           // Memorization mode: where its hidden words sit,
                           // under the letters shown.
-                          if (states != null && x.coveredWords.isNotEmpty) {
-                            paintHiddenLines(
-                              canvas,
-                              hiddenLineBoxes(x, units).map(toScreen),
-                              tokens.colors.border.withValues(alpha: 0.7),
-                            );
+                          if (states != null) {
+                            switch (x.hiddenPlace) {
+                              case HiddenPlace.blank:
+                                paintHiddenLines(
+                                  canvas,
+                                  hiddenLineBoxes(x, units).map(toScreen),
+                                  tokens.colors.border.withValues(alpha: 0.7),
+                                );
+                              case HiddenPlace.lines:
+                                paintWritingLines(canvas, [
+                                  for (final (:row, :from, :to) in writing)
+                                    (
+                                      layout.toScreen(from, line: row),
+                                      layout.toScreen(to, line: row),
+                                    ),
+                                ], tokens.colors.muted.withValues(alpha: 0.6));
+                              case HiddenPlace.faint:
+                                canvas.saveLayer(
+                                  null,
+                                  Paint()
+                                    ..color = const Color.from(
+                                      alpha: faintInk,
+                                      red: 0,
+                                      green: 0,
+                                      blue: 0,
+                                    ),
+                                );
+                                drawInk();
+                                canvas.restore();
+                            }
                           }
                           // Hidden words are erased from the page's ink (and
                           // from what lies under it), in a layer of its own:
                           // nothing is painted over the page.
                           if (states != null) canvas.saveLayer(null, Paint());
                           drawEach(underItems);
-                          if (art != null) {
-                            canvas.drawImageRect(
-                              art,
-                              _imageRect(art),
-                              Offset.zero & layout.size,
-                              Paint(),
-                            );
-                          } else {
-                            // Not baked yet: draw the picture itself, line
-                            // band by line band.
-                            layout.paintBands(
-                              canvas,
-                              emphasis: x.emphasisLines,
-                              (c, bold, line) => _paintInk(
-                                c,
-                                picture: picture.picture,
-                                viewBox: viewBox,
-                                ink: ink,
-                                bold: bold,
-                                line: line,
-                                divineColor: x.divineColor,
-                                divineNames: x.divineNames,
-                                divineByLine: divineByLine,
-                                tajweedByLine: tajweedByLine,
-                              ),
-                            );
-                          }
+                          drawInk();
                           // A word's own letters in another colour: the
                           // baked ink, recoloured, inside the word's box.
                           if (art != null) {
@@ -1562,18 +1605,14 @@ class _MushafPageState extends ConsumerState<MushafPage> {
 
   /// Verse-end marker radius in page units (smaller on pages 1 and 2).
   double get markerR => widget.page <= 2 ? 6.6 : 8.4;
+}
 
-  static Rect _viewBox(String svg) {
-    final m = RegExp(r'viewBox="([\d.\s-]+)"').firstMatch(svg);
-    if (m == null) return const Rect.fromLTWH(0, 0, 345, 550);
-    final v = m
-        .group(1)!
-        .trim()
-        .split(RegExp(r'\s+'))
-        .map(double.parse)
-        .toList();
-    return Rect.fromLTWH(v[0], v[1], v[2], v[3]);
-  }
+/// The page's viewBox in user units.
+Rect svgViewBox(String svg) {
+  final m = RegExp(r'viewBox="([\d.\s-]+)"').firstMatch(svg);
+  if (m == null) return const Rect.fromLTWH(0, 0, 345, 550);
+  final v = m.group(1)!.trim().split(RegExp(r'\s+')).map(double.parse).toList();
+  return Rect.fromLTWH(v[0], v[1], v[2], v[3]);
 }
 
 /// The page without its printed verse-end markers. In these files the

@@ -16,6 +16,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/page_ink.dart';
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
 import '../../mushaf_providers.dart';
 import '../fit_width_scroll.dart';
 import 'hidden_words.dart';
@@ -77,6 +78,20 @@ class PageGeometry {
   final bool whole;
 
   int get lines => centres.length;
+
+  /// From one line to the next.
+  double get pitch => boxHalfHeight / 0.42;
+
+  /// The lines as the ink of the page is read by them.
+  InkLines get inkLines => InkLines(
+    tops: bandTops,
+    bottoms: bandBottoms,
+    whole: whole,
+    overflow: [
+      for (final MapEntry(key: line, value: rects) in overflow.entries)
+        for (final r in rects) (line, r),
+    ],
+  );
 }
 
 /// Room a page spread in strips keeps above its first line and below its
@@ -699,16 +714,7 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
             var units = const <InkUnit>[];
             List<UnitState>? states;
             final g = data.geometry;
-            final inkLines = InkLines(
-              tops: g.bandTops,
-              bottoms: g.bandBottoms,
-              whole: g.whole,
-              overflow: [
-                for (final MapEntry(key: line, value: rects)
-                    in g.overflow.entries)
-                  for (final r in rects) (line, r),
-              ],
-            );
+            final inkLines = g.inkLines;
             if (x.hidden != null || x.coveredWords.isNotEmpty) {
               final words =
                   ref.watch(pageWordBoxesProvider(widget.page)).value ??
@@ -864,9 +870,30 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                           layout: layout,
                           // Memorization mode: where the hidden words sit.
                           hiddenLines: [
-                            for (final r in hiddenLineBoxes(x, units))
-                              layout.toScreenRect(r),
+                            if (x.hiddenPlace == HiddenPlace.blank)
+                              for (final r in hiddenLineBoxes(x, units))
+                                layout.toScreenRect(r),
                           ],
+                          writing: [
+                            if (states != null &&
+                                x.hiddenPlace == HiddenPlace.lines)
+                              for (final (:row, :from, :to) in writingLinesOn(
+                                units: units,
+                                states: states,
+                                lines: inkLines,
+                                centres: g.centres,
+                                pitch: g.pitch,
+                                markers: markers.values,
+                              ))
+                                (
+                                  layout.toScreen(from, line: row),
+                                  layout.toScreen(to, line: row),
+                                ),
+                          ],
+                          writingColor: tokens.colors.muted.withValues(
+                            alpha: 0.6,
+                          ),
+                          faint: x.hiddenPlace == HiddenPlace.faint,
                           lineColor: tokens.colors.border.withValues(
                             alpha: 0.7,
                           ),
@@ -1016,6 +1043,9 @@ class _ImagePagePainter extends CustomPainter {
     this.erase,
     this.hiddenLines = const [],
     this.lineColor,
+    this.writing = const [],
+    this.writingColor,
+    this.faint = false,
     this.markerPixels = const [],
     this.divineNames = const [],
     this.divineColor,
@@ -1043,6 +1073,13 @@ class _ImagePagePainter extends CustomPainter {
   /// shown.
   final List<Rect> hiddenLines;
   final Color? lineColor;
+
+  /// The lines to write the hidden words on, their ends on screen.
+  final List<(Offset, Offset)> writing;
+  final Color? writingColor;
+
+  /// The hidden words stay, very faint.
+  final bool faint;
 
   /// Each marker's image box and screen box, drawn again after the hidden
   /// words are erased so verse numbers stay visible.
@@ -1074,6 +1111,21 @@ class _ImagePagePainter extends CustomPainter {
     // Hidden words are erased from the page's ink (and what lies under it)
     // in a layer of its own: nothing is painted over the page.
     if (lineColor case final c?) paintHiddenLines(canvas, hiddenLines, c);
+    if (writingColor case final c?) paintWritingLines(canvas, writing, c);
+    if (erase != null && faint) {
+      canvas.saveLayer(
+        null,
+        Paint()
+          ..color = const Color.from(
+            alpha: faintInk,
+            red: 0,
+            green: 0,
+            blue: 0,
+          ),
+      );
+      _paintInk(canvas);
+      canvas.restore();
+    }
     if (erase != null) canvas.saveLayer(null, Paint());
     if (shadeColor != null) {
       paintVerseBoxes(canvas, shaded, shadeColor!, stroke: 0.5, radius: 5);
@@ -1092,28 +1144,7 @@ class _ImagePagePainter extends CustomPainter {
       );
     }
     if (erase == null) _paintUnderMarkers(canvas);
-    final paint = Paint()
-      ..filterQuality = pageFilterQuality(alphaInk: alphaInk);
-    if (ink != null) {
-      paint.colorFilter = inkFilter(ink!, alphaInk: alphaInk);
-    }
-    layout.paint(canvas, image, paint, emphasis: emphasis);
-    final divine = divineColor;
-    if (divine != null) {
-      final tintPaint = Paint()
-        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
-        ..colorFilter = inkFilter(divine, alphaInk: alphaInk);
-      for (final r in divineNames) {
-        canvas.drawImageRect(image, r, layout.toScreenRect(r), tintPaint);
-      }
-    }
-    final tints = <Color, Paint>{};
-    for (final (r, colour) in tajweed) {
-      final tint = tints[colour] ??= Paint()
-        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
-        ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
-      canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
-    }
+    final paint = _paintInk(canvas);
     if (erase != null) {
       erase.mask.erase(
         canvas,
@@ -1148,6 +1179,33 @@ class _ImagePagePainter extends CustomPainter {
     }
   }
 
+  /// The page's ink with its colours; gives back the ink's own paint.
+  Paint _paintInk(Canvas canvas) {
+    final paint = Paint()
+      ..filterQuality = pageFilterQuality(alphaInk: alphaInk);
+    if (ink != null) {
+      paint.colorFilter = inkFilter(ink!, alphaInk: alphaInk);
+    }
+    layout.paint(canvas, image, paint, emphasis: emphasis);
+    final divine = divineColor;
+    if (divine != null) {
+      final tintPaint = Paint()
+        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
+        ..colorFilter = inkFilter(divine, alphaInk: alphaInk);
+      for (final r in divineNames) {
+        canvas.drawImageRect(image, r, layout.toScreenRect(r), tintPaint);
+      }
+    }
+    final tints = <Color, Paint>{};
+    for (final (r, colour) in tajweed) {
+      final tint = tints[colour] ??= Paint()
+        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
+        ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
+      canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
+    }
+    return paint;
+  }
+
   /// What lies under the verse-end markers: never hidden with the words.
   void _paintUnderMarkers(Canvas canvas) {
     for (final (r, color) in rings) {
@@ -1177,6 +1235,9 @@ class _ImagePagePainter extends CustomPainter {
       old.alphaInk != alphaInk ||
       !listEquals(old.hiddenLines, hiddenLines) ||
       old.lineColor != lineColor ||
+      !listEquals(old.writing, writing) ||
+      old.writingColor != writingColor ||
+      old.faint != faint ||
       old.layout.size != layout.size ||
       old.layout.ink != layout.ink ||
       old.layout.scale != layout.scale ||

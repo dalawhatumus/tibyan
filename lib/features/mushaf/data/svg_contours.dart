@@ -158,6 +158,50 @@ Map<int, ContourGeometry> pageContourGeometry(String svg, {Set<int>? wanted}) {
   return out;
 }
 
+/// The path elements that hold the contours of [pageContourGeometry]: each
+/// one's first contour, how many it has, and whether it is filled by the
+/// even-odd rule. Contours fill together only with those of their path.
+List<({int first, int count, bool evenOdd})> pageContourPaths(String svg) {
+  final classes = <String>{
+    for (final m in RegExp(
+      r'\.([\w-]+)\s*\{[^}]*fill-rule:\s*evenodd',
+    ).allMatches(svg))
+      m[1]!,
+  };
+  final out = <({int first, int count, bool evenOdd})>[];
+  final stack = <bool>[false];
+  var next = 0;
+  for (final m in _tag.allMatches(svg)) {
+    if (m[1] == '/') {
+      if (m[2] == 'g' && stack.length > 1) stack.removeLast();
+      continue;
+    }
+    final attrs = m[3]!;
+    final inContent = stack.last || _attr(attrs, 'id') == 'content';
+    if (m[2] == 'g') {
+      if (m[4] != '/') stack.add(inContent);
+      continue;
+    }
+    final name = _attr(attrs, 'class');
+    final d = _attr(attrs, 'd');
+    if (inContent && name != 'ayahPolygon' && d != null) {
+      final count = _moves(d);
+      out.add((
+        first: next,
+        count: count,
+        evenOdd:
+            _attr(attrs, 'fill-rule') == 'evenodd' ||
+            (_attr(attrs, 'style') ?? '').contains(
+              RegExp(r'fill-rule:\s*evenodd'),
+            ) ||
+            classes.contains(name),
+      ));
+      next += count;
+    }
+  }
+  return out;
+}
+
 final _tag = RegExp(r'<(/?)(g|path)\b([^>]*?)(/?)>');
 
 String? _attr(String attrs, String name) =>

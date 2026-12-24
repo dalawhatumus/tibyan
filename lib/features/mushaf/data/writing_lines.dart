@@ -1,0 +1,133 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'page_ink.dart';
+
+/// What is in the place of a page's hidden words.
+enum HiddenPlace {
+  /// Nothing to write on (on screen, the small dash where each word sits).
+  blank,
+
+  /// One faint line for each row of the text, broken at the verse markers.
+  lines,
+
+  /// The text itself, very faint, to write over.
+  faint,
+}
+
+/// How strong the ink of [HiddenPlace.faint] is.
+const faintInk = 0.2;
+
+/// How far below the middle of its row a writing line runs, in line pitches.
+const _drop = 0.14;
+
+/// A line to write on: its row (a line of the page, or on an opening page
+/// the row's number) and its ends, right to left, in edition units.
+typedef WritingLine = ({int row, Offset from, Offset to});
+
+/// The lines to write a page's hidden words on: one for each row of text,
+/// as wide as the row, broken at the verse-end markers and at the words
+/// still shown. A row with no hidden word (a surah's header, its basmala)
+/// has none.
+///
+/// [centres] are the middles of the page's lines, [pitch] apart. An opening
+/// page ([InkLines.whole]) is off that grid: its rows are found from its
+/// words. [hidden] says which of [units] are, and [cues] holds what is left
+/// of those that keep a cue. [markers] are the verse-end markers' boxes.
+List<WritingLine> writingLines({
+  required List<InkUnit> units,
+  required bool Function(int unit) hidden,
+  required InkLines lines,
+  required List<double> centres,
+  required double pitch,
+  required Iterable<Rect> markers,
+  Iterable<Rect> cues = const [],
+}) {
+  final all = [
+    for (final (i, u) in units.indexed)
+      for (final r in u.rects) (r, hidden(i)),
+  ];
+  if (!all.any((e) => e.$2)) return const [];
+
+  // Each piece's row, and the rows' middles.
+  final rowMiddles = lines.whole
+      ? _rowsOf([for (final (r, _) in all) r], pitch)
+      : centres;
+  int rowOf(Rect r) {
+    if (!lines.whole) return lines.lineOf(r.center.dy);
+    var best = 0;
+    for (var i = 1; i < rowMiddles.length; i++) {
+      if ((rowMiddles[i] - r.center.dy).abs() <
+          (rowMiddles[best] - r.center.dy).abs()) {
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  final rows = <int, Rect>{};
+  void widen(int row, Rect r) => rows[row] = rows[row]?.expandToInclude(r) ?? r;
+  for (final (r, _) in all) {
+    widen(rowOf(r), r);
+  }
+  // A marker at the end of a row is part of it, but never makes one.
+  for (final m in markers) {
+    final row = rowOf(m);
+    if (rows.containsKey(row)) widen(row, m);
+  }
+  // Rows that fill the text block share its edges.
+  final left = rows.values.map((r) => r.left).reduce(math.min);
+  final right = rows.values.map((r) => r.right).reduce(math.max);
+  final near = lines.whole ? 0.0 : pitch * 0.6;
+
+  final out = <WritingLine>[];
+  for (final row in rows.keys.toList()..sort()) {
+    if (!all.any((e) => e.$2 && rowOf(e.$1) == row)) continue;
+    final extent = rows[row]!;
+    final gaps = <(double, double)>[
+      for (final m in markers)
+        if (rowOf(m) == row) (m.left - pitch * 0.1, m.right + pitch * 0.1),
+      for (final (r, isHidden) in all)
+        if (!isHidden && rowOf(r) == row) (r.left, r.right),
+      for (final r in cues)
+        if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    final start = right - extent.right <= near ? right : extent.right;
+    final end = extent.left - left <= near ? left : extent.left;
+    final y = rowMiddles[row] + pitch * _drop;
+    void add(double from, double to) {
+      if (from - to < pitch * 0.25) return;
+      // Between two words shown there is nothing to write.
+      final writes = all.any(
+        (e) =>
+            e.$2 &&
+            rowOf(e.$1) == row &&
+            math.min(e.$1.right, from) - math.max(e.$1.left, to) > pitch * 0.1,
+      );
+      if (writes) out.add((row: row, from: Offset(from, y), to: Offset(to, y)));
+    }
+
+    var at = start;
+    for (final (l, r) in gaps) {
+      if (r < at) add(at, math.max(r, end));
+      at = math.min(at, l);
+    }
+    add(at, end);
+  }
+  return out;
+}
+
+/// The middles of the rows of [rects] on a page without a line grid, top to
+/// bottom.
+List<double> _rowsOf(List<Rect> rects, double pitch) {
+  final middles = [for (final r in rects) r.center.dy]..sort();
+  final rows = <List<double>>[];
+  for (final y in middles) {
+    if (rows.isEmpty || y - rows.last.last > pitch * 0.3) {
+      rows.add([y]);
+    } else {
+      rows.last.add(y);
+    }
+  }
+  return [for (final r in rows) r[r.length ~/ 2]];
+}
