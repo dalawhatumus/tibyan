@@ -191,8 +191,8 @@ void main() {
     ))!;
     addTearDown(() => tester.runAsync(close));
     tester.view
-      ..physicalSize = const Size(700, 1160)
-      ..devicePixelRatio = 1;
+      ..physicalSize = const Size(412, 915) * 2
+      ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const TibyanApp()),
@@ -500,12 +500,21 @@ void main() {
               riwaya
                   .wordsReadAsHafs(expected.$1, expected.$2, words)
                   .contains(expected.$3);
-          final irab =
-              same &&
-                  (riwaya == null ||
-                      riwaya.irabHolds(expected.$1, expected.$2, words))
-              ? entry.irab
-              : null;
+          var holds = same;
+          if (riwaya != null) {
+            final g = (await tester.runAsync(
+              () => SurahGrammar.load(expected.$1),
+            ))!;
+            for (final a in [expected.$2, ...g.restsOn(expected.$2)]) {
+              final its = (await tester.runAsync(
+                () => c.read(
+                  verseRowProvider((surah: expected.$1, ayah: a)).future,
+                ),
+              ))!;
+              holds &= riwaya.irabHolds(expected.$1, a, verseWords(its));
+            }
+          }
+          final irab = holds ? entry.irab : null;
           final sarf = same ? entry.sarf : null;
           final list = find
               .descendant(of: sheet, matching: find.byType(Scrollable))

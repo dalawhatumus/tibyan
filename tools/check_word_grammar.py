@@ -18,7 +18,9 @@ what a person should look at. Changes nothing.
      Hafs word in more than the script (script_only()); and what the app takes
      for a mere pronunciation in a verse whose i'rab it shows is held against
      the source's own table of the readings, qeraat_info (check_readings()).
-     That table is not shown in the app.
+     That table is not shown in the app. Nor does an i'rab show whose verse
+     goes on from a verse read otherwise, or names a word of one
+     (check_rests()).
 
 Usage: python3 -I tools/check_word_grammar.py QURAN_DB OUT_DIR [--riwayat DIR]
 """
@@ -388,7 +390,50 @@ def check_readings(name, rows, readings, place, save):
     ], len(unknown)
 
 
-def check_riwayat(folder, save, readings, place):
+def named_elsewhere(entries, words, v):
+    """[(word, name, verse)]: what the i'rab of verse [v] names between ﴿ ﴾
+    in saying what a word of it is to another, found by its consonants not in
+    that verse but in the nearest one before it, or else after it."""
+    s, a = v
+    text = {u: ''.join(map(g.consonants, w)) for u, w in words.items() if u[0] == s}
+    order = sorted((u for u in text if u != v), key=lambda u: (u[1] > a, abs(u[1] - a)))
+    out = []
+    for i, entry in enumerate(entries[v], 1):
+        for name in re.findall(r'(?:على|من|لـ|المبتدإ|خبر|بـ|جملة|للفعل|مفعولي|إلى) ?﴿([^﴾]*)﴾', bare(entry)):
+            n = ''.join(map(g.consonants, name.split('...')[0].split()))
+            if len(n) > 2 and n not in text[v]:
+                out += [(i, name, u) for u in order if n in text[u]][:1]
+    return out
+
+
+def check_rests(name, rows, entries, words, save):
+    """No i'rab shows whose verse goes on from, or names a word of, a verse
+    that is not read as in Hafs. Read from the source again, and more simply
+    than rests_on() of build_word_grammar.py does."""
+    alone, shown, wrong, named = {}, set(), [], 0
+    for r in rows:
+        v = int(r[0]), int(r[1])
+        alone[v] = r[9] == '1'
+        if r[6] == '1':
+            shown.add(v)
+    for v in sorted(shown):
+        s, a = v
+        if not alone[v]:
+            wrong.append((*v, 'itself', *v))
+        if a > 1 and v != (1, 2) and 'حرف استئناف' not in bare(entries[v][0])[:40] \
+                and not alone[s, a - 1]:
+            wrong.append((*v, 'goes on', s, a - 1))
+        for i, n, u in named_elsewhere(entries, words, v):
+            named += 1
+            if not alone[u]:
+                wrong.append((*v, f'word {i} names {n}', *u))
+    save(f'riwaya-{name}-rests-wrong.tsv', ('surah', 'ayah', 'why', 'surah', 'on ayah'), wrong)
+    return [f'  - verses read alone as in Hafs: {sum(alone.values())}; whose i\'rab shows: '
+            f'{len(shown)}; names of words of another verse in these: {named}; shown though the '
+            f'verse it rests on is read otherwise: {len(wrong)} {wrong[:20]}'], len(wrong)
+
+
+def check_riwayat(folder, save, readings, place, entries, words):
     lines, bad = ['', '## The riwayat, every word', ''], 0
     for name in ('warsh', 'qalun', 'douri', 'shubah'):
         rows = [r.split('\t') for r in
@@ -422,9 +467,10 @@ def check_riwayat(folder, save, readings, place):
             + ('، '.join(f'{w} {n}' for w, n in lam.most_common()) or 'none'),
             f'  - words read another way (pronunciation only) in verses whose i\'rab shows: '
             f'{sum(others.values())} in {len(others)} forms']
-        more, unknown = check_readings(name, rows, readings, place, save)
-        lines += more
-        bad += unknown
+        for more, wrong_ones in (check_readings(name, rows, readings, place, save),
+                                 check_rests(name, rows, entries, words, save)):
+            lines += more
+            bad += wrong_ones
     return lines, bad
 
 
@@ -532,7 +578,12 @@ def main():
         *(f'- {k}: {n} words' for k, n in collections.Counter(s[0] for s in spots).items())]
     bad = 0
     if args.riwayat:
-        more, bad = check_riwayat(args.riwayat, save, read_readings(args.quran_db), place)
+        words, entries = collections.defaultdict(list), collections.defaultdict(list)
+        for key in sorted(text):
+            words[key[:2]].append(text[key])
+            entries[key[:2]].append(irab[key])
+        more, bad = check_riwayat(args.riwayat, save, read_readings(args.quran_db), place,
+                                  entries, words)
         lines += more
     (args.out / 'all-rows.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
