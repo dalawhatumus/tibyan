@@ -4874,7 +4874,7 @@ abstract class AppLocalizations {
   /// No description provided for @askCreditLine.
   ///
   /// In ar, this message translates to:
-  /// **'قراءتك الأخيرة تدخل في «{plan}». أتُحتسب لها؟'**
+  /// **'قراءة سابقة لك تدخل في «{plan}». أتُحتسب لها؟'**
   String askCreditLine(String plan);
 
   /// No description provided for @askCreditCount.

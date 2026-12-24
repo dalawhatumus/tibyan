@@ -2891,7 +2891,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'Your last reading is part of “$plan”. Count it?';
+    return 'An earlier reading of yours is part of “$plan”. Count it?';
   }
 
   @override

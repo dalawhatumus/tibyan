@@ -2004,7 +2004,7 @@
     }
   },
   "khatmaContinueMine": "متابعة ختمتي",
-  "askCreditLine": "قراءتك الأخيرة تدخل في «{plan}». أتُحتسب لها؟",
+  "askCreditLine": "قراءة سابقة لك تدخل في «{plan}». أتُحتسب لها؟",
   "@askCreditLine": {
     "placeholders": {
       "plan": {

@@ -2925,7 +2925,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'قراءتك الأخيرة تدخل في «$plan». أتُحتسب لها؟';
+    return 'قراءة سابقة لك تدخل في «$plan». أتُحتسب لها؟';
   }
 
   @override

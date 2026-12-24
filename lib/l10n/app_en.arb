@@ -1328,7 +1328,7 @@
   "moreLabel": "More",
   "wirdIndicator": "Today's portion: {read} of {total}",
   "khatmaContinueMine": "Continue my khatma",
-  "askCreditLine": "Your last reading is part of “{plan}”. Count it?",
+  "askCreditLine": "An earlier reading of yours is part of “{plan}”. Count it?",
   "askCreditCount": "Count it",
   "askCreditNo": "No",
   "khatmaPendingTitle": "Readings waiting to be counted",

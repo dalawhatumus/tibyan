@@ -237,6 +237,51 @@ void main() {
     expect(book.ledger('second').covered.isEmpty, isTrue);
   });
 
+  test('only reading inside its range is asked about, to the very verse', () {
+    final k = whole(uuid: 'baqarah', primary: false).copyWith(
+      rangeStart: index.idOf(2, 1),
+      rangeEnd: index.idOf(2, 286),
+      createdAt: () => DateTime(2026),
+    );
+    IntervalSet? asked(IntervalSet read) => engine
+        .pending(
+          khatmahs: [k],
+          sessions: [
+            (
+              uuid: 's',
+              ranges: read,
+              start: day1.start.add(const Duration(hours: 8)),
+              day: day1,
+              manual: false,
+            ),
+          ],
+          credits: const [],
+          coverage: (_) => IntervalSet.empty,
+        )
+        .firstOrNull
+        ?.ranges;
+    IntervalSet verses((int, int) from, (int, int) to) => IntervalSet.range(
+      index.idOf(from.$1, from.$2),
+      index.idOf(to.$1, to.$2),
+    );
+    final pages = index.madina1441;
+    // Outside it, up to the verse before and from the verse after.
+    expect(asked(verses((1, 1), (1, 7))), isNull);
+    expect(asked(verses((3, 1), (3, 200))), isNull);
+    expect(asked(pages.versesReadOn([1])), isNull);
+    expect(asked(pages.versesReadOn([50, 165])), isNull);
+    // Its first and last verse, and only its own part of a longer reading.
+    expect(asked(verses((2, 1), (2, 1))), verses((2, 1), (2, 1)));
+    expect(asked(verses((2, 286), (2, 286))), verses((2, 286), (2, 286)));
+    expect(asked(verses((1, 6), (2, 2))), verses((2, 1), (2, 2)));
+    expect(asked(verses((2, 285), (3, 4))), verses((2, 285), (2, 286)));
+    expect(
+      asked(pages.versesReadOn([2, 165])),
+      pages.versesReadOn([2]),
+      reason: 'the reading in al-Aʿraf is no part of the question',
+    );
+  });
+
   test('a khatma of days to come beside the primary one does not ask yet', () {
     final k = whole(
       uuid: 'next',
