@@ -1,13 +1,19 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/features/audio/ayah_repeat_sheet.dart';
 import 'package:tibyan/features/audio/cumulative.dart';
 import 'package:tibyan/features/audio/recitation.dart';
+import 'package:tibyan/features/mushaf/data/mushaf_repository.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
 
 import 'player_test.dart' as player;
@@ -455,6 +461,45 @@ void main() {
       expect(audio.seeks, hasLength(seeks + 1));
     });
 
+    testWidgets('a call during the silence: the step that waits is held, '
+        'and plays when the reader resumes', (tester) async {
+      for (final (toSurah, to, waits) in [
+        (113, 5, (113, 5, 5)),
+        (114, 1, (114, 1, 1)),
+      ]) {
+        await start(
+          surah: 113,
+          from: toSurah == 113 ? 4 : 5,
+          toSurah: toSurah,
+          to: to,
+          silence: const Duration(seconds: 3),
+        );
+        audio.at(toSurah == 113 ? 39970 : 49970);
+        await tester.pump();
+        audio.refuses = true;
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(audio.playing, isFalse);
+        expect(s().playing, isFalse, reason: 'shown as paused');
+        expect(part(), waits);
+        expect(player.keepAlive.open, 0);
+        await tester.pump(const Duration(minutes: 3));
+        expect(part(), waits);
+        audio.refuses = false;
+        await ctrl.toggle();
+        await tester.pumpAndSettle();
+        expect(audio.playing, isTrue);
+        expect(s().playing, isTrue);
+        expect(part(), waits);
+        await toEnd(tester);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(s().cumulative!.step, 3);
+        expect(audio.playing, isTrue);
+        await ctrl.stop();
+      }
+    });
+
     testWidgets('paused by the reader inside a step: it goes on from there', (
       tester,
     ) async {
@@ -702,6 +747,81 @@ void main() {
       expect(s().repeatsVerseInRange, isTrue);
       expect(audio.processingState, ProcessingState.ready);
     });
+  });
+
+  // The recitations the app ships, with their own timings: the verses are
+  // those of the reciter's riwaya, and al-Baqara ends where it counts.
+  group('real recitations', () {
+    late ContentDatabase content;
+    late MushafRepository repo;
+    setUpAll(() {
+      content = ContentDatabase(
+        NativeDatabase(
+          File('assets/db/content.db'),
+          setup: (raw) => raw.execute('PRAGMA query_only = ON'),
+        ),
+      );
+      repo = MushafRepository(content);
+    });
+    tearDownAll(() => content.close());
+
+    for (final (edition, last) in [
+      (MushafEdition.madina1441, 286),
+      (MushafEdition.madina1405, 286),
+      (MushafEdition.shamarly, 286),
+      (MushafEdition.warsh, 285),
+      (MushafEdition.qalun, 285),
+      (MushafEdition.douri, 285),
+      (MushafEdition.shubah, 286),
+    ]) {
+      test('${edition.name}: from al-Baqara $last into Al Imran, by its own '
+          'numbers', () async {
+        final (c, audio) = await player.recitation(
+          prefs: {'settings.versePause': 0, 'settings.edition': edition.name},
+          repo: repo,
+        );
+        RecitationState s() => c.read(recitationProvider);
+        final ctrl = c.read(recitationProvider.notifier);
+        await ctrl.playCumulative(
+          from: (surah: 2, ayah: last - 1),
+          to: (surah: 3, ayah: 2),
+          verseRepeat: 2,
+          repeat: 1,
+          silence: Duration.zero,
+        );
+        expect(s().reciterId, isNotNull);
+        final riwaya = (await c.read(currentReciterProvider.future))!.riwaya;
+        expect(riwaya, edition.riwaya.name);
+        final verses = [..._verses(2, last - 1, last), ..._verses(3, 1, 2)];
+        expect(s().cumulative!.verses, verses);
+        final heard = <VerseRef>[];
+        for (var i = 0; i < 100 && !s().cumulative!.finished; i++) {
+          final surah = s().surah;
+          final times = {
+            for (final t in await repo.timings(s().reciterId!, surah))
+              t.ayah: t,
+          };
+          final to = s().rangeTo!;
+          for (var a = s().ayah!; a <= to; a++) {
+            audio.at((times[a]!.startMs + times[a]!.endMs) ~/ 2);
+            expect((s().surah, s().ayah), (surah, a));
+            heard.add((surah: surah, ayah: a));
+          }
+          audio.at(times[to]!.endMs - 30);
+          final loads = audio.loads.length;
+          for (var j = 0; j < 50; j++) {
+            await Future<void>.delayed(const Duration(milliseconds: 2));
+            if (s().cumulative!.finished) break;
+            final now = s().cumulative!;
+            if (now.surah == s().surah && audio.playing && !s().loading) {
+              if (now.surah == surah || audio.loads.length > loads) break;
+            }
+          }
+        }
+        expect(heard, _expected(verses, 2, 1));
+        expect(audio.playing, isFalse);
+      });
+    }
   });
 
   group('the sheet', () {

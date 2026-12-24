@@ -71,9 +71,12 @@ class FakeAudio implements RecitationAudio {
     _emit();
   }
 
+  /// During a call the system refuses to play: the player stays paused.
+  bool refuses = false;
+
   @override
   Future<void> play() async {
-    playing = true;
+    playing = !refuses;
     _emit();
   }
 
@@ -215,6 +218,7 @@ Future<(ProviderContainer, FakeAudio)> recitation({
   Map<String, Object> prefs = const {'settings.versePause': 0},
   http.Client? client,
   Directory? root,
+  MushafRepository? repo,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -225,7 +229,7 @@ Future<(ProviderContainer, FakeAudio)> recitation({
       keepAliveProvider.overrideWithValue(keepAlive),
       themeRegistryProvider.overrideWithValue(registry),
       sharedPreferencesProvider.overrideWithValue(sp),
-      mushafRepositoryProvider.overrideWithValue(FakeRepo()),
+      mushafRepositoryProvider.overrideWithValue(repo ?? FakeRepo()),
       packRootProvider.overrideWithValue(
         root ?? Directory.systemTemp.createTempSync('audio'),
       ),
