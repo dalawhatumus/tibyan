@@ -22,6 +22,7 @@ from PIL import Image
 import build_lean_content as lean
 import build_line_cuts as C
 import image_lines as I
+import build_shamarly  # noqa: E402
 import shamarly_image as S
 
 EDITION = 'madina1441'
@@ -75,6 +76,11 @@ def shamarly(db, pack):
         edges = [0, *(b[0] for b in bands[1:]), S.H]
         rows = [(page, *r) for r in I.overflow(labels, boxes, lines, edges)]
         changed += rewrite(db, 'shamarly_line_overflow', page, rows)
+    for page in build_shamarly.ORNATE:
+        read = build_shamarly.analyse(page)
+        bands = db.execute('SELECT y0 FROM shamarly_line WHERE page = ? ORDER BY line', (page,)).fetchall()
+        assert [y for (y,) in bands[1:]] == read['cuts'], page
+        changed += rewrite(db, 'shamarly_line_overflow', page, [(page, *r) for r in read['overflow']])
     return changed
 
 

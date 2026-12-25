@@ -323,6 +323,9 @@ def analyse(page):
     line_of = np.zeros(n, dtype=np.int32)
     for k in range(1, n):
         line_of[k] = owner(boxes[k][1], boxes[k][3])
+    if ornate:
+        for k, line in C.line_fixes('shamarly', page).items():
+            line_of[k] = line
     # margin marks (black parts of the coloured hizb signs) are not text
     margin = (boxes[:, 0] >= MARGIN_X[1]) | (boxes[:, 2] <= MARGIN_X[0])
     # dark parts of a header frame belong to its first slot and are not text
