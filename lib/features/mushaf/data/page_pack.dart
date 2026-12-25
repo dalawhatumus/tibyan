@@ -175,27 +175,27 @@ class PagePackSpec {
 
   static final warsh = _riwaya(
     'warsh',
-    '6bb8df67f59c03a0e9ccbae4e97624c29dc1affa757cb05334193fb7d707a0c9',
-    79854766,
+    '6f8f0dbb39baad5bbfe849e200d804bd96a5bcc34be2ea93b52255c93a68ae5a',
+    79853778,
     updateSha256:
-        'bbf082156140632bc5b0741b74e563d93c642eb0fb415da7dc0108d753effe41',
-    updateBytes: 1755224,
+        'ced501dfc0029ef179e745e63475ff9d440681c4c78e838d04f768c40536e8c5',
+    updateBytes: 1754236,
   );
   static final qalun = _riwaya(
     'qalun',
-    '7e970f00bd218971ef6f5c1ebdbfce8e105ad702ba896da13c0392d474e01f7f',
-    83992370,
+    'ff927c140835c1e66312b621e865829d9db70e96d75e2887f2e9b6cda72b505d',
+    83992450,
     updateSha256:
-        '5d7cdabc7a764ff6d2d10deb894b637f18d8750e827919dbead102065956b9be',
-    updateBytes: 1874742,
+        'dea13129b1d0103384ae957ec666772b0f1b2fc7c958247cce04439563c38926',
+    updateBytes: 1874822,
   );
   static final douri = _riwaya(
     'douri',
-    'febd95ab4abe68e6271283f07e273f6c3e3b32b893e2fd7e45ad0977e7cd5623',
-    71159773,
+    '6e4cd451444e5e5c1f08f57ff641302ee12b98c9d93aeb141434085dbe4cc5da',
+    71159601,
     updateSha256:
-        '778fef605de24f75952fa341f9d07a2395c0fec2fd91437888dc9bc83e817e2a',
-    updateBytes: 1291635,
+        '3c6e5444a7aedb4f3b2f607e56b40243f04c95a81524124a8e84cfed2da3175c',
+    updateBytes: 1291463,
   );
   static final shubah = _riwaya(
     'shubah',

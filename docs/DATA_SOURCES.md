@@ -303,12 +303,12 @@
 
 | الحزمة | الحجم (بايت) | SHA-256 | الرابط |
 |---|---|---|---|
-| `pages-warsh-v3.zip` | 79,854,766 | `6bb8df67f59c03a0e9ccbae4e97624c29dc1affa757cb05334193fb7d707a0c9` | `https://altibyan.app/mirror/packs/pages-warsh-v3.zip` |
-| `pages-warsh-v2-to-v3.zip` | 1,755,224 | `bbf082156140632bc5b0741b74e563d93c642eb0fb415da7dc0108d753effe41` | `…/mirror/packs/pages-warsh-v2-to-v3.zip` |
-| `pages-qalun-v3.zip` | 83,992,370 | `7e970f00bd218971ef6f5c1ebdbfce8e105ad702ba896da13c0392d474e01f7f` | `…/mirror/packs/pages-qalun-v3.zip` |
-| `pages-qalun-v2-to-v3.zip` | 1,874,742 | `5d7cdabc7a764ff6d2d10deb894b637f18d8750e827919dbead102065956b9be` | `…/mirror/packs/pages-qalun-v2-to-v3.zip` |
-| `pages-douri-v3.zip` | 71,159,773 | `febd95ab4abe68e6271283f07e273f6c3e3b32b893e2fd7e45ad0977e7cd5623` | `…/mirror/packs/pages-douri-v3.zip` |
-| `pages-douri-v2-to-v3.zip` | 1,291,635 | `778fef605de24f75952fa341f9d07a2395c0fec2fd91437888dc9bc83e817e2a` | `…/mirror/packs/pages-douri-v2-to-v3.zip` |
+| `pages-warsh-v3.zip` | 79,853,778 | `6f8f0dbb39baad5bbfe849e200d804bd96a5bcc34be2ea93b52255c93a68ae5a` | `https://altibyan.app/mirror/packs/pages-warsh-v3.zip` |
+| `pages-warsh-v2-to-v3.zip` | 1,754,236 | `ced501dfc0029ef179e745e63475ff9d440681c4c78e838d04f768c40536e8c5` | `…/mirror/packs/pages-warsh-v2-to-v3.zip` |
+| `pages-qalun-v3.zip` | 83,992,450 | `ff927c140835c1e66312b621e865829d9db70e96d75e2887f2e9b6cda72b505d` | `…/mirror/packs/pages-qalun-v3.zip` |
+| `pages-qalun-v2-to-v3.zip` | 1,874,822 | `dea13129b1d0103384ae957ec666772b0f1b2fc7c958247cce04439563c38926` | `…/mirror/packs/pages-qalun-v2-to-v3.zip` |
+| `pages-douri-v3.zip` | 71,159,601 | `6e4cd451444e5e5c1f08f57ff641302ee12b98c9d93aeb141434085dbe4cc5da` | `…/mirror/packs/pages-douri-v3.zip` |
+| `pages-douri-v2-to-v3.zip` | 1,291,463 | `3c6e5444a7aedb4f3b2f607e56b40243f04c95a81524124a8e84cfed2da3175c` | `…/mirror/packs/pages-douri-v2-to-v3.zip` |
 | `pages-shubah-v3.zip` | 73,239,842 | `5525cad7fc98500ee6dfbf6ccf758cf52470dcf53131413327ef4c31bbb3cabd` | `…/mirror/packs/pages-shubah-v3.zip` |
 | `pages-shubah-v2-to-v3.zip` | 1,247,128 | `dd8f60e76162e99baa7152bc761f93b6acfebed499f03658904f83bf5a573c96` | `…/mirror/packs/pages-shubah-v2-to-v3.zip` |
 
