@@ -444,7 +444,8 @@ List<Object> _keptPieces(HiddenPageData data) {
 Future<List<Rect>> _redSigns(WidgetRef ref, int page) async {
   final image = (await loadShamarlyPage(ref, page)).image;
   final px = (await image.toByteData())!;
-  final out = <Rect>[];
+  // By small tiles: the sliver of a frame round a page is not all in it.
+  final out = <int, Rect>{};
   for (var i = 0; i < px.lengthInBytes; i += 4) {
     final r = px.getUint8(i);
     if (px.getUint8(i + 3) < 60 ||
@@ -452,22 +453,16 @@ Future<List<Rect>> _redSigns(WidgetRef ref, int page) async {
         r - px.getUint8(i + 2) < 60) {
       continue;
     }
-    var box = Rect.fromLTWH(
-      (i ~/ 4 % image.width).toDouble(),
-      (i ~/ 4 ~/ image.width).toDouble(),
-      1,
-      1,
+    final x = i ~/ 4 % image.width, y = i ~/ 4 ~/ image.width;
+    final box = Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1);
+    out.update(
+      y ~/ 8 * image.width + x ~/ 8,
+      (r) => r.expandToInclude(box),
+      ifAbsent: () => box,
     );
-    for (var k = out.length - 1; k >= 0; k--) {
-      if (out[k].inflate(6).overlaps(box)) {
-        box = box.expandToInclude(out.removeAt(k));
-        k = out.length;
-      }
-    }
-    out.add(box);
   }
   image.dispose();
-  return [for (final r in out) r.inflate(1)];
+  return [for (final r in out.values) r.inflate(1)];
 }
 
 Future<Ink> _artwork(

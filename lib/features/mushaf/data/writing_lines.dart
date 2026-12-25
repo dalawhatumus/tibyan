@@ -36,8 +36,8 @@ typedef WritingLine = ({int row, Offset from, Offset to});
 /// page ([InkLines.whole]) is off that grid: its rows are found from its
 /// words. [hidden] says which of [units] are, and [cues] holds what is left
 /// of those that keep a cue. [markers] are the verse-end markers' boxes.
-/// [ink], once the page's is read, says where each word is printed: a few
-/// words' boxes take in a neighbour, or miss a letter of their own.
+/// [ink], once an outlined page's is read, says where each word is printed: a
+/// few words' boxes take in a neighbour, or miss a letter of their own.
 List<WritingLine> writingLines({
   required List<InkUnit> units,
   required bool Function(int unit) hidden,
@@ -74,26 +74,27 @@ List<WritingLine> writingLines({
     return best;
   }
 
-  // The letters of each word on each row, by the ink; a speck is none.
+  // The letters of each word on each row, by the outlines; a speck is none.
+  // An image's ink holds the signs of the page's divisions too, coloured or
+  // in its margin, with the word beside them: there the boxes say.
   final letters = <(int, int), Rect>{};
-  var outlines = false;
   if (ink != null && !lines.whole) {
     for (final p in ink.parts) {
-      if (p.unit < 0 || p.bounds.longestSide < pitch * 0.2) continue;
-      outlines = outlines || p.contour != null;
+      if (p.contour == null ||
+          p.unit < 0 ||
+          p.bounds.longestSide < pitch * 0.2) {
+        continue;
+      }
       final at = (p.unit, p.line);
       letters[at] = letters[at]?.expandToInclude(p.bounds) ?? p.bounds;
     }
   }
   final inked = {for (final (unit, _) in letters.keys) unit};
-  // An image's ink holds the coloured signs of the page's divisions with the
-  // word beside them, so there the boxes say what is a word.
   final all = <({int row, Rect at, bool hidden})>[
-    if (outlines)
-      for (final MapEntry(key: (unit, row), value: r) in letters.entries)
-        (row: row, at: r, hidden: hidden(unit)),
+    for (final MapEntry(key: (unit, row), value: r) in letters.entries)
+      (row: row, at: r, hidden: hidden(unit)),
     for (final (i, u) in units.indexed)
-      if (!outlines || !inked.contains(i))
+      if (!inked.contains(i))
         for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
   ];
 
@@ -101,9 +102,6 @@ List<WritingLine> writingLines({
   void widen(int row, Rect r) => rows[row] = rows[row]?.expandToInclude(r) ?? r;
   for (final w in all) {
     widen(w.row, w.at);
-  }
-  for (final MapEntry(key: (_, row), value: r) in letters.entries) {
-    if (rows.containsKey(row)) widen(row, r);
   }
   // A marker at the end of a row is part of it, but never makes one.
   for (final m in markers) {

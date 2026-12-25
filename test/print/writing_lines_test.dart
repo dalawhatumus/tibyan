@@ -1,7 +1,9 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
+import 'package:tibyan/features/mushaf/data/svg_contours.dart';
 import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 
 /// Lines 100 apart, the first centred at 50; words 80 high.
@@ -16,6 +18,14 @@ InkUnit _word(int ayah, int word, double left, double right, int line) => (
   rects: [Rect.fromLTRB(left, line * 100 + 10, right, line * 100 + 90)],
 );
 
+/// An outline of [unit] on [line].
+InkPart _letter(int unit, int line, Rect r) => InkPart(
+  unit,
+  line,
+  r,
+  contour: ContourGeometry(Uint8List(0), Float64List(0)),
+);
+
 Rect _marker(double centre, int line) =>
     Rect.fromCircle(center: Offset(centre, _centres[line]), radius: 20);
 
@@ -25,7 +35,9 @@ List<WritingLine> _write(
   List<Rect> markers = const [],
   List<Rect> cues = const [],
   InkLines lines = _lines,
+  List<InkPart>? ink,
 }) => writingLines(
+  ink: ink == null ? null : PageInk(units, ink),
   units: units,
   hidden: hidden ?? (_) => true,
   lines: lines,
@@ -98,6 +110,37 @@ void main() {
       (1, 900.0, 100.0),
       (2, 700.0, 300.0),
     ]);
+  });
+
+  test('a word whose box misses its first letters: the line goes by the '
+      'ink', () {
+    final units = [_word(1, 1, 100, 500, 0), _word(1, 2, 100, 900, 1)];
+    final out = _write(
+      units,
+      ink: [
+        _letter(0, 0, const Rect.fromLTRB(100, 20, 500, 80)),
+        _letter(0, 0, const Rect.fromLTRB(620, 20, 700, 80)),
+        // A speck of the margin is no letter.
+        _letter(0, 0, const Rect.fromLTRB(10, 50, 13, 53)),
+        _letter(1, 1, const Rect.fromLTRB(100, 120, 900, 180)),
+      ],
+    );
+    expect(_spans(out), [(0, 700.0, 100.0), (1, 900.0, 100.0)]);
+  });
+
+  test('a marker printed a little off its row does not move the line', () {
+    final out = _write(
+      [for (var j = 0; j < 3; j++) _word(1, j, 100, 900, j)],
+      markers: [
+        _marker(100, 0).translate(0, -10),
+        _marker(100, 1).translate(0, 5),
+        _marker(100, 2).translate(0, 5),
+      ],
+    );
+    expect(
+      [for (final l in out) l.from.dy - _centres[l.row]],
+      [for (var j = 0; j < 3; j++) closeTo(17, 0.001)],
+    );
   });
 
   test('no line under a word still shown, nor on a row all shown', () {

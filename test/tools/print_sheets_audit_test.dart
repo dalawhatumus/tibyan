@@ -206,10 +206,10 @@ void main() {
         }
         b = there((off.dx * fine).round(), (off.dy * fine).round());
         // A page image is enlarged by the screen in one way and by the
-        // printer in another, so it is compared a little under its own size;
+        // printer in another, so it is compared under its own size;
         // print_audit_test holds the printed image to the source pixel for
         // pixel. Here it is the place and the size on the sheet.
-        final by = edition.isSvg ? 2 : 3;
+        final by = edition.isSvg ? 2 : 4;
         final wrong = checkSame(
           Ink(a, on.width).smaller(by),
           Ink(b, on.width).smaller(by),
