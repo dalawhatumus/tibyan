@@ -54,6 +54,7 @@ import 'core/review/review_prompt.dart';
 import 'core/router/app_router.dart';
 import 'core/ui/desktop_window.dart';
 import 'core/update/windows_updater.dart';
+import 'core/settings/app_settings.dart' show MushafEdition;
 import 'core/settings/settings_controller.dart';
 import 'core/theme/theme_registry.dart';
 import 'features/audio/background_recitations.dart';
@@ -74,6 +75,7 @@ import 'features/khatma/services/kahf_reminder.dart';
 import 'features/khatma/services/weekly_reminder.dart';
 import 'features/mushaf/data/background_packs.dart';
 import 'features/mushaf/data/bundled_pack.dart';
+import 'features/mushaf/data/page_pack.dart';
 import 'features/mushaf/mushaf_providers.dart';
 import 'features/mushaf/presentation/navigation.dart';
 import 'features/mushaf/presentation/widgets/illuminated_frame.dart'
@@ -199,7 +201,15 @@ Future<void> main([List<String> args = const []]) async {
     container
         .read(backgroundPacksProvider)
         .start()
-        .then((_) => container.read(packInstallsProvider.notifier).changed()),
+        .then((_) async {
+          container.read(packInstallsProvider.notifier).changed();
+          // An older riwaya pack is read until its small update lands.
+          await container.read(backgroundPacksProvider).updateInstalled({
+            for (final e in MushafEdition.values)
+              PagePackSpec.of(e): editionName(l, e),
+          });
+        })
+        .catchError((_) {}),
   );
   // Library packs dropped from the library leave no folder behind.
   unawaited(
