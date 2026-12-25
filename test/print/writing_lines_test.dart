@@ -143,6 +143,14 @@ void main() {
     );
   });
 
+  test('a small word between a marker and the end of its row has its line', () {
+    final out = _write(
+      [_word(1, 1, 200, 900, 0), _word(2, 1, 100, 134, 0)],
+      markers: [_marker(152, 0)],
+    );
+    expect(_spans(out), [(0, 900.0, 182.0), (0, 122.0, 100.0)]);
+  });
+
   test('no line under a word still shown, nor on a row all shown', () {
     final out = _write([
       _word(1, 1, 700, 900, 0),

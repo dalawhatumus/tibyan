@@ -160,7 +160,8 @@ List<WritingLine> writingLines({
     final end = extent.left - left <= near ? left : extent.left;
     final y = rowMiddles[row] + offset(row) + apart * _drop;
     void add(double from, double to) {
-      if (from - to < pitch * 0.25) return;
+      // As short as a small word beside a marker (1405, page 596).
+      if (from - to < pitch * 0.15) return;
       // Between two words shown there is nothing to write.
       final writes = all.any(
         (w) =>
