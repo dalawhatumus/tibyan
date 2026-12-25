@@ -364,7 +364,11 @@ void main() {
     });
 
     test('every riwaya has one, known to the background downloader', () {
-      for (final e in MushafEdition.values.where((e) => e.isRiwaya)) {
+      // Al-Susi was first published as version 3: no older pack to update.
+      expect(PagePackSpec.sousi.update, isNull);
+      for (final e in MushafEdition.values.where(
+        (e) => e.isRiwaya && e != MushafEdition.sousi,
+      )) {
         final spec = PagePackSpec.of(e);
         final update = spec.update!;
         expect(update.updatesFrom, 'pages-${e.riwaya.name}-v2');

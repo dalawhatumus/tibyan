@@ -118,7 +118,7 @@ def read_page(n):
     page['digits'] = np.zeros_like(page['text'])
     page['name'] = np.zeros_like(page['text'])
     for bx0, by0, bx1, by1 in page['banners']:
-        page['text'][by0 - 6:by1 + 6, bx0 - 6:bx1 + 6] = 0
+        clear_banner(page, (bx0, by0, bx1, by1))
         read_name(page, a, lum, (bx0, by0, bx1, by1), (211, 214, 220), PLATE)
     for b in boxes:
         if any(c[0] <= b[0] and c[1] <= b[1] and c[2] >= b[2] and c[3] >= b[3]
@@ -129,6 +129,22 @@ def read_page(n):
         else:
             page['notes'].append(['odd ornament', b])
     return page
+
+
+def clear_banner(page, box):
+    """Takes a banner out of the text: all the ink joined to it, and none of
+    the marks and letter tails that only come near its edge."""
+    x0, y0, x1, y1 = box
+    text = page['text'][y0 - 40:y1 + 40, x0 - 40:x1 + 40]
+    label, k = ndi.label(text > 0, S8)
+    own = np.zeros(k + 1, bool)
+    own[label[40:40 + y1 - y0, 40:40 + x1 - x0]] = True
+    own[0] = False
+    gone = own[label]
+    text[gone] = 0
+    gone[34:-34, 34:-34] = False
+    if gone.any():
+        page['notes'].append(['letter against banner', box, int(gone.sum())])
 
 
 def read_opening(n, a, lum):
