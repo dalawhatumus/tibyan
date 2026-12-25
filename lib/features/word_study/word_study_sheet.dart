@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/content_database.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/ui/look_kit.dart';
 import '../../l10n/app_localizations.dart';
@@ -121,6 +122,9 @@ class WordStudySheet extends ConsumerStatefulWidget {
 class _WordStudySheetState extends ConsumerState<WordStudySheet> {
   late int? _word = widget.word;
 
+  /// Whether [_word] was chosen in the sheet, by its place there.
+  bool _chosen = false;
+
   VerseRef get _verse => (surah: widget.surah, ayah: widget.ayah);
 
   @override
@@ -131,10 +135,28 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
     final surahs = ref.watch(surahsProvider).value;
     final sources = ref.watch(sourcesProvider).value;
     final row = ref.watch(verseRowProvider(_verse)).value;
-    final words = row == null ? const <String>[] : verseWords(row);
+    final hafsWords = row == null ? const <String>[] : verseWords(row);
+    // On a riwaya's pages: its own words of the verse, in its own font, and
+    // those of them it reads as Hafs does. Hafs's words stand in only where
+    // the riwaya has no text for the verse, and say so.
+    final riwaya = ref.watch(editionProvider).isRiwaya;
+    final ownVerse = riwaya
+        ? ref.watch(riwayaVerseWordsProvider(_verse))
+        : null;
+    final own = ownVerse?.value;
+    final hafsStandsIn = riwaya && ownVerse!.hasValue && own == null;
+    final words =
+        own?.words ?? (riwaya && !hafsStandsIn ? const <String>[] : hafsWords);
+    final asHafs = riwaya ? ref.watch(readAsHafsProvider(_verse)) : null;
     final gharib = ref.watch(verseGharibProvider(_verse)).value;
-    final word = _word != null && _word! <= words.length ? _word : null;
-    final root = word == null
+    // The word asked for is numbered as in Hafs; one chosen here, as shown.
+    final at = _chosen || own == null || own.paired ? _word : null;
+    final word = at != null && at <= words.length ? at : null;
+    // The sources follow Hafs: nothing of theirs is shown for a word not
+    // certain to be the same.
+    final same = !riwaya || (asHafs?.value?.words.contains(word) ?? false);
+    final withheld = riwaya && asHafs!.hasValue && !same;
+    final root = word == null || !same
         ? null
         : ref.watch(
             wordRootProvider((
@@ -151,6 +173,14 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
         ? ''
         : surahName(context, surahs[widget.surah - 1]);
     const quran = TextStyle(fontFamily: 'UthmanicHafs', height: 1.8);
+    final verseStyle = own == null
+        ? quran
+        : quran.copyWith(fontFamily: ref.watch(riwayaFontProvider));
+    final number = own == null
+        ? digits(widget.ayah)
+        : own.from == own.to
+        ? digits(own.from)
+        : '${digits(own.from)}–${digits(own.to)}';
 
     Widget section(String title) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 6),
@@ -180,20 +210,27 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
             );
     }
 
-    final meanings = word == null || gharib == null
+    final explained = word == null || !same || gharib == null
         ? const <GharibRow>[]
         : meaningsOfWord(gharib, word);
+    // An entry quotes and explains all its words as Hafs reads them.
+    final meanings = [
+      for (final g in explained)
+        if (asHafs?.value?.words.containsAll([
+              for (var w = g.wordFrom!; w <= g.wordTo!; w++) w,
+            ]) ??
+            true)
+          g,
+    ];
     final found = occurrences?.value;
     final grammar = word == null
         ? null
         : ref.watch(surahGrammarProvider(widget.surah));
     final entry = word == null
         ? null
-        : grammar?.value?.of(widget.ayah, word, words: words.length);
-    // On a riwaya's pages: the words it reads as Hafs does.
-    final asHafs = word == null ? null : ref.watch(readAsHafsProvider(_verse));
+        : grammar?.value?.of(widget.ayah, word, words: hafsWords.length);
     // al-Damghani's senses of this word here, from a reviewed pack.
-    final BookQuery? wujuh = word == null
+    final BookQuery? wujuh = word == null || !same
         ? null
         : (
             spec: BookSectionSpec.wujuh,
@@ -223,7 +260,7 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                 ),
               ),
               Text(
-                l.wordStudyVerse(l.surahWord(name), digits(widget.ayah)),
+                l.wordStudyVerse(l.surahWord(name), number),
                 style: TextStyle(fontSize: 12, color: t.muted),
               ),
               const SizedBox(height: 10),
@@ -239,31 +276,51 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                       key: ValueKey('word-${i + 1}'),
                       label: Text(
                         w,
-                        style: quran.copyWith(fontSize: 18, color: t.ink),
+                        style: verseStyle.copyWith(fontSize: 18, color: t.ink),
                       ),
                       selected: word == i + 1,
                       showCheckmark: false,
                       selectedColor: t.highlight,
                       visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _word = i + 1),
+                      onSelected: (_) => setState(() {
+                        _word = i + 1;
+                        _chosen = true;
+                      }),
                     ),
                 ],
               ),
+              if (hafsStandsIn) ...[
+                const SizedBox(height: 6),
+                note(l.wordVerseInHafs),
+              ],
               if (word == null) ...[
                 const SizedBox(height: 12),
-                note(l.wordStudyChoose),
+                if (own != null && !own.paired)
+                  note(l.riwayaWordNoStudy)
+                else
+                  note(l.wordStudyChoose),
               ] else ...[
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
                     words[word - 1],
                     textDirection: TextDirection.rtl,
-                    style: quran.copyWith(fontSize: 38, color: t.ink),
+                    style: verseStyle.copyWith(fontSize: 38, color: t.ink),
                   ),
                 ),
+              ],
+              if (word != null && withheld) ...[
+                const SizedBox(height: 18),
+                note(l.wordHafsOnly),
+              ],
+              if (word != null && same) ...[
                 section(l.wordMeaningTitle),
                 if (gharib != null && meanings.isEmpty)
-                  note(l.wordNoMeaning)
+                  note(
+                    explained.isEmpty
+                        ? l.wordNoMeaning
+                        : l.wordMeaningVerseDiffers,
+                  )
                 else ...[
                   for (final g in meanings) _GharibEntry(entry: g),
                   if (meanings.isNotEmpty) credit(_gharibKey),
@@ -309,30 +366,26 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                     ],
                   },
                 section(l.wordIrabTitle),
-                if (asHafs != null && asHafs.hasValue)
-                  if (asHafs.value case final same?
-                      when !same.words.contains(word))
-                    note(l.wordGrammarHafsOnly)
-                  else if (grammar != null && grammar.hasValue) ...[
-                    if (asHafs.value case final same? when !same.irab)
-                      note(l.wordIrabVerseDiffers)
-                    else if (entry?.irab case final text?)
-                      _GrammarText(text, key: const ValueKey('irab'))
-                    else
-                      note(l.wordNoIrab),
-                    section(l.wordSarfTitle),
-                    if (entry?.sarf case final text?)
-                      _GrammarText(text, key: const ValueKey('sarf'))
-                    else
-                      note(l.wordNoSarf),
-                    if (asHafs.value != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: note(l.wordGrammarFromHafs),
-                      ),
-                    if (entry?.irab != null || entry?.sarf != null)
-                      credit(_grammarKey),
-                  ],
+                if (grammar != null && grammar.hasValue) ...[
+                  if (asHafs?.value?.irab == false)
+                    note(l.wordIrabVerseDiffers)
+                  else if (entry?.irab case final text?)
+                    _GrammarText(text, key: const ValueKey('irab'))
+                  else
+                    note(l.wordNoIrab),
+                  section(l.wordSarfTitle),
+                  if (entry?.sarf case final text?)
+                    _GrammarText(text, key: const ValueKey('sarf'))
+                  else
+                    note(l.wordNoSarf),
+                  if (riwaya)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: note(l.wordGrammarFromHafs),
+                    ),
+                  if (entry?.irab != null || entry?.sarf != null)
+                    credit(_grammarKey),
+                ],
                 if (hasWujuh)
                   Padding(
                     padding: const EdgeInsets.only(top: 18),
@@ -353,6 +406,7 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                         digits(found.verses.length),
                       ),
                     ),
+                  if (riwaya) note(l.rootVersesInHafs),
                   const SizedBox(height: 6),
                 ],
               ],

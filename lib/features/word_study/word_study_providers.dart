@@ -37,6 +37,39 @@ final rootOccurrencesProvider = FutureProvider.family<RootOccurrences, String>(
 final surahGrammarProvider = FutureProvider.autoDispose
     .family<SurahGrammar, int>((ref, surah) => SurahGrammar.load(surah));
 
+/// A Hafs verse as the riwaya being read has it: the verse or verses there
+/// that hold it, numbered [from] to [to] in the riwaya's count, their words
+/// verbatim from its pack, and whether they stand one for one with the Hafs
+/// verse's words ([paired]: only then is a Hafs word's number one of these).
+typedef RiwayaVerseWords = ({
+  List<String> words,
+  int from,
+  int to,
+  bool paired,
+});
+
+/// Null for a Hafs edition, without the riwaya's text or its font, and for a
+/// verse it does not count (the basmala of al-Fatiha).
+final riwayaVerseWordsProvider = FutureProvider.autoDispose
+    .family<RiwayaVerseWords?, VerseRef>((ref, v) async {
+      if (!ref.watch(editionProvider).isRiwaya) return null;
+      final data = await ref.watch(riwayaDataProvider.future);
+      if (data == null || ref.watch(riwayaFontProvider) == null) return null;
+      final on = data.versesOnHafs(v.surah, v.ayah).toList();
+      if (on.isEmpty) return null;
+      final words = [for (final k in on) ...data.words(k.surah, k.ayah)];
+      final hafs = verseWords(await ref.watch(verseRowProvider(v).future));
+      return (
+        words: words,
+        from: on.first.ayah,
+        to: on.last.ayah,
+        paired:
+            on.length == 1 &&
+            data.toHafs(on.first.surah, on.first.ayah).length == 1 &&
+            words.length == hafs.length,
+      );
+    });
+
 /// What of a Hafs verse the edition being read has too: the words it reads
 /// the same, and whether the verse's i'rab can stand there: it does when that
 /// verse, and those its i'rab rests on, are the same words there

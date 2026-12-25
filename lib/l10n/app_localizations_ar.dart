@@ -1107,8 +1107,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wordNoSarf => 'لا صرف لهذه الكلمة في المصدر.';
 
   @override
-  String get wordGrammarHafsOnly =>
-      'الإعراب والصرف في المصدر لرواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرضان هنا.';
+  String get wordHafsOnly =>
+      'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.';
+
+  @override
+  String get wordVerseInHafs =>
+      'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.';
+
+  @override
+  String get rootVersesInHafs =>
+      'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.';
 
   @override
   String get wordGrammarFromHafs =>

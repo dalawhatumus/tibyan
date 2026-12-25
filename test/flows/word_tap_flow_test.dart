@@ -172,9 +172,11 @@ void main() {
         packRootProvider.overrideWithValue(root),
         ayahInfoDatabaseProvider.overrideWithValue(glyphs),
         readingPositionProvider.overrideWith((ref) => Stream.value(null)),
-        riwayaDataProvider.overrideWith(
-          (ref) async => riwayat[ref.watch(editionProvider)],
-        ),
+        // With the packs, the app reads the text and its font itself.
+        if (packs == null)
+          riwayaDataProvider.overrideWith(
+            (ref) async => riwayat[ref.watch(editionProvider)],
+          ),
       ],
     );
     return (
@@ -587,6 +589,24 @@ void main() {
             }
             await settle(tester);
             if (i == 2) await picture(tester, '$name-sheet');
+
+            // The word marked is the page's own, sign for sign: on a
+            // riwaya's page in its font, or said to be Hafs's without it.
+            final chip = tester.widget<ChoiceChip>(
+              find.byWidgetPredicate((w) => w is ChoiceChip && w.selected),
+            );
+            final label = chip.label as Text;
+            expect(
+              (label.data, label.style?.fontFamily),
+              riwaya == null || packs == null
+                  ? (word, 'UthmanicHafs')
+                  : (onPage, riwayaFontFamily(edition.riwaya)),
+              reason: name,
+            );
+            expect(
+              find.textContaining('كلمات الآية هنا على رواية حفص'),
+              riwaya != null && packs == null ? findsOneWidget : findsNothing,
+            );
 
             // The texts shown are that word's own; on a riwaya's page only
             // where it reads the word, and the verse, as Hafs does.

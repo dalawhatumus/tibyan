@@ -1886,11 +1886,29 @@ abstract class AppLocalizations {
   /// **'لا صرف لهذه الكلمة في المصدر.'**
   String get wordNoSarf;
 
-  /// No description provided for @wordGrammarHafsOnly.
+  /// No description provided for @wordHafsOnly.
   ///
   /// In ar, this message translates to:
-  /// **'الإعراب والصرف في المصدر لرواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرضان هنا.'**
-  String get wordGrammarHafsOnly;
+  /// **'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.'**
+  String get wordHafsOnly;
+
+  /// No description provided for @wordMeaningVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.'**
+  String get wordMeaningVerseDiffers;
+
+  /// No description provided for @wordVerseInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.'**
+  String get wordVerseInHafs;
+
+  /// No description provided for @rootVersesInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.'**
+  String get rootVersesInHafs;
 
   /// No description provided for @wordGrammarFromHafs.
   ///

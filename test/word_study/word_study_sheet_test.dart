@@ -46,6 +46,7 @@ void main() {
     bool wujuh = false,
     List<BookPack> packs = const [],
     RiwayaData? riwaya,
+    bool riwayaFont = true,
     Size size = const Size(420, 2400),
     double textScale = 1,
     ThemeModeId mode = ThemeModeId.light,
@@ -72,6 +73,9 @@ void main() {
             riwaya == null ? MushafEdition.madina1441 : MushafEdition.warsh,
           ),
           riwayaDataProvider.overrideWith((ref) async => riwaya),
+          riwayaFontProvider.overrideWithValue(
+            riwaya == null || !riwayaFont ? null : 'KFGQPC_warsh',
+          ),
         ],
         child: MaterialApp(
           locale: const Locale('ar'),
@@ -322,10 +326,102 @@ void main() {
         }
         expect(irab, findsNothing);
         expect(sarf, findsNothing);
+        expect(find.textContaining('فلا يُعرض منها شيء هنا'), findsOneWidget);
+        // Nor the meaning, the root and its places.
+        expect(find.byKey(const ValueKey('root')), findsNothing);
+        expect(find.text('المعنى'), findsNothing);
+        expect(find.text('مواضع الجذر'), findsNothing);
+      });
+
+      /// The words of the row, and the font they are in.
+      List<(String, String?)> row(WidgetTester tester) => [
+        for (final chip in tester.widgetList<ChoiceChip>(
+          find.byType(ChoiceChip),
+        ))
+          ((chip.label as Text).data!, (chip.label as Text).style?.fontFamily),
+      ];
+
+      testWidgets("the row and the heading are Warsh's own words, in its font "
+          'and under its number', (tester) async {
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 4, word: 1),
+          riwaya: warsh,
+        );
+        final own = warsh.words(1, 3);
+        expect(own.first, isNot(contains('\u0670')));
+        expect(row(tester), [for (final w in own) (w, 'KFGQPC_warsh')]);
+        expect(find.text(own.first), findsNWidgets(2));
+        expect(find.text('سورة الفاتحة، الآية ٣'), findsOneWidget);
         expect(
-          find.textContaining('الإعراب والصرف في المصدر لرواية حفص عن عاصم'),
+          find.textContaining('كلمات الآية هنا على رواية حفص'),
+          findsNothing,
+        );
+      });
+
+      testWidgets('a verse that is two in Warsh: the words of both, and no '
+          "Hafs word taken for one of them", (tester) async {
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 7, word: 5),
+          riwaya: warsh,
+        );
+        expect(row(tester).map((w) => w.$1), [
+          ...warsh.words(1, 6),
+          ...warsh.words(1, 7),
+        ]);
+        expect(find.text('سورة الفاتحة، الآية ٦–٧'), findsOneWidget);
+        expect(
+          tester
+              .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+              .where((c) => c.selected),
+          isEmpty,
+        );
+        expect(find.byKey(const ValueKey('root')), findsNothing);
+      });
+
+      testWidgets("the root's verses are said to be Hafs's", (tester) async {
+        await pump(
+          tester,
+          const WordStudySheet(surah: 1, ayah: 2, word: 4),
+          riwaya: warsh,
+        );
+        expect(find.byKey(const ValueKey('root')), findsOneWidget);
+        expect(
+          find.textContaining('الآيات الآتية بنصها وعدّها'),
           findsOneWidget,
         );
+      });
+
+      for (final (why, ayah, font) in [
+        ('without its font', 4, false),
+        ('for the basmala it does not count', 1, true),
+      ]) {
+        testWidgets("$why: Hafs's words, and the sheet says so", (
+          tester,
+        ) async {
+          await pump(
+            tester,
+            WordStudySheet(surah: 1, ayah: ayah, word: 1),
+            riwaya: warsh,
+            riwayaFont: font,
+          );
+          expect(row(tester).map((w) => w.$2).toSet(), {'UthmanicHafs'});
+          expect(
+            find.textContaining('كلمات الآية هنا على رواية حفص'),
+            findsOneWidget,
+          );
+        });
+      }
+
+      testWidgets('a Hafs edition has none of these notes', (tester) async {
+        await pump(tester, const WordStudySheet(surah: 1, ayah: 4, word: 1));
+        final words = verseWords(
+          (await tester.runAsync(() => MushafRepository(db).ayah(1, 4)))!,
+        );
+        expect(row(tester), [for (final w in words) (w, 'UthmanicHafs')]);
+        expect(find.textContaining('رواية حفص'), findsNothing);
+        expect(find.byKey(const ValueKey('root')), findsOneWidget);
       });
     });
   });

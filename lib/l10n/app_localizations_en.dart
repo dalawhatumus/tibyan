@@ -1088,8 +1088,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wordNoSarf => 'The source gives no sarf for this word.';
 
   @override
-  String get wordGrammarHafsOnly =>
-      'The source gives the i\'rab and sarf of the reading of Hafs from Asim. This word is not certain to be the same in the riwaya you are reading, so they are not shown here.';
+  String get wordHafsOnly =>
+      'The sources give the meaning, root, i\'rab and sarf of the reading of Hafs from Asim. This word is not certain to be the same in the riwaya you are reading, so none of them is shown here.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'The source explains this word within a phrase of the reading of Hafs from Asim. Not every word of the phrase is certain to be the same in the riwaya you are reading, so the explanation is not shown here.';
+
+  @override
+  String get wordVerseInHafs =>
+      'The verse\'s words here follow the reading of Hafs from Asim, not the riwaya you are reading.';
+
+  @override
+  String get rootVersesInHafs =>
+      'The verses below are in the text and verse numbering of the reading of Hafs from Asim.';
 
   @override
   String get wordGrammarFromHafs =>
