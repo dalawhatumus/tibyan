@@ -226,6 +226,10 @@ Future<void> main([List<String> args = const []]) async {
     },
     fireImmediately: true,
   );
+  // A Fajr recording added since a muezzin was downloaded.
+  unawaited(
+    container.read(adhanDownloadsProvider).ensureFajr().catchError((_) {}),
+  );
 
   // Credit lines updated on our server since this release (at most daily).
   unawaited(container.read(creditsServiceProvider).start());

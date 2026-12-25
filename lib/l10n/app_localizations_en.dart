@@ -6043,6 +6043,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get adhanHasFajr => 'Has a Fajr adhan';
+
+  @override
+  String adhanFajrPreview(String name) {
+    return 'Preview the Fajr adhan by $name';
+  }
+
+  @override
   String adhanDownload(String name) {
     return 'Download $name';
   }

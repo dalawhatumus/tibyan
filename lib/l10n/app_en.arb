@@ -2214,6 +2214,8 @@
   "adhanSelected": "Selected",
   "adhanSelect": "Choose",
   "adhanPreview": "Preview {name}",
+  "adhanHasFajr": "Has a Fajr adhan",
+  "adhanFajrPreview": "Preview the Fajr adhan by {name}",
   "adhanDownload": "Download {name}",
   "adhanDelete": "Delete {name}",
   "adhanDeleteTitle": "Delete the adhan by {name}?",

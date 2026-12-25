@@ -10226,6 +10226,18 @@ abstract class AppLocalizations {
   /// **'معاينة {name}'**
   String adhanPreview(String name);
 
+  /// No description provided for @adhanHasFajr.
+  ///
+  /// In ar, this message translates to:
+  /// **'له أذان فجر'**
+  String get adhanHasFajr;
+
+  /// No description provided for @adhanFajrPreview.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينة أذان الفجر بصوت {name}'**
+  String adhanFajrPreview(String name);
+
   /// No description provided for @adhanDownload.
   ///
   /// In ar, this message translates to:

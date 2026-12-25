@@ -4085,6 +4085,15 @@
       }
     }
   },
+  "adhanHasFajr": "له أذان فجر",
+  "adhanFajrPreview": "معاينة أذان الفجر بصوت {name}",
+  "@adhanFajrPreview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "adhanDownload": "تحميل {name}",
   "@adhanDownload": {
     "placeholders": {

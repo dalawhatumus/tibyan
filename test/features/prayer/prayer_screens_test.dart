@@ -384,62 +384,133 @@ void main() {
     expect(find.text('صليت'), findsNothing);
   });
 
-  testWidgets('the adhan scene never stays more than three minutes', (
+  /// [d] passes second by second, so a scene that closes is seen to leave.
+  Future<void> pass(WidgetTester tester, Duration d) async {
+    for (var i = 0; i < d.inSeconds; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  testWidgets('the adhan scene never stays more than five minutes', (
     tester,
   ) async {
     await openAdhanScene(tester);
-    await tester.pump(const Duration(minutes: 2, seconds: 59));
+    await pass(tester, const Duration(minutes: 4, seconds: 58));
     expect(find.byType(AdhanScreen), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(AdhanScreen), findsNothing);
   });
 
-  testWidgets('with the dua after it, the scene is not cut at three '
-      'minutes: a five-minute adhan and dua play to the end', (tester) async {
+  // The library's longest: the Fajr adhan of 254 s.
+  const longest = Duration(seconds: 254);
+  AdhanPart part(AdhanPartKind kind, Duration length) =>
+      (kind: kind, slug: 'gazy', length: length);
+
+  /// Starts [parts] in the open scene, as the player does.
+  Future<PrayerNative> sound(
+    WidgetTester tester,
+    ProviderContainer container,
+    List<AdhanPart>? parts,
+  ) async {
+    final native = container.read(prayerNativeProvider);
+    if (parts != null) {
+      native.session.value = AdhanSession(parts, DateTime.now());
+    }
+    native.playing.value = true;
+    await tester.pump();
+    return native;
+  }
+
+  /// The scene is still there and nothing stopped the sound; then it ends,
+  /// and the scene leaves.
+  Future<void> endsByItself(WidgetTester tester, PrayerNative native) async {
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    expect(native.stoppedAt, isNull);
+    native.playing.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNull);
+  }
+
+  testWidgets('the longest adhan is heard to its end, and the scene closes '
+      'right after it', (tester) async {
+    final container = await openAdhanScene(tester);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('a stuck player: the scene closes and stops it at five '
+      'minutes', (tester) async {
+    final container = await openAdhanScene(tester);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, const Duration(minutes: 4, seconds: 58));
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    expect(native.stoppedAt, isNull);
+    await pass(tester, const Duration(seconds: 4));
+    expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNotNull);
+  });
+
+  testWidgets('the salawat before the longest adhan takes nothing from it', (
+    tester,
+  ) async {
+    final container = await openAdhanScene(tester);
+    const salawat = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.salawat, salawat),
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, salawat + longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('… nor on Android, where the lengths are not known', (
+    tester,
+  ) async {
+    final container = await openAdhanScene(tester);
+    await container
+        .read(prayerSettingsProvider.notifier)
+        .update((x) => x.copyWith(salawatAdhan: SalawatPlacement.before));
+    final native = await sound(tester, container, null);
+    await pass(tester, const Duration(seconds: 90) + longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('with the dua after it, the scene is not cut at five '
+      'minutes: the longest adhan and the dua play to the end', (tester) async {
     final container = await openAdhanScene(tester);
     await container
         .read(prayerSettingsProvider.notifier)
         .update((x) => x.copyWith(duaAfter: true));
-    final native = container.read(prayerNativeProvider);
-    native.session.value = AdhanSession([
-      (
-        kind: AdhanPartKind.adhan,
-        slug: 'refaat',
-        length: const Duration(minutes: 3, seconds: 30),
-      ),
-      (
-        kind: AdhanPartKind.dua,
-        slug: 'refaat',
-        length: const Duration(minutes: 1, seconds: 30),
-      ),
-    ], DateTime.now());
-    native.playing.value = true;
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 3, seconds: 10));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(AdhanScreen), findsOneWidget);
-    expect(native.stoppedAt, isNull);
-    // All of it ended: the scene leaves.
-    native.playing.value = false;
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(find.byType(AdhanScreen), findsNothing);
-    expect(native.stoppedAt, isNull);
+    const dua = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+      part(AdhanPartKind.dua, dua),
+    ]);
+    await pass(tester, longest + dua);
+    await endsByItself(tester, native);
   });
 
-  testWidgets('the adhan alone still closes at three minutes, as before', (
-    tester,
-  ) async {
+  testWidgets('… and a player stuck in the dua closes half a minute after '
+      'its end', (tester) async {
     final container = await openAdhanScene(tester);
-    final native = container.read(prayerNativeProvider);
-    native.playing.value = true;
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 3, seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    const dua = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+      part(AdhanPartKind.dua, dua),
+    ]);
+    await pass(tester, longest + dua + const Duration(seconds: 28));
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    await pass(tester, const Duration(seconds: 4));
     expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNotNull);
   });
 
   testWidgets('the scene names the muezzin that plays, then the dua and '

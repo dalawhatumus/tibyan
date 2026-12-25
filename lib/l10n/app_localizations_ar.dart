@@ -6123,6 +6123,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get adhanHasFajr => 'له أذان فجر';
+
+  @override
+  String adhanFajrPreview(String name) {
+    return 'معاينة أذان الفجر بصوت $name';
+  }
+
+  @override
   String adhanDownload(String name) {
     return 'تحميل $name';
   }
