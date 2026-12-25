@@ -84,8 +84,9 @@ void main() {
               juzOf[v] = (q - 1) ~/ 8 + 1;
             }
             final verses = (raw['verses'] as List).length;
-            if (verses != order.length)
+            if (verses != order.length) {
               faults.add('$verses verses in the file');
+            }
           } else {
             final repo = c.read(mushafRepositoryProvider);
             for (var s = 1; s <= 114; s++) {
