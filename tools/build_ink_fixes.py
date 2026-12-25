@@ -26,6 +26,9 @@ pieces that the match would give to another word (none, when they are up to
 date), then the least certain matches, to be looked at on the page.
 <edition> is as for tools/audit_hidden_words.sh; for a riwaya new to the app,
 its pack must hold riwaya.json.xz.
+--owners=<file> matches nothing: it makes the fixes that give every piece the
+word it has in <file>, the full owners that test/tools/ink_owners_test.dart
+writes (INK_OWNERS). For when only the word boxes change.
 --shares=<file> keeps the reading of the pages there, and takes it from there
 when the file is there already (only good while the rules are the same).
 
@@ -1408,12 +1411,39 @@ def match(pages):
 # -- the table ----------------------------------------------------------------
 
 def base36(n):
+    if n < 0:
+        return '-' + base36(-n)
     s = ''
     while True:
         s = '0123456789abcdefghijklmnopqrstuvwxyz'[n % 36] + s
         n //= 36
         if not n:
             return s
+
+
+def read_owners(file):
+    """The owners that test/tools/ink_owners_test.dart wrote (INK_OWNERS):
+    page -> each piece's word, or -1, or -2."""
+    pages = collections.defaultdict(list)
+    for l in open(file):
+        p, i, who = l.split()[:3]
+        assert int(i) == len(pages[int(p)]), l
+        pages[int(p)].append({'fixed': -1, 'marker': -2}.get(who) or tuple(
+            map(int, who.split(':'))))
+    return pages
+
+
+def as_frozen(edition, p, page, owners):
+    """The entry that gives every piece of [page] its word in [owners],
+    whatever the rules say now."""
+    start, at = page.start, {}
+    for u, w in enumerate(page.words):
+        assert at.setdefault(tuple(w), u) == u, (p, w)
+    assert len(start) == len(owners), p
+    moved = {i: o if isinstance(o, int) else at[o]
+             for i, o in enumerate(owners)}
+    return line(edition, p, start,
+                {i: w for i, w in moved.items() if w != start[i]})
 
 
 def entry(edition, p, page):
@@ -1426,6 +1456,10 @@ def entry(edition, p, page):
         # The holes of a letter go with it.
         if page.own[j] >= 0 and page.own[j] != start[i]:
             moved[i] = page.own[j]
+    return line(edition, p, start, moved)
+
+
+def line(edition, p, start, moved):
     if not moved:
         return None
     ours = [o for o in start if o > -2]  # the markers of an image come last
@@ -1488,6 +1522,8 @@ def main():
     edition, pack = args[0], Path(args[1]).resolve()
     kept = next((Path(a[9:]).resolve() for a in sys.argv
                  if a.startswith('--shares=')), None)
+    frozen = next((read_owners(a[9:]) for a in sys.argv
+                   if a.startswith('--owners=')), None)
     work = Path(tempfile.mkdtemp())
     if pack.is_file():
         # In the system's temporary folder, which it cleans itself.
@@ -1504,6 +1540,15 @@ def main():
         records = read_shares(edition, pack, kept or work / 'shares.jsonl')
         pages = read_pages(records, pack, texts)
         print(len(pages), 'pages read', flush=True)
+        if frozen:
+            entries = [x for p in sorted(pages)
+                       if (x := as_frozen(edition, p, pages[p].page,
+                                          frozen[p]))]
+            write_table(edition, entries)
+            print(len(entries), 'pages put right;', TABLE.stat().st_size,
+                  'bytes in all')
+            before = None
+            return
         own, costs = match(pages)
 
         def show(p, i, *more):
