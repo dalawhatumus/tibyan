@@ -162,7 +162,9 @@ class _DownloadScreenState extends ConsumerState<DownloadScreen> {
                         PackFormat.pngQuranCom => l.pagesCreditOld,
                         PackFormat.pngShamarly => l.pagesCreditShamarly,
                         // Not an edition: never shown here.
-                        PackFormat.semantic || PackFormat.book => '',
+                        PackFormat.semantic ||
+                        PackFormat.book ||
+                        PackFormat.update => '',
                       },
                       textAlign: TextAlign.center,
                       style: TextStyle(color: t.muted, fontSize: 12),
