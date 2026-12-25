@@ -192,6 +192,9 @@ def curves(svg):
     return out
 
 
+OPENING = 1.2     # pages 1 and 2 are set in smaller letters than the others
+
+
 def shapes(riwaya, pages):
     """Every ink shape of the pages: dict(page, line, verse, box, dy, small,
     pic). Lines are those of build_word_boxes.page_segments."""
@@ -200,6 +203,12 @@ def shapes(riwaya, pages):
         for page in pages:
             svg = z.read(f'svg/{page:03d}.svg').decode()
             segs, true = B.page_segments(svg), curves(svg)
+            if page < 3:              # read at the size of the other pages
+                f = OPENING
+                segs = [(v, li, [(*q[:2], [tuple(f * t for t in o) for o in q[2]]) for q in ps], cs)
+                        for v, li, ps, cs in segs]
+                true = {k: (tuple(f * t for t in b), [(f * x, f * y) for x, y in q])
+                        for k, (b, q) in true.items()}
             middle = {}
             for _, li, pieces, _ in segs:
                 middle.setdefault(li, []).extend((q[1] + q[3]) / 2 for p in pieces for q in p[2])
@@ -445,6 +454,12 @@ def read(riwaya, pages=range(1, 605)):
                     for k, (page, b, _) in cores.items() if k[0] == s['verse'] and page == s['page']]
             if near:
                 s['word'] = min(near)[1]
+    for s in rows:
+        if s['page'] < 3:
+            s['box'] = tuple(t / OPENING for t in s['box'])
+            s['mid'] /= OPENING
+    cores = {k: (p, tuple(t / OPENING for t in b), m / OPENING) if p < 3 else (p, b, m)
+             for k, (p, b, m) in cores.items()}
     return dict(text=text, rows=rows, steps=steps, cores=cores, pairs=pairs,
                 text_only=text_only, print_only=print_only, unlike=unlike)
 
