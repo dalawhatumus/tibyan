@@ -63,12 +63,25 @@ void main() {
   };
 
   setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     db = ContentDatabase(
       NativeDatabase(
         File('assets/db/content.db'),
         setup: (raw) => raw.execute('PRAGMA query_only = ON'),
       ),
     );
+    if (picturesTo != null) {
+      // Letters a person can read in the pictures.
+      final fonts =
+          jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+      for (final f in fonts.cast<Map<String, dynamic>>()) {
+        final loader = FontLoader(f['family'] as String);
+        for (final a in (f['fonts'] as List).cast<Map<String, dynamic>>()) {
+          loader.addFont(rootBundle.load(Uri.decodeFull(a['asset'] as String)));
+        }
+        await loader.load();
+      }
+    }
     root = Directory.systemTemp.createTempSync('taps');
     Directory pack(MushafEdition e) {
       final dir = Directory(p.join(root.path, 'packs', specOf(e).id))
@@ -320,13 +333,14 @@ void main() {
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..drawImage(shot, Offset.zero, Paint());
       if (dot != null) {
+        // The picture is in the screen's own pixels.
         canvas.drawCircle(
-          dot,
-          9,
+          dot * tester.view.devicePixelRatio,
+          18,
           Paint()
             ..color = const Color(0xFFD00000)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5,
+            ..strokeWidth = 5,
         );
       }
       final image = await recorder.endRecording().toImage(
@@ -366,11 +380,13 @@ void main() {
       final slop = edition == MushafEdition.madina1441 || edition.isRiwaya
           ? 2.0
           : 6.0;
-      var words = 0, points = 0;
+      var words = 0, points = 0, shared = 0;
       final wrong = <String>[];
+      final seen = <(int, int, int)>{};
       for (var page = 1; page <= 604; page++) {
         final boxes = await c.read(pageWordBoxesProvider(page).future);
         words += boxes.length;
+        seen.addAll(boxes.keys);
         for (final MapEntry(:key, value: pieces) in boxes.entries) {
           for (final r in pieces) {
             for (final (x, y) in const [
@@ -384,7 +400,19 @@ void main() {
               final inOthers = boxes.entries.any(
                 (e) => e.key != key && e.value.any((o) => o.contains(at)),
               );
-              if (inOthers) continue;
+              if (inOthers) {
+                // Even there a word's own middle, in its verse, is its own.
+                if (x != .5 || y != .5) continue;
+                shared++;
+                final taken = wordTapped(
+                  boxes,
+                  at,
+                  verse: (surah: key.$1, ayah: key.$2),
+                  slop: slop,
+                );
+                if (taken != key) wrong.add('$page $key, shared: $taken');
+                continue;
+              }
               points++;
               for (final verse in [(surah: key.$1, ayah: key.$2), null]) {
                 final taken = wordTapped(boxes, at, verse: verse, slop: slop);
@@ -394,7 +422,36 @@ void main() {
           }
         }
       }
-      debugPrint('${edition.name}: $words words, $points points');
+      debugPrint(
+        '${edition.name}: $words words, $points points; $shared middles '
+        "inside another word's box too",
+      );
+      if (packs != null) {
+        // The words of the edition's own text that no tap can choose.
+        final riwaya = riwayat[edition];
+        final without = <String>[];
+        var all = 0;
+        for (final row in await db.select(db.ayah).get()) {
+          final n = riwaya == null
+              ? verseWords(row).length
+              : riwaya.words(row.surah, row.number).length;
+          all += n;
+          for (var w = 1; w <= n; w++) {
+            if (!seen.contains((row.surah, row.number, w))) {
+              without.add('${row.surah}:${row.number}:$w');
+            }
+          }
+        }
+        debugPrint(
+          '${edition.name}: of $all words, ${without.length} without a box '
+          '${without.take(40).join(' ')}',
+        );
+        if (picturesTo != null) {
+          Directory(picturesTo).createSync(recursive: true);
+          File(p.join(picturesTo, 'words-without-a-box-${edition.name}.txt'))
+              .writeAsStringSync(without.join('\n'));
+        }
+      }
       if (edition == MushafEdition.shamarly) {
         // The verses whose split into words is not certain have no boxes for
         // a tap: anywhere in them, no word of another verse is taken.
