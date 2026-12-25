@@ -20,6 +20,7 @@ import '../testing/hidden_pages.dart';
 /// test/testing/ink_owners, a file an edition.
 ///
 ///   HIDE_AUDIT=edition    the edition (madina1441 when not given)
+///   HIDE_PACK=folder      its pack, when not the one of that name in root
 ///   HIDE_PAGES=1-100      these pages only
 ///   INK_OWNERS=file       writes the owners in full as well, a line for each
 ///                         piece: page, piece (its place among the page's
@@ -44,7 +45,9 @@ void main() {
       };
       final pages = HiddenPages.open(
         packRootOf(
-          Directory('$root/packs/${PagePackSpec.of(edition).id}'),
+          Directory(
+            env['HIDE_PACK'] ?? '$root/packs/${PagePackSpec.of(edition).id}',
+          ),
           edition,
         ),
       );
