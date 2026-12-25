@@ -377,6 +377,39 @@ void main() {
       expect(a.stateOf('tobar').phase, AdhanPhase.idle);
     });
 
+    test(
+      'his usual files are not touched, whatever the server has now',
+      () async {
+        final a = make();
+        await downloads.start();
+        await installUsual(a, 'tobar');
+        server['tobar/full.m4a'] = sound('full.m4a', 77);
+        await a.ensureFajr();
+        expect(fake.enqueued.map((t) => p.basename(t.url)), [
+          'fajr_full.m4a',
+          'fajr_short.m4a',
+        ]);
+      },
+    );
+
+    test('asked for while he is being deleted: not fetched again', () async {
+      final a = make();
+      await downloads.start();
+      await installUsual(a, 'tobar');
+      final gone = a.delete('tobar');
+      await a.ensure('tobar');
+      await gone;
+      expect(a.isInstalled('tobar'), isFalse);
+      expect(
+        fake.enqueued
+            .map((t) => t.taskId)
+            .toSet()
+            .difference(fake.canceled.toSet()),
+        isEmpty,
+      );
+      expect(a.ensureTriesOf('tobar'), 0);
+    });
+
     test('deleted while the checksums are read: not fetched again', () async {
       final a = make();
       await downloads.start();

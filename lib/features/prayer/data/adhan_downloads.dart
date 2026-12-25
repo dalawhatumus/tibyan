@@ -551,8 +551,11 @@ class AdhanDownloads implements DownloadHandler {
       final left = await dir.list().toList();
       if (left.whereType<File>().isEmpty) await dir.delete(recursive: true);
     }
-    // Again: one that started while the files were going.
+    // Again: what was asked for while the files were going.
     _deletes[slug] = _deletes[slug]! + 1;
+    _ensureTimers.remove(slug)?.cancel();
+    _ensureTries.remove(slug);
+    await cancel(slug);
     await refresh();
   }
 

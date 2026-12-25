@@ -212,7 +212,8 @@ void main() {
       for (final f in adhan.filesOf(slug)) {
         final file = await adhan.fileOf(slug, f);
         await file.parent.create(recursive: true);
-        await file.writeAsBytes(server['$slug/$f']!);
+        // Not what the server has now: even so it is left alone.
+        await file.writeAsBytes([...server['$slug/$f']!, 1]);
       }
       await adhan.refresh();
     });
