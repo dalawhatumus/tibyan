@@ -1470,6 +1470,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get khatmaSwitch => 'Switch khatma';
 
   @override
+  String khatmaCardOf(String n, String total) {
+    return 'Khatma $n of $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'Next khatma';
+
+  @override
+  String get khatmaCardPrevious => 'Previous khatma';
+
+  @override
   String khatmaSwitched(String name) {
     return '“$name” is now your main khatma';
   }

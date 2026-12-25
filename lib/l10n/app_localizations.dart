@@ -2516,6 +2516,24 @@ abstract class AppLocalizations {
   /// **'تبديل الختمة'**
   String get khatmaSwitch;
 
+  /// No description provided for @khatmaCardOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة {n} من {total}'**
+  String khatmaCardOf(String n, String total);
+
+  /// No description provided for @khatmaCardNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة التالية'**
+  String get khatmaCardNext;
+
+  /// No description provided for @khatmaCardPrevious.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة السابقة'**
+  String get khatmaCardPrevious;
+
   /// No description provided for @khatmaSwitched.
   ///
   /// In ar, this message translates to:

@@ -1497,6 +1497,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get khatmaSwitch => 'تبديل الختمة';
 
   @override
+  String khatmaCardOf(String n, String total) {
+    return 'الختمة $n من $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'الختمة التالية';
+
+  @override
+  String get khatmaCardPrevious => 'الختمة السابقة';
+
+  @override
   String khatmaSwitched(String name) {
     return 'صارت «$name» ختمتك الأساسية';
   }

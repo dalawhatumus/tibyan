@@ -1020,6 +1020,15 @@
   "khatmaStart": "ابدأ الختمة",
   "khatmaPrimaryHint": "تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.",
   "khatmaSwitch": "تبديل الختمة",
+  "khatmaCardOf": "الختمة {n} من {total}",
+  "@khatmaCardOf": {
+    "placeholders": {
+      "n": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "khatmaCardNext": "الختمة التالية",
+  "khatmaCardPrevious": "الختمة السابقة",
   "khatmaSwitched": "صارت «{name}» ختمتك الأساسية",
   "@khatmaSwitched": {
     "placeholders": {

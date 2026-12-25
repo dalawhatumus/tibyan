@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -245,6 +246,17 @@ void main() {
         final shared = (await tester.runAsync(SharedPreferences.getInstance))!;
         final user = UserDatabase(NativeDatabase.memory());
         await tester.runAsync(() => seed(user));
+        if (name.startsWith('visit')) {
+          await tester.runAsync(
+            () => user.savePosition(
+              edition: 'madina1441',
+              view: 'page',
+              surah: 2,
+              ayah: 30,
+              page: 6,
+            ),
+          );
+        }
         await tester.binding.setSurfaceSize(logical);
         // What the app asks for (MediaQuery) is the view, not the surface:
         // without this a phone picture is laid out as on a tablet.
@@ -411,6 +423,72 @@ void main() {
             prefs: {...prefs, 'settings.focusMode': true},
           );
           await shot('home_$s', '/', size, prefs: prefs);
+          // A visit: its bar, and the page once it is closed.
+          await shot(
+            'visit_bar_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+          );
+          await shot(
+            'visit_closed_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+            act: (_) => tapText(ar.visitClose),
+          );
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          await shot(
+            'visit_large_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+          );
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+          // The khatmas' cards, the second one half-way in; and large text.
+          Future<void> toCards(double pull) async {
+            final cards = find.byKey(const ValueKey('khatma-cards'));
+            await Scrollable.ensureVisible(
+              tester.element(cards),
+              alignment: .5,
+            );
+            await tester.pump();
+            if (pull == 0) return;
+            final g = await tester.startGesture(tester.getCenter(cards));
+            for (var i = 0; i < 10; i++) {
+              await g.moveBy(Offset(pull / 10, 0));
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+          }
+
+          // With the arrows a mouse uses.
+          if (size == 'laptop') {
+            debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          }
+          await shot(
+            'cards_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(0),
+          );
+          debugDefaultTargetPlatformOverride = null;
+          await shot(
+            'cards_swipe_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(180),
+          );
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          await shot(
+            'cards_large_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(0),
+          );
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
           await shot(
             'switcher_$s',
             '/',
