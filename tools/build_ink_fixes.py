@@ -62,6 +62,101 @@ LETTERS = ({chr(c) for c in range(0x621, 0x64b)} - {'\u0640'}
            | {'\u0671', '\u06d2'})
 JOINS_NOT = set('\u0622\u0623\u0624\u0625\u0627\u0629\u062f\u0630\u0631\u0632'
                 '\u0648\u0671\u06d2\u0649')
+# Scans with room between the words.
+APART = {'madina1405'}
+# What the match gets wrong, as seen on the page: (edition, page) ->
+# {(middle of the piece, in the units of [Ink]): its word}.
+BY_HAND = {
+    ('madina1405', 98): {(281.7, 74.7): (4, 122, 16)},
+    ('madina1405', 339): {(280.3, 205.2): (22, 58, 18)},
+    ('madina1405', 363): {(198.0, 390.5): (25, 40, 16)},
+    ('madina1405', 405): {(132.0, 538.7): (30, 15, 8)},
+    ('madina1405', 414): {(206.6, 46.5): (31, 29, 16)},
+    ('madina1405', 449): {(127.2, 194.8): (37, 88, 2)},
+    ('madina1405', 456): {(74.0, 230.0): (38, 50, 3)},
+    ('shamarly', 49): {
+        (30.3, 299.1): (3, 67, 10),
+    },
+    ('shamarly', 55): {
+        (42.4, 546.6): (3, 126, 11),
+        (307.2, 549.1): (3, 126, 3),
+    },
+    ('shamarly', 86): {
+        (138.0, 36.6): (4, 163, 0),
+    },
+    ('shamarly', 88): {
+        (31.6, 425.1): (5, 4, 17),
+    },
+    ('shamarly', 89): {
+        (273.1, 322.5): (5, 7, 0),
+    },
+    ('shamarly', 93): {
+        (253.0, 135.0): (5, 33, 0),
+    },
+    ('shamarly', 116): {
+        (251.5, 133.8): (6, 106, 8),
+    },
+    ('shamarly', 187): {
+        (275.4, 288.6): (11, 61, 0),
+    },
+    ('shamarly', 198): {
+        (288.7, 320.2): (12, 48, 11),
+        (274.1, 336.4): (12, 48, 12),
+    },
+    ('shamarly', 218): {
+        (309.9, 277.8): (15, 42, 6),
+    },
+    ('shamarly', 228): {
+        (9.9, 277.0): (16, 80, 17),
+    },
+    ('shamarly', 241): {
+        (216.7, 141.7): (17, 86, 13),
+    },
+    ('shamarly', 317): {
+        (348.9, 434.6): (27, 27, 0),
+    },
+    ('shamarly', 321): {
+        (228.2, 346.1): (27, 75, 0),
+    },
+    ('shamarly', 341): {
+        (10.6, 192.6): (30, 33, 0),
+    },
+    ('shamarly', 374): {
+        (114.5, 279.2): (37, 9, 0),
+    },
+    ('shamarly', 408): {
+        (45.7, 386.6): (42, 26, 1),
+    },
+    ('shamarly', 417): {
+        (88.6, 234.6): (44, 8, 2),
+    },
+    ('shamarly', 484): {
+        (231.6, 136.3): (69, 37, 2),
+    },
+    ('shamarly', 492): {
+        (120.7, 135.1): (74, 24, 3),
+    },
+    ('shamarly', 500): {
+        (206.8, 177.4): (79, 10, 4),
+    },
+    ('shamarly', 506): {
+        (30.1, 56.1): (84, 7, 0),
+        (36.2, 57.3): (84, 7, 0),
+        (14.8, 61.2): (84, 7, 0),
+        (35.2, 63.9): (84, 7, 0),
+        (25.8, 64.5): (84, 7, 0),
+        (10.6, 75.2): (84, 7, 0),
+        (52.1, 77.1): (84, 7, 0),
+        (25.0, 78.3): (84, 7, 0),
+    },
+    ('shamarly', 508): {
+        (314.0, 429.6): (87, 6, 3),
+    },
+    ('shamarly', 513): {
+        (311.1, 92.7): (92, 15, 2),
+        (162.7, 17.5): (92, 11, 4),
+    },
+}
 SIGN = '\u06de'  # ۞: hidden and shown with the word after it
 
 # -- the app's reading of the pages ------------------------------------------
@@ -80,10 +175,15 @@ def page_count(pack):
     return max(int(m[1]) for m in names if m)
 
 
+def records(edition, file):
+    return [{**json.loads(x), 'edition': edition}
+            for x in file.read_text().splitlines()]
+
+
 def read_shares(edition, pack, out):
     """The app's own reading of every page, as ink_parts_test.dart has it."""
     if out.exists():
-        return [json.loads(x) for x in out.read_text().splitlines()]
+        return records(edition, out)
     count = page_count(pack)
     for a in range(1, count + 1, 100):
         done = subprocess.run(
@@ -95,7 +195,7 @@ def read_shares(edition, pack, out):
                  'HIDE_PAGES': f'{a}-{min(a + 99, count)}'})
         if done.returncode:
             sys.exit(done.stdout[-3000:])
-    return [json.loads(x) for x in out.read_text().splitlines()]
+    return records(edition, out)
 
 
 # -- the words ----------------------------------------------------------------
@@ -245,6 +345,10 @@ class Page:
     def __init__(self, record, ink, scale, drawn):
         self.number, self.ink, self.drawn = record['p'], ink, drawn
         self.start = record['owners']
+        # Words with room between them: a sign is not nearer the word after
+        # its own (in the Shamarly print it often is).
+        self.apart = not drawn and record['edition'] in APART
+        self.by_hand = BY_HAND.get((record['edition'], self.number), {})
         self.words = [tuple(u[:3]) for u in record['units']]
         self.boxes = [(min(u[3::4]) / scale, min(u[4::4]) / scale,
                        max(u[5::4]) / scale, max(u[6::4]) / scale)
@@ -743,6 +847,7 @@ def match_letters(pages):
 ABOVE = set('\u064b\u064c\u064e\u064f\u0651\u0652\u0653\u0654\u0657\u065c'
             '\u065e\u0670\u0671\u06d6\u06d7\u06d8\u06d9\u06da\u06db\u06dc'
             '\u06df\u06e0\u06e1\u06e2\u06e4\u06e7\u06e8\u06ec')
+PAUSES = set('\u06d6\u06d7\u06d8\u06d9\u06da\u06db\u06dc')
 BELOW = set('\u064d\u0650\u0655\u0656\u06e3\u06ea\u06ed')
 # Width and height, about, until the edition tells.
 SIZE = {
@@ -830,6 +935,11 @@ class Signs:
         self.least = .12 if all(t.page.drawn for t in pages.values()) else .25
         self.known = {}
         self.places = {p: places_of_signs(t) for p, t in pages.items()}
+        # Signs of letters that have no piece: no telling where they are.
+        self.adrift = {
+            p: {q for q, s in zip(self.places[p], t.signs)
+                if q and s[4] is None and s[2] not in t.at}
+            for p, t in pages.items()}
         self.count(own)
         # From the words with as many small pieces as signs.
         for turn in range(4):
@@ -946,6 +1056,9 @@ class Signs:
             # The rules are seldom wrong where words have room.
             now = np.array([t.page.own[i] for i in pieces])
             c += [7.5 * (now != t.of(q[0])) for q in slots]
+            if t.page.apart:
+                c += [30. * (now > t.of(q[0])) * (q[1][-1] not in PAUSES)
+                      for q in slots]
         n, m = c.shape
         square = np.zeros((n + m, n + m))
         square[:n, :m] = np.minimum(c, 1e4)
@@ -980,6 +1093,60 @@ class Signs:
 
 # How much nearer the ink of another word must be than that of the rules'.
 NEARER = 1.2
+# A piece this far from a word's ink is no part of its letters.
+FLOATS = 2.
+
+
+def like_pause(ink):
+    """Whether a scan's piece has the shape of ۖ ۗ or ۚ ۙ, and is no stroke,
+    hamza or damma, by the units of [Ink]."""
+    y, x = ink.points[:, 1], ink.points[:, 0]
+    w, h = ink.box[2] - ink.box[0], ink.box[3] - ink.box[1]
+    rows = np.unique(y, return_counts=True)[1]  # each run has three points
+    low = y > np.median(y)
+    lean = abs(x[~low].mean() - x[low].mean()) / w if low.any() else 0
+    if w >= 9:
+        return rows.max() >= 9 and lean <= .25
+    return rows.max() >= 6 and lean <= .12 and h >= 5.5
+
+
+def more_pauses(t, signs, loose):
+    """The pause signs that a print has and the text has not, between two
+    lines: piece -> the word of the line below that ends under it."""
+    known = [signs.known[k] for c in sorted(PAUSES)
+             for k in [(('sign', c), 0)]
+             if k in signs.known and signs.known[k][2] >= 8]
+    ends = collections.defaultdict(dict)
+    for g, i in t.at.items():
+        c, w = t.page.ink[i], t.groups[g][0]
+        x = ends[c.line].get(w, 1e9)
+        ends[c.line][w] = min(x, c.box[0])
+    out, box = {}, {}
+    for i in loose:
+        if not like_pause(t.page.ink[i]):
+            continue
+        b = t.page.ink[i].box
+        # Its middle is a little before the word's end.
+        x, y = (b[0] + b[2]) / 2 - 5, (b[1] + b[3]) / 2
+        w, h = (math.log(max(v, .3) / t.scale)
+                for v in (b[2] - b[0], b[3] - b[1]))
+        cost, line = min(
+            ((sum(float(far_off((v - m[k]) / max(s[k], a)))
+                  for k, v, a in ((1, (y - t.base[j]) / t.scale, 1.2),
+                                  (2, w, signs.least), (3, h, signs.least))),
+              j) for m, s, _ in known for j in ends), default=(99., 0))
+        if cost < 6:
+            out[i] = t.of(min(ends[line], key=lambda k: abs(ends[line][k] - x)))
+            box[i] = b
+    for i in loose:
+        b = t.page.ink[i].box
+        if i not in out and b[2] - b[0] < 4:
+            # The dot of one.
+            for k, c in box.items():
+                if (c[0] - 1 <= b[0] and b[2] <= c[2] + 1
+                        and c[1] - 1 <= b[1] and b[3] <= c[3] + 1):
+                    out[i] = out[k]
+    return out
 
 
 def owners(t, signs, p, letters):
@@ -1002,11 +1169,19 @@ def owners(t, signs, p, letters):
             own[i] = t.of(t.groups[min(at)[1]][0])
         own[j] = own[i]
     lost = [(q[3] + m[0] * t.scale, q[4] + m[1] * t.scale, t.of(q[0]))
-            for q in without for m in [signs.known_of(q)[0]]]
+            for q in without if q[:6] not in signs.adrift[p]
+            for m in [signs.known_of(q)[0]]]
+    pauses = {} if page.drawn or page.apart else more_pauses(
+        t, signs, [i for i in t.outer
+                   if i not in sure and i not in t.stars
+                   and i not in t.stars.values()])
     for i in t.outer:
         if i in sure:
             continue
         b = page.ink[i].box
+        if i in pauses:
+            own[i] = pauses[i]
+            continue
         apart = {}
         for k in sure:
             c = page.ink[k].box
@@ -1024,14 +1199,33 @@ def owners(t, signs, p, letters):
         near = gaps.get(own[i], 1e9) <= min(gaps.values()) + NEARER
         if near and not page.drawn:
             continue
+        dot = b[2] - b[0] < 4 and b[3] - b[1] < 4
         over = collections.Counter(
             w for x, y, w in lost
             if b[0] - 4 <= x <= b[2] + 4 and b[1] - 4 <= y <= b[3] + 4)
-        if over:
+        if over and (page.drawn or not dot):
             own[i] = over.most_common(1)[0][0]
             continue
-        if not near:
-            own[i] = min(gaps, key=gaps.get)
+        if near:
+            continue
+        w = min(gaps, key=gaps.get)
+        if page.apart and w > own[i] and gaps[w] > FLOATS:
+            # A pause sign that this print has and the text has not: it goes
+            # with the word before it.
+            continue
+        own[i] = w
+    for (x, y), word in page.by_hand.items():
+        at = [i for i in t.outer for b in [page.ink[i].box]
+              if abs(b[0] + b[2] - 2 * x) < 1 and abs(b[1] + b[3] - 2 * y) < 1]
+        if not at:
+            sys.exit(f'page {p}: no piece at {x}, {y}')
+        # A verse without word boxes has a unit for each of its lines.
+        unit = min(
+            (w for w, u in enumerate(page.words) if u == word),
+            key=lambda w: max(page.boxes[w][1] - y, y - page.boxes[w][3], 0)
+            + max(page.boxes[w][0] - x, x - page.boxes[w][2], 0))
+        for i in at:  # with the dot in its middle
+            own[i] = unit
     return own, {i: x for i, (_, x) in found.items()}
 
 
