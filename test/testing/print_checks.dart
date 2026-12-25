@@ -100,7 +100,11 @@ String _at(num x, num y) => '(${x.round()},${y.round()})';
 /// - it runs from the row's first ink to its last, no farther than the
 ///   page's text, and is broken only at markers;
 /// - it stays clear of the markers and of what is kept.
+///
+/// [signs] are the boxes of coloured signs of the page's divisions, on the
+/// picture: nothing in them is text to be written.
 Faults checkWritingLines({
+  List<Rect> signs = const [],
   required Ink all,
   required Ink kept,
   required Ink lines,
@@ -147,8 +151,11 @@ Faults checkWritingLines({
   }
 
   // -- the rows of text, by their ink ---------------------------------------
-  bool text(int i) => all.at[i] - kept.at[i] > 60;
-  final found = <({Rect band, double middle, int left, int right})>[];
+  bool text(int i) =>
+      all.at[i] - kept.at[i] > 60 &&
+      !signs.any((r) => r.contains(Offset(i % w + 0.5, i ~/ w + 0.5)));
+  final found =
+      <({Rect band, double middle, int left, int right, int from, int to})>[];
   for (final (n, row) in rows.indexed) {
     final y0 = math.max(0, row.band.top.round());
     final y1 = math.min(h, row.band.bottom.round());
@@ -174,6 +181,17 @@ Faults checkWritingLines({
       );
     }
     if (!inked) continue;
+    // From end to end the tails count too, which the middle does not have.
+    final low = math.min(y1, (row.band.center.dy + pitch * 0.45).round());
+    var from = left, to = right;
+    for (var y = c0; y < low; y++) {
+      for (var x = 0; x < w; x++) {
+        if ((x < from || x > to) && text(y * w + x)) {
+          from = math.min(from, x);
+          to = math.max(to, x);
+        }
+      }
+    }
     var sum = 0, at = 0.0;
     for (var y = y0; y < y1; y++) {
       for (var x = left; x <= right; x++) {
@@ -185,7 +203,14 @@ Faults checkWritingLines({
         }
       }
     }
-    found.add((band: row.band, middle: at / sum, left: left, right: right));
+    found.add((
+      band: row.band,
+      middle: at / sum,
+      left: left,
+      right: right,
+      from: from,
+      to: to,
+    ));
   }
   if (found.isEmpty) return faults..add('no row of text');
 
@@ -264,8 +289,8 @@ Faults checkWritingLines({
       parts.add((from, x));
     }
     final first = parts.first.$1, last = parts.last.$2;
-    final rowLeft = on.fold(f.left.toDouble(), (a, m) => math.min(a, m.left));
-    final rowRight = on.fold(f.right + 1.0, (a, m) => math.max(a, m.right));
+    final rowLeft = on.fold(f.from.toDouble(), (a, m) => math.min(a, m.left));
+    final rowRight = on.fold(f.to + 1.0, (a, m) => math.max(a, m.right));
     // On a page of full lines a row that all but fills the page is given its
     // whole width; a centred or a short one its own.
     final past = opening ? pitch * 0.15 : pitch * 0.65;

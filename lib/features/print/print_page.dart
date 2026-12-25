@@ -173,6 +173,7 @@ String _writingOperators(
   List<double> centres,
   double pitch,
   List<Rect> markers,
+  PageInk ink,
 ) {
   final out = StringBuffer('$_lineGrey G ${pdfNumber(pitch * _lineWidth)} w\n');
   for (final (row: _, :from, :to) in writingLines(
@@ -182,6 +183,7 @@ String _writingOperators(
     centres: centres,
     pitch: pitch,
     markers: markers,
+    ink: ink,
   )) {
     out.write(
       '${pdfNumber(from.dx)} ${pdfNumber(from.dy)} m '
@@ -262,7 +264,9 @@ class _SvgJob {
         ..write('$_faintGrey g\n')
         ..write(_paths(svg, (i) => !fixed(i), text: text));
     } else {
-      hidden.write(_writingOperators(units, lines, centres, pitch, markers));
+      hidden.write(
+        _writingOperators(units, lines, centres, pitch, markers, ink),
+      );
     }
     hidden
       ..write('0 g\n')
@@ -447,9 +451,9 @@ class _ImageJob {
       if (!faint) {
         paper[k] = paper[k + 1] = paper[k + 2] = 255;
       } else {
-        // The ink's strength, whatever its colour.
-        final v = 255 - ((255 - paper[k + 1]) * faintInk).round();
-        paper[k] = paper[k + 1] = paper[k + 2] = v;
+        for (var c = k; c < k + 3; c++) {
+          paper[c] = 255 - ((255 - paper[c]) * faintInk).round();
+        }
       }
     }
     return (
@@ -458,7 +462,7 @@ class _ImageJob {
         paper,
         lines: faint
             ? ''
-            : _writingOperators(units, lines, centres, pitch, markers),
+            : _writingOperators(units, lines, centres, pitch, markers, ink),
         // Sixteen greys are too few for the edges of faint letters.
         fine: faint,
       ),

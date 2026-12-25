@@ -36,6 +36,8 @@ typedef WritingLine = ({int row, Offset from, Offset to});
 /// page ([InkLines.whole]) is off that grid: its rows are found from its
 /// words. [hidden] says which of [units] are, and [cues] holds what is left
 /// of those that keep a cue. [markers] are the verse-end markers' boxes.
+/// [ink], once the page's is read, says where each word is printed: a few
+/// words' boxes take in a neighbour, or miss a letter of their own.
 List<WritingLine> writingLines({
   required List<InkUnit> units,
   required bool Function(int unit) hidden,
@@ -44,16 +46,17 @@ List<WritingLine> writingLines({
   required double pitch,
   required Iterable<Rect> markers,
   Iterable<Rect> cues = const [],
+  PageInk? ink,
 }) {
-  final all = [
+  final boxes = [
     for (final (i, u) in units.indexed)
       for (final r in u.rects) (r, hidden(i)),
   ];
-  if (!all.any((e) => e.$2)) return const [];
+  if (!boxes.any((e) => e.$2)) return const [];
 
   // Each piece's row, and the rows' middles.
   final rowMiddles = lines.whole
-      ? _rowsOf([for (final (r, _) in all) r], pitch)
+      ? _rowsOf([for (final (r, _) in boxes) r], pitch)
       : centres;
   // An opening page's rows are closer than its page's grid.
   final apart = lines.whole && rowMiddles.length > 1
@@ -71,10 +74,36 @@ List<WritingLine> writingLines({
     return best;
   }
 
+  // The letters of each word on each row, by the ink; a speck is none.
+  final letters = <(int, int), Rect>{};
+  var outlines = false;
+  if (ink != null && !lines.whole) {
+    for (final p in ink.parts) {
+      if (p.unit < 0 || p.bounds.longestSide < pitch * 0.2) continue;
+      outlines = outlines || p.contour != null;
+      final at = (p.unit, p.line);
+      letters[at] = letters[at]?.expandToInclude(p.bounds) ?? p.bounds;
+    }
+  }
+  final inked = {for (final (unit, _) in letters.keys) unit};
+  // An image's ink holds the coloured signs of the page's divisions with the
+  // word beside them, so there the boxes say what is a word.
+  final all = <({int row, Rect at, bool hidden})>[
+    if (outlines)
+      for (final MapEntry(key: (unit, row), value: r) in letters.entries)
+        (row: row, at: r, hidden: hidden(unit)),
+    for (final (i, u) in units.indexed)
+      if (!outlines || !inked.contains(i))
+        for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
+  ];
+
   final rows = <int, Rect>{};
   void widen(int row, Rect r) => rows[row] = rows[row]?.expandToInclude(r) ?? r;
-  for (final (r, _) in all) {
-    widen(rowOf(r), r);
+  for (final w in all) {
+    widen(w.row, w.at);
+  }
+  for (final MapEntry(key: (_, row), value: r) in letters.entries) {
+    if (rows.containsKey(row)) widen(row, r);
   }
   // A marker at the end of a row is part of it, but never makes one.
   for (final m in markers) {
@@ -97,7 +126,7 @@ List<WritingLine> writingLines({
   final known = printed.keys.toList()..sort();
   double mean(int r) =>
       printed[r]!.reduce((a, b) => a + b) / printed[r]!.length;
-  // A marker printed off its row (Shamarly page 2) is not the row's height:
+  // A marker printed off its row (Shamarly pages 2 and 29) is not the row's height:
   // the rows beside it say so.
   double at(int row) {
     final own = mean(row);
@@ -105,7 +134,7 @@ List<WritingLine> writingLines({
     final from = math.max(0, math.min(i - 1, known.length - 3));
     final beside = [for (final r in known.skip(from).take(3)) mean(r)]..sort();
     if (beside.length < 3) return own;
-    return (own - beside[1]).abs() > apart * 0.15 ? beside[1] : own;
+    return (own - beside[1]).abs() > apart * 0.1 ? beside[1] : own;
   }
 
   double offset(int row) {
@@ -119,13 +148,13 @@ List<WritingLine> writingLines({
 
   final out = <WritingLine>[];
   for (final row in rows.keys.toList()..sort()) {
-    if (!all.any((e) => e.$2 && rowOf(e.$1) == row)) continue;
+    if (!all.any((w) => w.hidden && w.row == row)) continue;
     final extent = rows[row]!;
     final gaps = <(double, double)>[
       for (final m in markers)
         if (rowOf(m) == row) (m.left - pitch * 0.1, m.right + pitch * 0.1),
-      for (final (r, isHidden) in all)
-        if (!isHidden && rowOf(r) == row) (r.left, r.right),
+      for (final w in all)
+        if (!w.hidden && w.row == row) (w.at.left, w.at.right),
       for (final r in cues)
         if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
@@ -136,10 +165,10 @@ List<WritingLine> writingLines({
       if (from - to < pitch * 0.25) return;
       // Between two words shown there is nothing to write.
       final writes = all.any(
-        (e) =>
-            e.$2 &&
-            rowOf(e.$1) == row &&
-            math.min(e.$1.right, from) - math.max(e.$1.left, to) > pitch * 0.1,
+        (w) =>
+            w.hidden &&
+            w.row == row &&
+            math.min(w.at.right, from) - math.max(w.at.left, to) > pitch * 0.1,
       );
       if (writes) out.add((row: row, from: Offset(from, y), to: Offset(to, y)));
     }

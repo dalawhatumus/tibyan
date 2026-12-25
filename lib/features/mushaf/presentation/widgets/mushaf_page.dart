@@ -1086,6 +1086,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
               );
               if (states != null) _readInk(words, units, inkLines);
             }
+            final pageInk = _inkKey?.$1 == _loadId ? _ink : null;
             final writing = states == null || x.hiddenPlace != HiddenPlace.lines
                 ? const <WritingLine>[]
                 : writingLinesOn(
@@ -1099,8 +1100,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                         if (v.marker case final m?)
                           Rect.fromCircle(center: m, radius: markerR),
                     ],
+                    ink: pageInk,
                   );
-            final pageInk = _inkKey?.$1 == _loadId ? _ink : null;
             final look = x.markerLook;
             final ink = tokens.mode.isLight ? null : tokens.colors.ink;
             // The divine names, grouped by the line each falls on, so a

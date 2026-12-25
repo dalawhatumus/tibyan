@@ -86,6 +86,7 @@ void main() {
         final screen = <String>[], print = <String>[];
         final noText = data.verses.isEmpty;
         var kept = const <Object>[];
+        var signs = const <Rect>[];
         late final List<_Row> rows;
 
         if (!noText) {
@@ -120,6 +121,10 @@ void main() {
               (band: at(opening ? 0 : j, r.band), text: r.text),
           ];
           final pitch = opening ? bands.first.band.height : _pitchOf(bands);
+          if (edition == MushafEdition.shamarly && !opening) {
+            await tester.pumpWidget(finder);
+            signs = (await tester.runAsync(() => _redSigns(ref, page)))!;
+          }
           screen
             ..addAll(
               checkWritingLines(
@@ -130,6 +135,9 @@ void main() {
                 markers: markers,
                 pitch: pitch,
                 opening: opening,
+                signs: [
+                  for (final r in signs) at(data.lines.lineOf(r.center.dy), r),
+                ],
               ),
             )
             ..addAll(
@@ -271,6 +279,7 @@ void main() {
                 markers: [for (final m in data.markers) at(m)],
                 pitch: opening ? bands.first.band.height : _pitchOf(bands),
                 opening: opening,
+                signs: [for (final r in signs) at(r)],
               ),
             )
             ..addAll(
@@ -430,6 +439,37 @@ List<Object> _keptPieces(HiddenPageData data) {
 
 /// The edition's own artwork of [page], by Flutter, not by the print code:
 /// [box] of it, black on white, [w] by [h].
+/// The boxes of the red signs (hizb, sajda) on a Shamarly page, by their
+/// colour: the text is black and the surah frames are violet.
+Future<List<Rect>> _redSigns(WidgetRef ref, int page) async {
+  final image = (await loadShamarlyPage(ref, page)).image;
+  final px = (await image.toByteData())!;
+  final out = <Rect>[];
+  for (var i = 0; i < px.lengthInBytes; i += 4) {
+    final r = px.getUint8(i);
+    if (px.getUint8(i + 3) < 60 ||
+        r - px.getUint8(i + 1) < 60 ||
+        r - px.getUint8(i + 2) < 60) {
+      continue;
+    }
+    var box = Rect.fromLTWH(
+      (i ~/ 4 % image.width).toDouble(),
+      (i ~/ 4 ~/ image.width).toDouble(),
+      1,
+      1,
+    );
+    for (var k = out.length - 1; k >= 0; k--) {
+      if (out[k].inflate(6).overlaps(box)) {
+        box = box.expandToInclude(out.removeAt(k));
+        k = out.length;
+      }
+    }
+    out.add(box);
+  }
+  image.dispose();
+  return [for (final r in out) r.inflate(1)];
+}
+
 Future<Ink> _artwork(
   WidgetRef ref,
   MushafEdition edition,

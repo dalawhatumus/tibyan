@@ -86,7 +86,7 @@ void main() {
         // As large as the page's own shape: scaled whole, not line by line.
         final size = edition.isSvg
             ? const Size(1100, 1740)
-            : const Size(1040, 1700);
+            : const Size(1300, 1700);
         Future<PageShot> shot(Offset shift) => shootHidden(
           tester,
           c,
@@ -94,9 +94,10 @@ void main() {
           HideMode.none,
           data,
           size: size,
-          fill: null,
+          fill: edition.isSvg ? null : PageFill.lines,
           theme: ThemeModeId.light,
           shift: shift,
+          ratio: 2,
         );
         // Has the page's ink read, for where it is.
         debugLastInk = null;
@@ -110,8 +111,9 @@ void main() {
         );
         var on = await shot(Offset.zero);
         // Where an edition unit is on the sheet, from the file itself.
-        final m = RegExp(r'q ([\d.]+) 0 0 -([\d.]+) ([\d.]+) ([\d.]+) cm /P0 ')
-            .firstMatch(sheets[i].content)!;
+        final m = RegExp(
+          r'q ([\d.]+) 0 0 -([\d.]+) (-?[\d.]+) (-?[\d.]+) cm /P0 ',
+        ).firstMatch(sheets[i].content)!;
         final [kx, ky, ox, oy] = [
           for (var g = 1; g <= 4; g++) double.parse(m[g]!),
         ];
@@ -127,9 +129,12 @@ void main() {
         final at = Offset(ox * px, (sheets[i].height - oy) * px);
         final zero = on.toScreen(unit).topLeft;
         on = await shot(
-          Offset(part(at.dx) - part(zero.dx), part(at.dy) - part(zero.dy)),
+          Offset(part(at.dx) - part(zero.dx), part(at.dy) - part(zero.dy)) / 2,
         );
         final placed = on.toScreen(unit).topLeft;
+        // Both drawn larger than they are compared, then made smaller: each
+        // program's own soft edges are coarser than that.
+        const fine = 2;
         final printed = (await tester.runAsync(() async {
           final base = '${out.path}/tmp_$name';
           final run = await Process.run('nice', [
@@ -137,12 +142,16 @@ void main() {
             '15',
             // Page images by Ghostscript: poppler moves some of a picture.
             if (edition.isSvg) ...[
-              ...['pdftoppm', '-gray', '-r', '${px * 72}'],
+              ...['pdftoppm', '-gray', '-r', '${px * 72 * fine}'],
               ...['-f', '${i + 1}', '-l', '${i + 1}', '-singlefile'],
               ...[asIs.path, base],
             ] else ...[
               ...['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER'],
-              ...['-sDEVICE=pgmraw', '-r${px * 72}', '-dGraphicsAlphaBits=4'],
+              ...[
+                '-sDEVICE=pgmraw',
+                '-r${px * 72 * fine}',
+                '-dGraphicsAlphaBits=4',
+              ],
               ...['-dFirstPage=${i + 1}', '-dLastPage=${i + 1}'],
               ...['-dInterpolateControl=-1', '-o', '$base.pgm', asIs.path],
             ],
@@ -159,33 +168,67 @@ void main() {
         final screen = Ink.ofRgba(on.bytes, on.width);
         final full = screen.at.reduce(math.max);
         final a = Uint8List(on.width * on.height);
-        final b = Uint8List(on.width * on.height);
-        final inside = _block(data);
-        final clip = on.toScreen(inside).inflate(2);
-        for (var y = clip.top.floor(); y < clip.bottom; y++) {
-          for (var x = clip.left.floor(); x < clip.right; x++) {
-            if (x < 0 || y < 0 || x >= on.width || y >= on.height) continue;
-            final to = y * on.width + x;
-            a[to] = screen.at[to] * 255 ~/ full;
-            final sx = x + dx, sy = y + dy;
-            if (sx >= 0 &&
-                sy >= 0 &&
-                sx < printed.width &&
-                sy < printed.height) {
-              b[to] = printed.at[sy * printed.width + sx];
+        final clip = on.toScreen(_block(data)).inflate(2);
+        // The print there, [ox] and [oy] parts of a pixel further.
+        Uint8List there(int ox, int oy) {
+          final b = Uint8List(on.width * on.height);
+          for (var y = clip.top.floor(); y < clip.bottom; y++) {
+            for (var x = clip.left.floor(); x < clip.right; x++) {
+              if (x < 0 || y < 0 || x >= on.width || y >= on.height) continue;
+              final to = y * on.width + x;
+              a[to] = screen.at[to] * 255 ~/ full;
+              final sx = (x + dx) * fine + ox, sy = (y + dy) * fine + oy;
+              if (sx < 0 ||
+                  sy < 0 ||
+                  sx + fine > printed.width ||
+                  sy + fine > printed.height) {
+                continue;
+              }
+              var sum = 0;
+              for (var k = sy; k < sy + fine; k++) {
+                for (var i = sx; i < sx + fine; i++) {
+                  sum += printed.at[k * printed.width + i];
+                }
+              }
+              b[to] = sum ~/ (fine * fine);
             }
           }
+          return b;
         }
+
+        var b = there(0, 0);
+        // The screen puts a page on whole pixels, the sheet does not: the
+        // part of a pixel between them, one for the whole page. Any letter
+        // moved by itself stays a difference.
+        final off = _between(a, b, on.width);
+        if (off.dx.abs() > 1 || off.dy.abs() > 1) {
+          faults.add('page $page: $off px from its place');
+        }
+        b = there((off.dx * fine).round(), (off.dy * fine).round());
+        // A page image is enlarged by the screen in one way and by the
+        // printer in another, so it is compared a little under its own size;
+        // print_audit_test holds the printed image to the source pixel for
+        // pixel. Here it is the place and the size on the sheet.
+        final by = edition.isSvg ? 2 : 3;
         final wrong = checkSame(
-          Ink(a, on.width),
-          Ink(b, on.width),
+          Ink(a, on.width).smaller(by),
+          Ink(b, on.width).smaller(by),
           'page $page, print against the screen',
         );
         faults.addAll(wrong);
+        // Both pictures of a page that fails, to be looked at.
+        for (final (what, ink) in [
+          if (wrong.isNotEmpty) ...[('screen', a), ('print', b)],
+        ]) {
+          File('${out.path}/fault_${name}_${page}_$what.pgm').writeAsBytesSync([
+            ...'P5 ${on.width} ${on.height} 255\n'.codeUnits,
+            for (final v in ink) 255 - v,
+          ]);
+        }
         // ignore: avoid_print
         print(
           'SHEET $name $page: ${wrong.isEmpty ? 'same' : wrong.single} '
-          '(${scale.toStringAsFixed(3)} px a unit)',
+          '(${scale.toStringAsFixed(3)} px a unit, $off)',
         );
       }
       await tester.runAsync(hidden.close);
@@ -194,16 +237,36 @@ void main() {
   );
 }
 
+/// How far picture [b] is moved against [a], by the change of the edges.
+Offset _between(Uint8List a, Uint8List b, int w) {
+  var xx = 0.0, xy = 0.0, yy = 0.0, xd = 0.0, yd = 0.0;
+  for (var i = w; i < a.length - w; i++) {
+    final gx = (a[i + 1] - a[i - 1]) / 2, gy = (a[i + w] - a[i - w]) / 2;
+    if (gx == 0 && gy == 0) continue;
+    final d = a[i] - b[i];
+    xx += gx * gx;
+    xy += gx * gy;
+    yy += gy * gy;
+    xd += gx * d;
+    yd += gy * d;
+  }
+  final k = xx * yy - xy * xy;
+  return Offset((yy * xd - xy * yd) / k, (xx * yd - xy * xd) / k);
+}
+
 /// Where the page's ink is, in its units: the words, and all above and below
 /// them as wide, short of the sheet's own frame.
 Rect _block(HiddenPageData data) {
   Rect? all;
-  for (final p in debugLastInk!.parts) {
-    if (p.bounds.right < -20) continue;
-    all = all?.expandToInclude(p.bounds) ?? p.bounds;
+  void add(Rect r) => all = all?.expandToInclude(r) ?? r;
+  if (data.lines.whole) {
+    // An opening page's ornament reaches into the sheet's margins.
+    debugLastInk!.units.expand((u) => u.rects).forEach(add);
+  } else {
+    for (final p in debugLastInk!.parts) {
+      if (p.bounds.right >= -20) add(p.bounds);
+    }
   }
-  for (final m in data.markers) {
-    all = all!.expandToInclude(m);
-  }
+  data.markers.forEach(add);
   return all!;
 }

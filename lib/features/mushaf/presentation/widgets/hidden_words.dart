@@ -361,7 +361,9 @@ List<WritingLine> writingLinesOn({
   required List<double> centres,
   required double pitch,
   required Iterable<Rect> markers,
+  PageInk? ink,
 }) => writingLines(
+  ink: ink,
   units: units,
   hidden: (i) => states[i] != UnitState.shown,
   lines: lines,

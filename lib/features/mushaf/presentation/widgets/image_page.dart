@@ -884,6 +884,7 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                                 centres: g.centres,
                                 pitch: g.pitch,
                                 markers: markers.values,
+                                ink: pageInk,
                               ))
                                 (
                                   layout.toScreen(from, line: row),
