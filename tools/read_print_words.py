@@ -263,6 +263,8 @@ def name_marks(rows):
         s['kind'], s['far'] = kinds[j], float(far)
         if s['box'][2] - s['box'][0] > 12.5 and s['kind'] != 'stroke':
             s['kind'] = ''             # a flat letter
+        if s['kind'] == 'sala' and abs(s['dy']) < 7:
+            s['kind'] = ''             # a lone ب, not the sign over a word
         s['pic'] = None
     # A dot among eight petals is the middle of a ۞.
     by_page = collections.defaultdict(list)
@@ -426,18 +428,54 @@ def join(a, b):
     return b if a is None else (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
 
 
+def touching(steps):
+    """Two words whose letters touch are one shape, read as the letters of
+    one of them. Gives such a shape 'parts' {word: box}: its box shared by the
+    usual widths of the two letter runs. Returns the runs left without any
+    shape."""
+    width = collections.defaultdict(list)
+    for _, s, _, r in steps:
+        if s is not None and r is not None:
+            width[r].append(s['box'][2] - s['box'][0])
+    usual = {r: float(np.median(x)) for r, x in width.items()}
+    left = []
+    for i, (v, s, w, r) in enumerate(steps):
+        if s is not None:
+            continue
+        beside = []
+        for j in (i - 1, i + 1):
+            if 0 <= j < len(steps) and steps[j][0] == v and steps[j][1] is not None and steps[j][3] is not None:
+                _, t, w2, r2 = steps[j]
+                over = t['box'][2] - t['box'][0] - usual[r2]
+                beside.append((abs(over - usual.get(r, 8.0)), j, t, w2, r2, over))
+        if not beside or min(beside)[5] < .35 * usual.get(r, 8.0):
+            left.append((v, w, r))
+            continue
+        _, j, t, w2, r2, _ = min(beside)
+        if w2 == w:
+            continue
+        x0, y0, x1, y1 = t['box']
+        a, b = (w, r), (w2, r2)
+        if j < i:
+            a, b = b, a                       # a is read first: on the right
+        cut = x1 - (x1 - x0) * usual.get(a[1], 8.0) / (usual.get(a[1], 8.0) + usual.get(b[1], 8.0))
+        t['parts'] = {a[0]: (cut, y0, x1, y1), b[0]: (x0, y0, cut, y1)}
+    return left
+
+
 def read(riwaya, pages=range(1, 605)):
     text = {k: W.verse_tokens(t) for k, t in R.kfgqpc_text(riwaya).items()}
     rows = shapes(riwaya, pages)
     name_marks(rows)
     steps = read_letters(rows, text)
-    cores = {}
+    cores, alone = {}, touching(steps)
     for v, s, w, _ in steps:
         if s is not None and w is not None:
-            page, b, mid = cores.get((v, w), (s['page'], None, s['mid']))
-            if (page, mid) == (s['page'], s['mid']):
-                cores[(v, w)] = (page, join(b, s['box']), mid)
-                s['word'] = (v, w)
+            s['word'] = (v, w)
+            for w, box in s.get('parts', {w: s['box']}).items():
+                page, b, mid = cores.get((v, w), (s['page'], None, s['mid']))
+                if (page, mid) == (s['page'], s['mid']):
+                    cores[(v, w)] = (page, join(b, box), mid)
     for s in rows:                    # the ۞ of a verse
         if s['kind'] == 'star':
             for w, t in enumerate(text[s['verse']]):
@@ -458,10 +496,12 @@ def read(riwaya, pages=range(1, 605)):
         if s['page'] < 3:
             s['box'] = tuple(t / OPENING for t in s['box'])
             s['mid'] /= OPENING
+            if 'parts' in s:
+                s['parts'] = {w: tuple(t / OPENING for t in b) for w, b in s['parts'].items()}
     cores = {k: (p, tuple(t / OPENING for t in b), m / OPENING) if p < 3 else (p, b, m)
              for k, (p, b, m) in cores.items()}
     return dict(text=text, rows=rows, steps=steps, cores=cores, pairs=pairs,
-                text_only=text_only, print_only=print_only, unlike=unlike)
+                text_only=text_only, print_only=print_only, unlike=unlike, alone=alone)
 
 
 def word_boxes(d):
@@ -470,7 +510,9 @@ def word_boxes(d):
     box = {}
     for s in d['rows']:
         if s['kind'] != 'part of a sign' and 'word' in s:
-            box[s['word']] = join(box.get(s['word']), s['box'])
+            for w, b in s.get('parts', {s['word'][1]: s['box']}).items():
+                w = (s['word'][0], w)
+                box[w] = join(box.get(w), b)
     odd = {v for v, s, w, r in d['steps'] if s is None or r is None}
     out = {}
     for v in sorted({x[0] for x in d['steps']}):
@@ -501,6 +543,7 @@ def main(argv):
         (k[1], s['kind']) for k, _, s in d['unlike']).most_common())
     print('  only in the text', collections.Counter(k[1] for k, _ in d['text_only']).most_common())
     print('  only in the print', collections.Counter(s['kind'] for s in d['print_only']).most_common())
+    print('letter runs of the text without a shape', d['alone'])
     print('words without a run of their own', words - sum(
         1 for v, w in d['cores'] if d['text'][v][w] != B.HIZB))
     d['boxes'] = word_boxes(d)
