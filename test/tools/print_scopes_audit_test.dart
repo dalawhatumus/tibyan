@@ -26,8 +26,7 @@ import '../testing/pdf_reader.dart';
 ///     flutter test test/tools/print_scopes_audit_test.dart
 ///
 /// The verses of each page are the ones the reader shows on it; the juz and
-/// the quarters are a riwaya's own (its pack's file, and the riwaya's table
-/// of quarters), and the verses' own rows of the text for Hafs.
+/// the quarters are a riwaya's own (the marks printed in its margins), and the verses' own rows of the text for Hafs.
 void main() {
   final env = Platform.environment;
   for (final name in (env['PRINT_SCOPES'] ?? '').split(' ')) {
@@ -76,16 +75,17 @@ void main() {
                     as List<int>,
               ),
             ) as Map<String, dynamic>;
-            for (final v in raw['verses'] as List) {
-              juzOf[((v as List)[0] as int, v[1] as int)] = v[3] as int;
-            }
             final starts = riwayaQuarterStarts(raw['id'] as String)!.toSet();
             if (starts.length != 240) faults.add('${starts.length} quarters');
             var q = 0;
             for (final v in order) {
               if (starts.contains(v)) q++;
               quarterOf[v] = q;
+              juzOf[v] = (q - 1) ~/ 8 + 1;
             }
+            final verses = (raw['verses'] as List).length;
+            if (verses != order.length)
+              faults.add('$verses verses in the file');
           } else {
             final repo = c.read(mushafRepositoryProvider);
             for (var s = 1; s <= 114; s++) {

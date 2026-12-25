@@ -114,7 +114,12 @@ MushafDivisions riwayaDivisions(RiwayaData data) {
       (
         surah: v.surah,
         ayah: v.ayah,
-        juz: v.juz,
+        // By the marks printed in the mushaf's margins, as the frame names
+        // a page: a few verses of the Qalun and Duri files have another.
+        juz: switch (data.quarterOf(v.surah, v.ayah)) {
+          final q? => (q - 1) ~/ 8 + 1,
+          null => v.juz,
+        },
         quarter: data.quarterOf(v.surah, v.ayah) ?? 0,
         page: v.page,
         lastPage: last[v.key] ?? v.page,

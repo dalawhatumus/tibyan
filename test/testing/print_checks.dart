@@ -54,6 +54,10 @@ class Ink {
       while (file[at] <= 32) {
         at++;
       }
+      // A comment, as Ghostscript writes: to the end of its line.
+      while (file[at] == 0x23) {
+        at = file.indexOf(10, at) + 1;
+      }
       final from = at;
       while (file[at] > 32) {
         at++;
