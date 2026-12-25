@@ -17,9 +17,28 @@ import build_line_cuts as C
 STRIP = 8                       # width of overflow rectangles
 
 
-def _shamarly_border(height):
-    """As build_line_cuts._border: this print's marks all hang lower."""
-    return 0.6 if height < 5 else 0.575
+def _shamarly_border(height, width):
+    """As build_line_cuts._border, measured on all pages of this print,
+    whose marks hang lower: its vowels lowest, its pause signs highest."""
+    if height < 2:
+        return 0.54 if height < 1 else 0.45
+    if height < 5:
+        return 0.58 if width < 2.5 else 0.635
+    if height < 8 and width >= 9:
+        return 0.5 if height < 7 else 0.47
+    if 6 <= height < 8:
+        return 0.545 if height < 7 else 0.525
+    return 0.575
+
+
+def _old_border(height, width):
+    """The same for the 1405 print, where only a vowel hangs lower than half
+    way."""
+    if 2 <= height < 4:
+        return 0.59 if width >= 6 else 0.575 if width >= 4 else 0.5
+    if 4 <= height < 7 and width >= 6:
+        return 0.56 if height < 6 else 0.535
+    return 0.5
 
 
 def piece_lines(boxes, first, pitch, skip=(), fixes=None, border=C._border):
@@ -43,6 +62,26 @@ def shamarly_lines(boxes, grid_top, pitch, skip, fixes=None):
     return piece_lines(boxes, grid_top - 0.14 * pitch, pitch, skip, fixes, _shamarly_border)
 
 
+def free_of_frame(labels, boxes):
+    """A mark whose tail touches the frame under it, taken off the frame as a
+    piece of its own: the ink above the frame's first long rule. Returns the
+    labels and boxes with it."""
+    labels, boxes = labels.copy(), [tuple(int(v) for v in b) for b in boxes]
+    for k in range(1, len(boxes)):
+        x0, y0, x1, y1 = boxes[k]
+        if x1 - x0 <= 600 or y1 - y0 <= 60:
+            continue
+        part = labels[y0:y1] == k
+        top = int(np.flatnonzero(part.sum(1) > 500)[0])
+        if top:
+            part[top:] = False
+            yy, xx = np.nonzero(part)
+            labels[y0:y1][part] = len(boxes)
+            boxes[k] = (x0, y0 + top, x1, y1)
+            boxes.append((int(xx.min()), y0 + int(yy.min()), int(xx.max()) + 1, y0 + int(yy.max()) + 1))
+    return labels, boxes
+
+
 def old_lines(boxes, top, pitch, fixes=None):
     """[piece_lines] of a 1405 page, whose grid of rows starts at [top]. A
     surah's frame and all in it are one line's: the one it is centred on."""
@@ -55,7 +94,7 @@ def old_lines(boxes, top, pitch, fixes=None):
                     and boxes[k][2] <= boxes[f][2] and boxes[k][3] <= boxes[f][3]):
                 cy = (int(boxes[f][1]) + int(boxes[f][3])) / 2
                 held[k] = min(range(C.LINES), key=lambda j: abs(top + (j + 0.5) * pitch - cy))
-    out = piece_lines(boxes, top + pitch / 2, pitch, held, fixes)
+    out = piece_lines(boxes, top + pitch / 2, pitch, held, fixes, _old_border)
     for k, line in held.items():
         out[k] = line
     return out

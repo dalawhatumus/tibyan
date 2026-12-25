@@ -254,7 +254,7 @@ def _holders(items):
     return out
 
 
-def _border(height):
+def _border(height, width):
     """How far down from a row to the next one ink of a [height] stops
     belonging to it. Half way, but a pause sign (and the dots in it) stands
     higher over its word than any vowel, and a letter's dots hang lower."""
@@ -279,7 +279,7 @@ def _item_lines(items, first, pitch, fixes=None, border=_border):
     for b, _ in items:
         y = (b[1] + b[3]) / 2
         k = max(0, min(LINES - 2, sum(1 for r in rows if r <= y) - 1))
-        upper = y < rows[k] + (rows[k + 1] - rows[k]) * border(b[3] - b[1])
+        upper = y < rows[k] + (rows[k + 1] - rows[k]) * border(b[3] - b[1], b[2] - b[0])
         lines.append(k if upper else k + 1)
     for i, line in (fixes or {}).items():
         lines[i] = line
@@ -374,6 +374,7 @@ def old_overflow(I, S, page, image, cuts):
     """The overflow of a 1405 page (see [old_edition])."""
     ink = I.np.asarray(image.convert('RGBA').getchannel('A')) > 60
     labels, boxes, _ = S.label(ink)
+    labels, boxes = I.free_of_frame(labels, boxes)
     lines = I.old_lines(boxes, OLD_TOP, OLD_PITCH, line_fixes('madina1405', page))
     edges = [0, *(int(y) for y in cuts), ink.shape[0]]
     return [(line, tuple(r)) for line, *r in I.overflow(labels, boxes, lines, edges)]
