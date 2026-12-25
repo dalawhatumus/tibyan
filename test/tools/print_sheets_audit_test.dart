@@ -209,7 +209,7 @@ void main() {
         // printer in another, so it is compared under its own size;
         // print_audit_test holds the printed image to the source pixel for
         // pixel. Here it is the place and the size on the sheet.
-        final by = edition.isSvg ? 2 : 4;
+        final by = edition.isSvg ? 2 : (scale / 0.6).ceil();
         final wrong = checkSame(
           Ink(a, on.width).smaller(by),
           Ink(b, on.width).smaller(by),
