@@ -26,6 +26,7 @@ import build_shamarly  # noqa: E402
 import shamarly_image as S
 
 EDITION = 'madina1441'
+SHAMARLY_BOXES = ('shamarly_word_box', 'shamarly_verse_box')
 REWRITTEN = ('line_overflow', 'line_overflow_1405', 'shamarly_line_overflow')
 
 
@@ -36,9 +37,12 @@ def rest(db):
     for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
         if name in REWRITTEN:
             continue
+        columns = '*'
+        if name in SHAMARLY_BOXES:
+            columns = ', '.join(c[1] for c in db.execute(f'PRAGMA table_info({name})') if c[1] != 'x0')
         where = f" WHERE edition <> '{EDITION}'" if name == 'line_cut' else ''
         h = hashlib.sha256()
-        for row in db.execute(f'SELECT * FROM "{name}"{where}'):
+        for row in db.execute(f'SELECT {columns} FROM "{name}"{where}'):
             h.update(repr(row).encode())
         out[name] = h.hexdigest()
     return out
@@ -84,6 +88,35 @@ def shamarly(db, pack):
     return changed
 
 
+def shamarly_boxes(db, pack):
+    """The boxes at the left edge of a Shamarly page that take in the sign
+    printed in its margin, brought back to their word. Returns the pages."""
+    S.PAGES = pack
+    changed = set()
+    for table in SHAMARLY_BOXES:
+        key = 'word' if table == 'shamarly_word_box' else 'part'
+        for page, surah, ayah, part, x0, y0, x1, y1 in db.execute(
+                f'SELECT page, surah, ayah, {key}, x0, y0, x1, y1 FROM {table} '
+                "WHERE x0 < 10 AND page IN (SELECT page FROM shamarly_page WHERE kind = 'text') "
+                'ORDER BY page').fetchall():
+            ink, colour = S.load(page)
+            labels, boxes, _ = S.label(ink)
+            here = labels[y0:y1, x0:x1]
+            # The dark specks of the coloured sign, beside its tip.
+            sign = I.np.flatnonzero(colour[y0:y1, :10].any(1)) + y0
+            tips = [k for k in I.np.unique(here)
+                    if k and len(sign) and boxes[k][2] < 18
+                    and boxes[k][3] > sign[0] - 2 and boxes[k][1] < sign[-1] + 3]
+            columns = I.np.flatnonzero(((here > 0) & ~I.np.isin(here, tips)).any(0))
+            start = x0 + int(columns[0])
+            if start == x0:
+                continue
+            db.execute(f'UPDATE {table} SET x0 = ? WHERE surah = ? AND ayah = ? AND {key} = ?',
+                       (start, surah, ayah, part))
+            changed.add(page)
+    return sorted(changed)
+
+
 def rewrite(db, table, page, rows):
     was = db.execute(f'SELECT * FROM {table} WHERE page = ?', (page,)).fetchall()
     if sorted(was) == sorted(rows):
@@ -119,7 +152,8 @@ def main(packs):
             if set(overflow) != old.get(page, set()):
                 changed.append(page)
         images = {'1405': old_edition(db, packs / 'pages-hafs-1405-qurancom-1024'),
-                  'Shamarly': shamarly(db, packs / 'pages-hafs-shamarly-v1')}
+                  'Shamarly': shamarly(db, packs / 'pages-hafs-shamarly-v1'),
+                  'Shamarly boxes': shamarly_boxes(db, packs / 'pages-hafs-shamarly-v1')}
         db.commit()
         assert rest(db) == before
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
