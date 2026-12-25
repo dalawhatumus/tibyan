@@ -264,8 +264,16 @@ Faults checkWritingLines({
       blockLeft = math.min(blockLeft, m.left);
       blockRight = math.max(blockRight, m.right);
     }
-    blockLeft = math.min(blockLeft, f.left.toDouble());
-    blockRight = math.max(blockRight, f.right + 1.0);
+    // All the text's ink: a mark can be the outermost of a row.
+    for (var y = f.band.top.round(); y < f.band.bottom.round(); y++) {
+      if (y < 0 || y >= h) continue;
+      for (var x = 0; x < w && x < blockLeft; x++) {
+        if (text(y * w + x)) blockLeft = x.toDouble();
+      }
+      for (var x = w - 1; x >= 0 && x + 1 > blockRight; x--) {
+        if (text(y * w + x)) blockRight = x + 1.0;
+      }
+    }
   }
   for (final (r, f) in found.indexed) {
     if (own[r] < 0) continue;
@@ -368,20 +376,12 @@ Faults checkFaint({
   var wrong = 0, worst = 0, at = 0;
   for (var i = 0; i < all.at.length; i++) {
     final a = all.at[i], k = kept.at[i], f = faint.at[i];
-    final weak = a * strength;
-    final int miss;
-    if ((a - k).abs() <= off) {
-      // Kept, or the ground.
-      miss = (f - k).abs();
-    } else if (k <= off) {
-      // A hidden word's.
-      miss = (f - weak).abs().round();
-    } else {
-      // Where the two touch: between them.
-      miss = f < math.min(weak, k)
-          ? (math.min(weak, k) - f).round()
-          : math.max(0, f - math.max(a, k));
-    }
+    // What is kept, and what of the pixel the words add to it, weak.
+    // Where the two touch a printer shows both; the screen, at a marker's own
+    // edge, the marker alone, which is so no darker for them.
+    final least = k > 0 ? k.toDouble() : a * strength;
+    final most = k + math.max(0, a - k) * strength;
+    final miss = math.max(least - f, f - most).ceil();
     if (miss > off) {
       wrong++;
       if (miss > worst) {
@@ -398,16 +398,27 @@ Faults checkFaint({
   ];
 }
 
-/// What of a page printed with its words faint is the page's own ink: where
-/// [faint] is as strong as [all]. The rest is [strength] of it.
+/// What of a page printed with its words faint is the page's own ink: [faint]
+/// is that and [strength] of what [all] has besides. A word left too dark
+/// shows in it, where the page printed with lines has nothing.
 Ink keptOf(Ink all, Ink faint, double strength) {
   final out = Uint8List(all.at.length);
-  final half = (1 + strength) / 2;
   for (var i = 0; i < out.length; i++) {
-    if (faint.at[i] > all.at[i] * half) out[i] = all.at[i];
+    out[i] = ((faint.at[i] - strength * all.at[i]) / (1 - strength))
+        .round()
+        .clamp(0, 255);
   }
   return Ink(out, all.width);
 }
+
+/// The page [lines] without its writing lines: where it has more than [kept],
+/// that.
+Ink withoutLines(Ink lines, Ink kept) => Ink(
+  Uint8List.fromList([
+    for (final (i, v) in lines.at.indexed) v > kept.at[i] + 12 ? kept.at[i] : v,
+  ]),
+  lines.width,
+);
 
 /// The ink of [kept] outside [places] (headers, basmala, markers), beyond
 /// a pixel or two of rim: letters that should have been hidden.

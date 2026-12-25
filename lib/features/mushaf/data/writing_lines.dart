@@ -78,6 +78,7 @@ List<WritingLine> writingLines({
   // An image's ink holds the signs of the page's divisions too, coloured or
   // in its margin, with the word beside them: there the boxes say.
   final letters = <(int, int), Rect>{};
+  final amount = <(int, int), double>{};
   if (ink != null && !lines.whole) {
     for (final p in ink.parts) {
       if (p.contour == null ||
@@ -87,7 +88,20 @@ List<WritingLine> writingLines({
       }
       final at = (p.unit, p.line);
       letters[at] = letters[at]?.expandToInclude(p.bounds) ?? p.bounds;
+      amount[at] = (amount[at] ?? 0) + p.bounds.width * p.bounds.height;
     }
+    // A word is on one row: a high mark of it can reach the one above (the
+    // basmala's, Warsh page 604). A verse is on the rows its boxes cover.
+    letters.removeWhere((at, _) {
+      final (unit, row) = at;
+      if (units[unit].word > 0) {
+        return amount.entries.any(
+          (e) => e.key.$1 == unit && e.key.$2 != row && e.value > amount[at]!,
+        );
+      }
+      final y = rowMiddles[row];
+      return !units[unit].rects.any((r) => r.top < y && y < r.bottom);
+    });
   }
   final inked = {for (final (unit, _) in letters.keys) unit};
   final all = <({int row, Rect at, bool hidden})>[
@@ -124,10 +138,12 @@ List<WritingLine> writingLines({
   final known = printed.keys.toList()..sort();
   double mean(int r) =>
       printed[r]!.reduce((a, b) => a + b) / printed[r]!.length;
-  // A marker printed off its row (Shamarly pages 2 and 29) is not the row's height:
-  // the rows beside it say so.
+  // A marker printed off its row on an image (Shamarly pages 2 and 29) is not
+  // the row's height: the rows beside it say so. An outlined page's markers
+  // are on their rows, and a row under a header can be alone in its height.
   double at(int row) {
     final own = mean(row);
+    if (letters.isNotEmpty) return own;
     final i = known.indexOf(row);
     final from = math.max(0, math.min(i - 1, known.length - 3));
     final beside = [for (final r in known.skip(from).take(3)) mean(r)]..sort();

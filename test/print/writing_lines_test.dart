@@ -128,6 +128,38 @@ void main() {
     expect(_spans(out), [(0, 700.0, 100.0), (1, 900.0, 100.0)]);
   });
 
+  test('a word\'s high mark on the row above makes no line there', () {
+    // The basmala's row, page 604 of Warsh.
+    final out = _write(
+      [_word(1, 1, 500, 900, 1), _word(1, 2, 100, 480, 1)],
+      ink: [
+        _letter(0, 1, const Rect.fromLTRB(500, 120, 900, 180)),
+        _letter(0, 0, const Rect.fromLTRB(600, 90, 640, 105)),
+        _letter(1, 1, const Rect.fromLTRB(100, 120, 480, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 900.0, 100.0)]);
+  });
+
+  test('a verse without word boxes: a line on each row its boxes cover', () {
+    final out = _write(
+      [
+        (
+          surah: 1,
+          ayah: 1,
+          word: 0,
+          rects: const [Rect.fromLTRB(100, 105, 900, 295)],
+        ),
+      ],
+      ink: [
+        _letter(0, 0, const Rect.fromLTRB(600, 90, 640, 111)),
+        _letter(0, 1, const Rect.fromLTRB(100, 120, 900, 180)),
+        _letter(0, 2, const Rect.fromLTRB(300, 220, 900, 280)),
+      ],
+    );
+    expect([for (final l in out) l.row], [1, 2]);
+  });
+
   test('a marker printed a little off its row does not move the line', () {
     final out = _write(
       [for (var j = 0; j < 3; j++) _word(1, j, 100, 900, j)],

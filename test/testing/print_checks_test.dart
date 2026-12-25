@@ -176,6 +176,19 @@ void main() {
       checkKeptPlaces(k, const [Rect.fromLTRB(100, 30, 300, 70), _marker]),
       isEmpty,
     );
+    // Faint text a little too dark is not hidden by it: the page with lines
+    // has nothing there.
+    _Page.box(p.faint, const Rect.fromLTRB(30, 140, 40, 150), 66);
+    final dark = Ink(p.faint, _w);
+    expect(
+      checkFaint(
+        all: Ink(p.all, _w),
+        kept: withoutLines(Ink(p.lines, _w), keptOf(Ink(p.all, _w), dark, 0.2)),
+        faint: dark,
+        strength: 0.2,
+      ),
+      isNotEmpty,
+    );
     // The header alone: the marker is then text left.
     expect(
       checkKeptPlaces(k, const [Rect.fromLTRB(100, 30, 300, 70)]),

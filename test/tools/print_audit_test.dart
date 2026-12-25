@@ -283,7 +283,13 @@ void main() {
               ),
             )
             ..addAll(
-              checkFaint(all: original, kept: k, faint: f, strength: faintInk),
+              checkFaint(
+                all: original,
+                // As the page with lines has it, but for the lines.
+                kept: withoutLines(l, k),
+                faint: f,
+                strength: faintInk,
+              ),
             )
             ..addAll(
               checkKeptPlaces(k, [
@@ -329,10 +335,19 @@ Future<List<_Row>> _rowsOf(
   int page,
   HiddenPageData data,
 ) async {
-  final pieces = [
-    for (final u in data.units.values)
-      for (final piece in u.pieces) ...piece,
-  ];
+  // Outlined: the verses' outlines in the artwork itself, whole or cut by
+  // the page.
+  final pieces = c.read(editionProvider).isSvg
+      ? [
+          for (final p in (await c.read(
+            svgPageGeometryProvider(page).future,
+          )).polygons)
+            ...outlineRects(p.path),
+        ]
+      : [
+          for (final u in data.units.values)
+            for (final piece in u.pieces) ...piece,
+        ];
   if (!data.lines.whole) {
     return [
       for (var j = 0; j < data.lines.tops.length; j++)

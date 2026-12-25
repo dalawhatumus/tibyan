@@ -1510,7 +1510,44 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                 );
                               }
                             }
-                            void drawMarkers(Paint paint) {
+                            // A verse number drawn with the text, not with
+                            // its marker (Qalun, page 141), stays whole.
+                            var edges = places;
+                            for (final p
+                                in pageInk?.parts ?? const <InkPart>[]) {
+                              if (p.unit != InkPart.fixed ||
+                                  p.contour == null ||
+                                  p.bounds.isEmpty) {
+                                continue;
+                              }
+                              final b = p.bounds;
+                              final on = Rect.fromPoints(
+                                layout.toScreen(b.topLeft, line: p.line),
+                                layout.toScreen(b.bottomRight, line: p.line),
+                              );
+                              if (!places.contains(on.center)) continue;
+                              edges = Path.combine(
+                                PathOperation.difference,
+                                edges,
+                                p.contour!.toPath().transform(
+                                  (Matrix4.translationValues(on.left, on.top, 0)
+                                        ..scaleByDouble(
+                                          on.width / b.width,
+                                          on.height / b.height,
+                                          1,
+                                          1,
+                                        )
+                                        ..translateByDouble(
+                                          -b.left,
+                                          -b.top,
+                                          0,
+                                          1,
+                                        ))
+                                      .storage,
+                                ),
+                              );
+                            }
+                            void drawMarkers(Paint paint, Path places) {
                               canvas
                                 ..save()
                                 ..clipPath(places);
@@ -1549,11 +1586,12 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                   ...[0, 0, 1, 0, 0],
                                   ...[0, 0, 0, 40, 0],
                                 ]),
+                              edges,
                             );
                             canvas.restore();
                             // The printed markers again, on their own.
                             drawEach(markerItems);
-                            drawMarkers(Paint());
+                            drawMarkers(Paint(), places);
                           }
                           drawEach(overItems);
                           x.wordOverlay?.call(canvas, toScreen);
