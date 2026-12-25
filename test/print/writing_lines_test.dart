@@ -50,7 +50,7 @@ void main() {
     expect(_spans(out), [(0, 900.0, 100.0), (2, 900.0, 100.0)]);
     for (final l in out) {
       expect(l.from.dy, l.to.dy);
-      expect(l.from.dy, closeTo(_centres[l.row] + 14.5, 0.001));
+      expect(l.from.dy, closeTo(_centres[l.row] + 19.5, 0.001));
     }
   });
 
@@ -65,7 +65,7 @@ void main() {
     );
     expect(
       [for (final l in out) l.from.dy - _centres[l.row]],
-      [closeTo(17, 0.001), closeTo(11, 0.001), closeTo(5, 0.001)],
+      [closeTo(22, 0.001), closeTo(16, 0.001), closeTo(10, 0.001)],
     );
   });
 
@@ -147,6 +147,6 @@ void main() {
     for (var i = 1; i < ys.length; i++) {
       expect(ys[i] - ys[i - 1], closeTo(80, 0.001));
     }
-    expect(ys.first, closeTo(60 + 80 * 0.145, 0.001));
+    expect(ys.first, closeTo(60 + 80 * 0.195, 0.001));
   });
 }

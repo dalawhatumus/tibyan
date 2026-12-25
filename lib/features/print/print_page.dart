@@ -638,23 +638,26 @@ Uint8List twice(Uint8List from, int w, int h, int channels) {
       for (var j = 0; j < channels; j++) {
         final want = from[y * stride + x * channels + j] * 4;
         final i = y * 2 * line + x * 2 * channels + j;
-        // Again when some of the four are already black or white.
-        for (var n = 0; n < 4; n++) {
-          final off =
-              want -
-              out[i] -
-              out[i + channels] -
-              out[i + line] -
-              out[i + line + channels];
-          if (off.abs() < 4) break;
-          final add = (off / 4).round();
-          out[i] = (out[i] + add).clamp(0, 255);
-          out[i + channels] = (out[i + channels] + add).clamp(0, 255);
-          out[i + line] = (out[i + line] + add).clamp(0, 255);
-          out[i + line + channels] = (out[i + line + channels] + add).clamp(
-            0,
-            255,
-          );
+        final four = [i, i + channels, i + line, i + line + channels];
+        // What is over or under is shared by those that can still take it.
+        for (;;) {
+          var off = want;
+          for (final k in four) {
+            off -= out[k];
+          }
+          if (off == 0) break;
+          final limit = off > 0 ? 255 : 0;
+          var open = 0;
+          for (final k in four) {
+            if (out[k] != limit) open++;
+          }
+          final add = off.abs() < open ? off.sign : off ~/ open;
+          for (final k in four) {
+            if (off == 0) break;
+            if (out[k] == limit) continue;
+            out[k] = (out[k] + add).clamp(0, 255);
+            if (add.abs() == 1) off -= add;
+          }
         }
       }
     }

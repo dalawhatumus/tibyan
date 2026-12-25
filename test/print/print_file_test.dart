@@ -183,7 +183,7 @@ void main() {
                     big[i + line] +
                     big[i + line + channels]) /
                 4;
-            expect(mean, closeTo(from[(y * w + x) * channels + j], 4));
+            expect(mean, from[(y * w + x) * channels + j]);
           }
         }
       }
