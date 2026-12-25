@@ -180,7 +180,7 @@ void main() {
       ]);
       for (final e in riwayat) {
         final spec = PagePackSpec.of(e);
-        expect(spec.id, 'pages-${e.riwaya.name}-v2');
+        expect(spec.id, 'pages-${e.riwaya.name}-v3');
         expect(spec.url, startsWith('https://altibyan.app/mirror/'));
         expect(spec.sha256, hasLength(64));
         expect(spec.format, PackFormat.svgXz);

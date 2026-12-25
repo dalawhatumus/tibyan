@@ -65,7 +65,7 @@ class StorageScreen extends ConsumerWidget {
             if (b.id == e.id) return l.storageBook(b.title);
           }
           for (final ed in MushafEdition.values) {
-            if (PagePackSpec.of(ed).id == e.id) return editionName(l, ed);
+            if (PagePackSpec.of(ed).isNamed(e.id)) return editionName(l, ed);
           }
           return e.id;
         case StorageKind.audio:

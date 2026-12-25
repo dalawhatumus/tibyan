@@ -43,7 +43,7 @@ matches the printed page; the manifest lists such surahs.
 Nothing in the artwork or the texts is modified.
 
 Usage: python3 tools/build_riwaya_packs.py [warsh,qalun,...]
-Output: tools/out/pages-<riwaya>-v2.zip
+Output: tools/out/pages-<riwaya>-v3.zip
 """
 import gzip
 import hashlib
@@ -61,9 +61,11 @@ import build_word_boxes as B
 import riwayat as R
 
 OUT_DIR = R.ROOT / 'out'
-# 1: pages, riwaya.json and font. 2: also words.json. A new version is a
-# new file name: apps that know the old SHA-256 keep downloading v1.
-VERSION = 2
+# 1: pages, riwaya.json and font. 2: also words.json. 3: every letter and
+# mark on its own line (tools/reline_riwaya_packs.py makes it from 2). A new
+# version is a new file name: apps that know the old SHA-256 keep
+# downloading theirs.
+VERSION = 3
 
 
 def measure_grid(z, names):
@@ -205,7 +207,8 @@ def build(riwaya):
         cuts, overflow = {}, {}
         for name in names[2:]:
             page = int(re.search(r'(\d{3})\.svg$', name).group(1))
-            c, o = build_line_cuts.svg_page_cuts_by_line(z.read(name).decode(), *grid)
+            c, o = build_line_cuts.svg_page_cuts_by_line(
+                z.read(name).decode(), *grid, fixes=build_line_cuts.line_fixes(riwaya, page))
             cuts[page] = [round(v, 2) for v in c]
             if o:
                 overflow[page] = [[line, d] for line, d in o]

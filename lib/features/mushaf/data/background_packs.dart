@@ -84,6 +84,17 @@ class BackgroundPacks implements DownloadHandler {
   PagePackInstaller _installer(PagePackSpec spec) =>
       PagePackInstaller(root: root, spec: spec);
 
+  /// Queues the small update of each installed pack of [names] that has one
+  /// ([PagePackSpec.update]); the older version is read until it lands.
+  Future<void> updateInstalled(Map<PagePackSpec, String> names) async {
+    for (final MapEntry(key: spec, value: name) in names.entries) {
+      final update = spec.update;
+      if (update != null && _installer(spec).needsUpdate) {
+        await enqueue(update, name);
+      }
+    }
+  }
+
   /// Queues a pack (the mirror first, then its fallbacks on failure).
   /// Nothing happens when it is installed or already running; a paused
   /// one resumes.
