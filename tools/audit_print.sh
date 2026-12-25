@@ -16,7 +16,7 @@
 #
 # PRINT_PAGES=3-60 for some pages. The figures of each page are in
 # $PRINT_OUT/<edition>.jsonl (default build/print_audit). Ends with 1 when a
-# page fails or was not checked. Needs poppler (pdftoppm). One flutter process
+# page fails or was not checked. Needs poppler (pdftoppm) and Ghostscript (gs). One flutter process
 # at a time, at low priority, 100 pages each. PRINT_RUN is a command to run each
 # of them through, for machines that share their work by a queue.
 set -u

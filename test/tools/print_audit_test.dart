@@ -138,8 +138,9 @@ void main() {
           final same = await exactly(tester, whole, only, data, faint: 0);
           if (same.left > 0) screen.add('ink left hidden: ${same.left} px');
           if (same.lost > 0) screen.add('kept ink gone: ${same.lost} px');
-          if (keptInText(data).isNotEmpty)
+          if (keptInText(data).isNotEmpty) {
             screen.add('text taken for a header');
+          }
           kept = _keptPieces(data);
           if (save) {
             for (final (n, i) in [
@@ -202,31 +203,43 @@ void main() {
         ))!.smaller(fine);
         final made = (await tester.runAsync(() async {
           final base = '${work.path}/$page';
-          final run = await Process.run('nice', [
-            ...['-n', '15', 'pdftoppm', '-gray'],
-            ...['-scale-to-x', '$w', '-scale-to-y', '$h'],
-            written.path,
-            base,
-          ]);
-          if (run.exitCode != 0) throw StateError('${run.stderr}');
-          final files = [for (var i = 1; i <= 3; i++) File('$base-$i.pgm')]
-              .where((f) => f.existsSync())
-              .toList();
-          final large = File('$base-fine.pgm');
-          final again = await Process.run('nice', [
-            ...['-n', '15', 'pdftoppm', '-gray', '-singlefile', '-l', '1'],
-            ...['-scale-to-x', '${w * fine}', '-scale-to-y', '${h * fine}'],
-            written.path,
-            '$base-fine',
-          ]);
-          if (again.exitCode != 0) throw StateError('${again.stderr}');
-          final out = [
-            Ink.ofPgm(large.readAsBytesSync()).smaller(fine),
-            for (final f in files) Ink.ofPgm(f.readAsBytesSync()),
-          ];
-          for (final f in [written, large, ...files]) {
-            f.deleteSync();
+          // Poppler makes a picture a pixel larger than its place, and so
+          // moves some of it; Ghostscript puts each of its pixels where the
+          // file does. An outlined page is drawn by poppler, whose edges are
+          // the finer.
+          Future<List<Ink>> drawn(int times, {bool first = false}) async {
+            final run = await Process.run('nice', [
+              '-n',
+              '15',
+              if (edition.isSvg) ...[
+                ...['pdftoppm', '-gray', if (first) '-l', if (first) '1'],
+                ...['-scale-to-x', '${w * times}'],
+                ...['-scale-to-y', '${h * times}'],
+                ...[written.path, base],
+              ] else ...[
+                ...['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER'],
+                ...['-sDEVICE=pgmraw', '-r${72 * times}'],
+                ...['-dGraphicsAlphaBits=4', '-o', '$base-%d.pgm'],
+                written.path,
+              ],
+            ]);
+            if (run.exitCode != 0) throw StateError('${run.stderr}');
+            final files = [for (var i = 1; i <= 3; i++) File('$base-$i.pgm')]
+                .where((f) => f.existsSync())
+                .toList();
+            final out = [
+              for (final f in files)
+                Ink.ofPgm(f.readAsBytesSync()).smaller(times),
+            ];
+            for (final f in files) {
+              f.deleteSync();
+            }
+            return out;
           }
+
+          final large = await drawn(fine, first: edition.isSvg);
+          final out = [large.first, ...edition.isSvg ? await drawn(1) : large];
+          written.deleteSync();
           return out;
         }))!;
         final original = made[1];
