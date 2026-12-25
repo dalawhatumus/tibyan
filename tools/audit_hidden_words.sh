@@ -12,7 +12,7 @@
 #
 #   tools/audit_hidden_words.sh <edition> <its pack: folder or zip>
 #
-#   tools/audit_hidden_words.sh warsh ~/packs/pages-warsh-v2.zip
+#   tools/audit_hidden_words.sh warsh ~/packs/pages-warsh-v3.zip
 #   tools/audit_hidden_words.sh susi ~/packs/pages-susi-v1.zip
 #
 # <edition> is the app's name for it (madina1441 madina1405 shamarly warsh

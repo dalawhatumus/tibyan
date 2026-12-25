@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -162,6 +163,26 @@ Directory packRootOf(Directory pack, MushafEdition edition) {
   return root;
 }
 
+/// The content database as the app ships it, put together from its parts.
+File _shippedDatabase() {
+  const parts = 'assets/content_db';
+  final manifest =
+      jsonDecode(File('$parts/manifest.json').readAsStringSync()) as Map;
+  final db = File(
+    '${Directory.systemTemp.path}/tibyan-content-${manifest['sha256']}.db',
+  );
+  if (!db.existsSync() || db.lengthSync() != manifest['bytes']) {
+    final own = File('${db.path}.$pid');
+    final sink = own.openSync(mode: FileMode.write);
+    for (final part in manifest['parts'] as List) {
+      sink.writeFromSync(File('$parts/$part').readAsBytesSync());
+    }
+    sink.closeSync();
+    own.renameSync(db.path);
+  }
+  return db;
+}
+
 class HiddenPages {
   HiddenPages._(this.db, this.root);
 
@@ -175,7 +196,7 @@ class HiddenPages {
   static HiddenPages open(Directory packs) => HiddenPages._(
     ContentDatabase(
       NativeDatabase(
-        File('assets/db/content.db'),
+        _shippedDatabase(),
         setup: (raw) => raw.execute('PRAGMA query_only = ON'),
       ),
     ),
