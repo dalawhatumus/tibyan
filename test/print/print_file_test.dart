@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -154,5 +156,37 @@ void main() {
     expect(pdfNumber(-0.001), '0');
     expect(pdfNumber(12.3456, 3), '12.346');
     expect(pdfNumber(1e-7, 5), '0');
+  });
+
+  test('a page image enlarged for print is itself at its own size', () {
+    // Thin strokes, edges and greys, the hardest to keep.
+    final random = math.Random(7);
+    const w = 40, h = 30;
+    for (final channels in [1, 3]) {
+      final from = Uint8List.fromList([
+        for (var i = 0; i < w * h * channels; i++)
+          switch (random.nextInt(4)) {
+            0 => 0,
+            1 => random.nextInt(256),
+            _ => 255,
+          },
+      ]);
+      final big = twice(from, w, h, channels);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          for (var j = 0; j < channels; j++) {
+            final i = (y * 2 * w * 2 + x * 2) * channels + j;
+            final line = w * 2 * channels;
+            final mean =
+                (big[i] +
+                    big[i + channels] +
+                    big[i + line] +
+                    big[i + line + channels]) /
+                4;
+            expect(mean, closeTo(from[(y * w + x) * channels + j], 4));
+          }
+        }
+      }
+    }
   });
 }

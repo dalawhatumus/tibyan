@@ -123,6 +123,11 @@ void main() {
     final shared = await SharedPreferences.getInstance();
     final user = UserDatabase(NativeDatabase.memory());
     addTearDown(() => tester.runAsync(user.close));
+    // The view too: with the surface alone, MediaQuery still says 1200x900,
+    // and the wide layout is what is tested.
+    final ratio = tester.view.devicePixelRatio;
+    tester.view.physicalSize = size * ratio;
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(

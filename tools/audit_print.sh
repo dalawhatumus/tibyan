@@ -17,8 +17,8 @@
 # PRINT_PAGES=3-60 for some pages. The figures of each page are in
 # $PRINT_OUT/<edition>.jsonl (default build/print_audit). Ends with 1 when a
 # page fails or was not checked. Needs poppler (pdftoppm). One flutter process
-# at a time, at low priority, 100 pages each. PRINT_LOCK, a folder's name, is
-# made around each of them, for machines that share their work by such a lock.
+# at a time, at low priority, 100 pages each. PRINT_RUN is a command to run each
+# of them through, for machines that share their work by a queue.
 set -u
 edition=${1:?edition} pack=${2:?folder or zip of its pack}
 pack=$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")
@@ -37,21 +37,12 @@ range=${PRINT_PAGES:-1-$count}
 first=${range%-*} last=${range#*-}
 : >"$PRINT_OUT/$edition.jsonl"
 : >"$PRINT_OUT/$edition.log"
-held=
-free() { [ -n "$held" ] && rmdir "$PRINT_LOCK"; held=; }
-trap free EXIT
-trap 'exit 130' INT TERM
 for ((a = first; a <= last; a += 100)); do
   b=$((a + 99)); [ $b -gt "$last" ] && b=$last
-  if [ -n "${PRINT_LOCK:-}" ]; then
-    until mkdir "$PRINT_LOCK" 2>/dev/null; do sleep 3; done
-    held=1
-  fi
   PRINT_AUDIT=$edition HIDE_PACK=$pack PRINT_PAGES=$a-$b \
-    nice -n 15 flutter test --no-pub -j 1 \
+    ${PRINT_RUN:-nice -n 15} flutter test --no-pub -j 1 \
     test/tools/print_audit_test.dart >>"$PRINT_OUT/$edition.log" 2>&1 ||
     echo "$edition $a-$b failed: see $PRINT_OUT/$edition.log"
-  free
 done
 python3 - "$PRINT_OUT/$edition.jsonl" "$edition" "$first" "$last" <<'PY'
 import collections, json, sys

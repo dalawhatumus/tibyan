@@ -21,7 +21,7 @@ const faintInk = 0.2;
 /// How far below the middle of its row's markers a writing line runs, in
 /// line pitches; and how far these are below the row's own middle, on a page
 /// that has none.
-const _drop = 0.07, _markerDrop = 0.075;
+const _drop = 0.12, _markerDrop = 0.075;
 
 /// A line to write on: its row (a line of the page, or on an opening page
 /// the row's number) and its ends, right to left, in edition units.
@@ -95,10 +95,21 @@ List<WritingLine> writingLines({
     (printed[row] ??= []).add(m.center.dy - rowMiddles[row]);
   }
   final known = printed.keys.toList()..sort();
+  double mean(int r) =>
+      printed[r]!.reduce((a, b) => a + b) / printed[r]!.length;
+  // A marker printed off its row (Shamarly page 2) is not the row's height:
+  // the rows beside it say so.
+  double at(int row) {
+    final own = mean(row);
+    final i = known.indexOf(row);
+    final from = math.max(0, math.min(i - 1, known.length - 3));
+    final beside = [for (final r in known.skip(from).take(3)) mean(r)]..sort();
+    if (beside.length < 3) return own;
+    return (own - beside[1]).abs() > apart * 0.15 ? beside[1] : own;
+  }
+
   double offset(int row) {
     if (known.isEmpty) return apart * _markerDrop;
-    double at(int r) =>
-        printed[r]!.reduce((a, b) => a + b) / printed[r]!.length;
     final above = known.lastWhere((r) => r <= row, orElse: () => known.first);
     final below = known.firstWhere((r) => r >= row, orElse: () => known.last);
     if (above >= below) return at(above == row ? row : below);

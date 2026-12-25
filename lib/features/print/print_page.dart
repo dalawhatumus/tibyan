@@ -567,6 +567,8 @@ class _ImageJob {
 
 /// A picture ([channels] bytes to a pixel) enlarged twice each way, with
 /// curves (Catmull-Rom) so the edges of the letters stay smooth and sharp.
+/// The four pixels made of each then have its own value as their mean: seen
+/// at the picture's size, the print is the picture itself.
 Uint8List twice(Uint8List from, int w, int h, int channels) {
   // The weights of the four pixels around a point a quarter past the
   // second, in 1024ths.
@@ -629,6 +631,32 @@ Uint8List twice(Uint8List from, int w, int h, int channels) {
                       512 >>
                   10)
               .clamp(0, 255);
+    }
+  }
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      for (var j = 0; j < channels; j++) {
+        final want = from[y * stride + x * channels + j] * 4;
+        final i = y * 2 * line + x * 2 * channels + j;
+        // Again when some of the four are already black or white.
+        for (var n = 0; n < 4; n++) {
+          final off =
+              want -
+              out[i] -
+              out[i + channels] -
+              out[i + line] -
+              out[i + line + channels];
+          if (off.abs() < 4) break;
+          final add = (off / 4).round();
+          out[i] = (out[i] + add).clamp(0, 255);
+          out[i + channels] = (out[i + channels] + add).clamp(0, 255);
+          out[i + line] = (out[i + line] + add).clamp(0, 255);
+          out[i + line + channels] = (out[i + line + channels] + add).clamp(
+            0,
+            255,
+          );
+        }
+      }
     }
   }
   return out;
