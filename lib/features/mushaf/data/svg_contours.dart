@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -34,6 +35,68 @@ class ContourGeometry {
       if (y > b) b = y;
     }
     return Rect.fromLTRB(l, t, r, b);
+  }
+
+  /// The bounds of what it draws: a curve's control points can stand well
+  /// past it.
+  Rect get inkBounds {
+    if (points.isEmpty) return Rect.zero;
+    var l = double.infinity, r = -double.infinity;
+    var t = double.infinity, b = -double.infinity;
+    void at(double x, double y) {
+      l = math.min(l, x);
+      r = math.max(r, x);
+      t = math.min(t, y);
+      b = math.max(b, y);
+    }
+
+    var k = 0;
+    for (final v in verbs) {
+      if (v == closeVerb) continue;
+      final n = v == cubicVerb
+          ? 3
+          : v == quadVerb
+          ? 2
+          : 1;
+      // From the point before; its turns lie between.
+      if (n > 1) {
+        for (var axis = 0; axis < 2; axis++) {
+          final p = [for (var i = -1; i < n; i++) points[k + 2 * i + axis]];
+          for (final u in _turns(p)) {
+            if (u <= 0 || u >= 1) continue;
+            double on(int axis) {
+              final q = [for (var i = -1; i < n; i++) points[k + 2 * i + axis]];
+              for (var m = n; m > 0; m--) {
+                for (var i = 0; i < m; i++) {
+                  q[i] += (q[i + 1] - q[i]) * u;
+                }
+              }
+              return q[0];
+            }
+
+            at(on(0), on(1));
+          }
+        }
+      }
+      k += 2 * n;
+      at(points[k - 2], points[k - 1]);
+    }
+    return Rect.fromLTRB(l, t, r, b);
+  }
+
+  /// Where on a curve of these control points (one axis) it turns back.
+  static List<double> _turns(List<double> p) {
+    if (p.length == 3) {
+      final d = p[0] - 2 * p[1] + p[2];
+      return [if (d != 0) (p[0] - p[1]) / d];
+    }
+    final a = p[3] - 3 * p[2] + 3 * p[1] - p[0];
+    final b = 2 * (p[2] - 2 * p[1] + p[0]), c = p[1] - p[0];
+    if (a.abs() < 1e-9) return [if (b != 0) -c / b];
+    final d = b * b - 4 * a * c;
+    if (d < 0) return const [];
+    final s = math.sqrt(d);
+    return [(-b - s) / (2 * a), (-b + s) / (2 * a)];
   }
 
   /// Where its lines and curves meet, x then y, as [Canvas.drawRawPoints]

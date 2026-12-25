@@ -114,6 +114,11 @@ class InkPart {
   /// Left, top, right, bottom of each run of pixels.
   final Float32List? runs;
 
+  /// [bounds] without what a curve's control points add to it.
+  late final Rect inkBounds = contour == null || contour!.points.isEmpty
+      ? bounds
+      : contour!.inkBounds;
+
   late final Path _path = contour!.toPath();
   late final Float32List _corners = contour!.corners;
 

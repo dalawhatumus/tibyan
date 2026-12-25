@@ -87,7 +87,7 @@ List<WritingLine> writingLines({
         continue;
       }
       final at = (p.unit, p.line);
-      letters[at] = letters[at]?.expandToInclude(p.bounds) ?? p.bounds;
+      letters[at] = letters[at]?.expandToInclude(p.inkBounds) ?? p.inkBounds;
       amount[at] = (amount[at] ?? 0) + p.bounds.width * p.bounds.height;
     }
     // A word is on one row: a high mark of it can reach the one above (the

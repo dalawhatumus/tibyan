@@ -128,6 +128,28 @@ void main() {
     expect(_spans(out), [(0, 700.0, 100.0), (1, 900.0, 100.0)]);
   });
 
+  test('a line ends where the curve does, not at its control points', () {
+    // A tail drawn from (500, 150) to (500, 160) that bends out to x 425:
+    // its control points are at 400 (Qalun, page 105).
+    final tail = ContourGeometry(
+      Uint8List.fromList([
+        ContourGeometry.moveVerb,
+        ContourGeometry.cubicVerb,
+        ContourGeometry.lineVerb,
+        ContourGeometry.closeVerb,
+      ]),
+      Float64List.fromList([500, 120, 400, 120, 400, 180, 500, 180, 900, 150]),
+    );
+    expect(tail.bounds.left, 400);
+    expect(tail.inkBounds.left, closeTo(425, 0.001));
+    final out = _write(
+      [_word(1, 1, 400, 900, 1)],
+      ink: [InkPart(0, 1, tail.bounds, contour: tail)],
+    );
+    expect(_spans(out).single.$2, 900);
+    expect(_spans(out).single.$3, closeTo(425, 0.001));
+  });
+
   test('a word\'s high mark on the row above makes no line there', () {
     // The basmala's row, page 604 of Warsh.
     final out = _write(

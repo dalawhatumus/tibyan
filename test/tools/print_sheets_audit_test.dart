@@ -95,7 +95,9 @@ void main() {
           data,
           size: size,
           fill: edition.isSvg ? null : PageFill.lines,
-          theme: ThemeModeId.light,
+          // At night an outlined page is all one ink, as on paper: the markers
+          // of the artwork are a shade lighter than its black (#231f20).
+          theme: edition.isSvg ? ThemeModeId.night : ThemeModeId.light,
           shift: shift,
           ratio: 2,
         );
