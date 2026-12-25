@@ -5,7 +5,8 @@ their boxes by the ink that is theirs.
 `word_box_fixes.json` holds them, {"surah:ayah:word": [page, x0, y0, x1, y1]}
 in the table's own units. A fix is there only where the ink was found to
 spell the word: each of its joined runs of letters has the size it has in
-that word elsewhere, none is missing and none is left over.
+that word elsewhere, none is missing and none is left over; or, for 146 of
+them with letters of a rarer size, where each was looked at on the page.
 build_content_db.py applies them; run here, they are put in the bundled
 database (assets/content_db), and every other row and table is checked to be
 as it was.
