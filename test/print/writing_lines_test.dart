@@ -36,8 +36,9 @@ List<WritingLine> _write(
   List<Rect> cues = const [],
   InkLines lines = _lines,
   List<InkPart>? ink,
+  List<Rect> rings = const [],
 }) => writingLines(
-  ink: ink == null ? null : PageInk(units, ink),
+  ink: ink == null ? null : PageInk(units, ink, rings: rings),
   units: units,
   hidden: hidden ?? (_) => true,
   lines: lines,
@@ -195,6 +196,22 @@ void main() {
       [for (final l in out) l.from.dy - _centres[l.row]],
       [for (var j = 0; j < 3; j++) closeTo(17, 0.001)],
     );
+  });
+
+  test('the line keeps clear of a ring printed beside its marker\'s '
+      'middle', () {
+    // Verse 55's, up to two units off (Shubah, page 117).
+    final out = _write(
+      [_word(1, 1, 100, 900, 1)],
+      markers: [_marker(300, 1)],
+      ink: [_letter(0, 1, const Rect.fromLTRB(100, 120, 900, 180))],
+      rings: [
+        Rect.fromCircle(center: Offset(308, _centres[1]), radius: 22),
+        // Another marker's.
+        Rect.fromCircle(center: Offset(700, _centres[1]), radius: 22),
+      ],
+    );
+    expect(_spans(out), [(1, 900.0, 340.0), (1, 270.0, 100.0)]);
   });
 
   test('a small word between a marker and the end of its row has its line', () {

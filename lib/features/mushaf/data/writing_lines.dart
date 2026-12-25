@@ -160,13 +160,21 @@ List<WritingLine> writingLines({
         (at(below) - at(above)) * (row - above) / (below - above);
   }
 
+  // A marker with the ring the page prints for it, which its stored middle
+  // can be off: the line keeps clear of both.
+  Rect ringed(Rect m) => (ink?.rings ?? const <Rect>[])
+      .where((r) => (r.center - m.center).distance < m.width * 0.3)
+      .fold(m, (at, r) => at.expandToInclude(r));
+
   final out = <WritingLine>[];
   for (final row in rows.keys.toList()..sort()) {
     if (!all.any((w) => w.hidden && w.row == row)) continue;
     final extent = rows[row]!;
     final gaps = <(double, double)>[
       for (final m in markers)
-        if (rowOf(m) == row) (m.left - pitch * 0.1, m.right + pitch * 0.1),
+        if (rowOf(m) == row)
+          if (ringed(m) case final r)
+            (r.left - pitch * 0.1, r.right + pitch * 0.1),
       for (final w in all)
         if (!w.hidden && w.row == row) (w.at.left, w.at.right),
       for (final r in cues)

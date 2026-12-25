@@ -172,10 +172,14 @@ class InkPart {
 
 /// A page's ink, each piece with the word it belongs to.
 class PageInk {
-  const PageInk(this.units, this.parts);
+  const PageInk(this.units, this.parts, {this.rings = const []});
 
   final List<InkUnit> units;
   final List<InkPart> parts;
+
+  /// Where an SVG page prints the rings of its verse-end markers, their
+  /// stored middles being up to two units off them.
+  final List<Rect> rings;
 }
 
 /// Pages whose ink is being read now: a test waits for none before it looks.
@@ -236,7 +240,7 @@ PageInk svgInk(
   return PageInk(units, [
     for (final (i, (c, b)) in raw.indexed)
       InkPart(owner[i], lines.lineOfMark(b), b, contour: c),
-  ]);
+  ], rings: rings);
 }
 
 /// Where the rings of an SVG page's verse-end markers are, less the ornament
