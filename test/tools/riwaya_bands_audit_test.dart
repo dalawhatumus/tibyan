@@ -78,14 +78,16 @@ void main() {
             final rec = ui.PictureRecorder();
             final c = Canvas(rec)
               ..drawColor(plain ? Colors.black : Colors.white, BlendMode.src);
-            // The page less a corner no ink is in.
+            // The page less a small round hole in a corner no ink is in.
             final all = Path()
-              ..moveTo(box.left + 1, box.top)
-              ..lineTo(box.right, box.top)
-              ..lineTo(box.right, box.bottom)
-              ..lineTo(box.left, box.bottom)
-              ..lineTo(box.left, box.top + 1)
-              ..close();
+              ..fillType = PathFillType.evenOdd
+              ..addRect(box)
+              ..addOval(
+                Rect.fromCircle(
+                  center: box.topLeft + const Offset(4, 4),
+                  radius: 3,
+                ),
+              );
             for (var j = 0; j < (bands == 2 ? 15 : 1); j++) {
               c
                 ..save()
