@@ -65,8 +65,11 @@ def main(pack):
         assert rest(db) == before
         assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
         db.close()
+        # The whole database too (not in git), which tools and tests read.
+        whole = lean.DB
         lean.DB = path
         lean.cut_parts()
+        whole.write_bytes(path.read_bytes())
     print(f'{len(changed)} pages changed:', *changed)
 
 
