@@ -159,6 +159,7 @@ class _KhatmaScreenState extends ConsumerState<KhatmaScreen> {
 
   Future<void> _showCompletion(Khatmah completed) async {
     final l = AppLocalizations.of(context);
+    final review = ref.read(reviewPromptProvider);
     final reuse = await showDialog<bool>(
       context: context,
       builder: (_) => LookTheme(
@@ -192,9 +193,7 @@ class _KhatmaScreenState extends ConsumerState<KhatmaScreen> {
     );
     // A completed khatma: the store's own review sheet may follow (once per
     // version, with a cooldown; the store decides whether it shows).
-    unawaited(
-      ref.read(reviewPromptProvider).maybeAsk(ReviewMoment.khatmaComplete),
-    );
+    unawaited(review.maybeAsk(ReviewMoment.khatmaComplete));
     if (reuse == true && mounted) await _reusePlan(completed);
   }
 

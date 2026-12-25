@@ -236,6 +236,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     _tracker.showVerse(id, edition: edition.name);
     try {
       final row = await ref.read(verseByIdProvider(id).future);
+      if (!mounted) return;
       final page = await ref.read(
         versePageProvider((row.surah, row.number)).future,
       );
@@ -331,6 +332,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     if (followed || !ref.read(settingsProvider).sajdahTimer) return;
     if (ref.read(recitationProvider).playing) return;
     final positions = await ref.read(hafsSajdahPositionsProvider.future);
+    if (!mounted) return;
     final row = await ref.read(verseByIdProvider(id).future);
     if (!mounted || id != _id || ref.read(recitationProvider).playing) return;
     final sajdah = positions.before(row.surah, row.number);

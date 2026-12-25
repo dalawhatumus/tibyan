@@ -737,9 +737,9 @@ class _DownloadsSectionScreenState
 
   Future<void> _downloadModel() async {
     final backend = ref.read(tasmeeBackendProvider);
+    final download = ref.read(tasmeeModelDownloadProvider.notifier);
     try {
-      final m = await backend.fetchManifest();
-      ref.read(tasmeeModelDownloadProvider.notifier).start(m);
+      download.start(await backend.fetchManifest());
     } catch (_) {
       // Offline: the button stays for another try.
     }
@@ -1284,14 +1284,13 @@ class _CatalogBuilder extends ConsumerWidget {
                                     final backend = ref.read(
                                       tasmeeBackendProvider,
                                     );
+                                    final download = ref.read(
+                                      tasmeeModelDownloadProvider.notifier,
+                                    );
                                     try {
-                                      final m = await backend.fetchManifest();
-                                      ref
-                                          .read(
-                                            tasmeeModelDownloadProvider
-                                                .notifier,
-                                          )
-                                          .start(m);
+                                      download.start(
+                                        await backend.fetchManifest(),
+                                      );
                                     } catch (_) {
                                       // Offline: the button stays.
                                     }

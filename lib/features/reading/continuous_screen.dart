@@ -311,14 +311,17 @@ class _VerseListState extends ConsumerState<_VerseList> {
     final row = ayahs.where((a) => a.id == id).firstOrNull;
     if (row == null || !_place.maySave) return;
     _place.moved();
+    // Saved even if the screen is closed at once.
+    final app = _container;
+    final edition = app.read(editionProvider).name;
     try {
-      final page = await ref.read(
+      final page = await app.read(
         versePageProvider((row.surah, row.number)).future,
       );
-      await ref
+      await app
           .read(userDatabaseProvider)
           .savePosition(
-            edition: ref.read(editionProvider).name,
+            edition: edition,
             view: 'continuous',
             surah: row.surah,
             ayah: row.number,

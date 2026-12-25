@@ -3282,6 +3282,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       } on Object {
         // No word boxes: from the verse's start.
       }
+      if (!mounted) return;
     }
     final result = await ref
         .read(recitationProvider.notifier)
@@ -3920,6 +3921,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     if (voice == null || !(_memo?.scope.wholePage ?? false)) return;
     _voice = null;
     await voice.close();
+    if (!mounted) return;
     // The new page's verses must be known first.
     await ref.read(pageAyahsProvider(_page).future);
     if (mounted && _memo != null) await _startVoice();

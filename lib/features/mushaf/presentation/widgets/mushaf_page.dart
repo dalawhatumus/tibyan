@@ -515,6 +515,11 @@ class _QuietWait {
   }
 }
 
+/// The page left the screen before it was ready: nothing waits for it.
+class _PageGone implements Exception {
+  const _PageGone();
+}
+
 class _MushafPageState extends ConsumerState<MushafPage> {
   /// The wait of the bake asked for last.
   _QuietWait? _wait;
@@ -722,6 +727,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
   Future<_PageData> _fetch() async {
     _loadId += 1;
     final svg = await ref.read(pageStoreProvider).svg(widget.page);
+    if (!mounted) throw const _PageGone();
     // The tajweed pieces are read on a worker while the page compiles, and
     // the page is shown with them, so it is baked once, coloured.
     final tajweed = _preloadTajweed(svg);
@@ -741,6 +747,11 @@ class _MushafPageState extends ConsumerState<MushafPage> {
               name: 'page ${widget.page} markers',
             ),
     ).wait;
+    if (!mounted) {
+      info.picture.dispose();
+      markers?.picture.dispose();
+      throw const _PageGone();
+    }
     // The old pictures are still on screen until the new ones are built:
     // they go after the next frame, not now.
     final old = [_picture, _markerPicture];
