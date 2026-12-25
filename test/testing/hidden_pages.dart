@@ -96,8 +96,12 @@ class HiddenPageData {
     this.lines, {
     this.markerShapes = const [],
     this.uncertified = 0,
+    this.width,
     required this.atHeader,
   });
+
+  /// How wide a page image is, in its pixels.
+  final double? width;
 
   /// Whether ink with these bounds is where a surah's header or its basmala
   /// is, by the page's lines alone.
@@ -381,6 +385,11 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     lines,
     markerShapes: shapes,
     uncertified: svgText == null ? 0 : known?.wrong.length ?? words.length,
+    width: switch (edition) {
+      MushafEdition.shamarly => 886,
+      MushafEdition.madina1405 => 1024,
+      _ => null,
+    },
     atHeader: atHeader,
   );
 }
@@ -609,6 +618,8 @@ List<InkPart> keptInText(HiddenPageData data) {
         (p.bounds.right < words.left || p.bounds.left > words.right)) {
       continue;
     }
+    // The quarter mark in the margin, a line along the page's edge.
+    if (data.width case final w? when atSide(p.bounds, w)) continue;
     // Beyond the page's edge, where nothing is drawn (Warsh, page 300).
     if (p.bounds.right < -20) continue;
     // A marker's number, printed with the text.
