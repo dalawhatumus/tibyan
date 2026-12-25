@@ -36,6 +36,7 @@ import scipy.sparse.linalg as sl
 import build_ink_fixes as fixes
 
 SMALL_WORDS = 'ءۥۦ'
+SPECK = 1.3
 
 
 def read(file):
@@ -44,9 +45,10 @@ def read(file):
     for l in open(file):
         p, i, who, *box = l.split()
         if ':' in who:
-            w = tuple(map(int, who.split(':')))
-            if w[2]:
-                words[int(p), w][int(i)] = tuple(map(float, box))
+            w, b = tuple(map(int, who.split(':'))), tuple(map(float, box))
+            # A scan's specks tell nothing.
+            if w[2] and max(b[2] - b[0], b[3] - b[1]) > SPECK:
+                words[int(p), w][int(i)] = b
     return words
 
 
@@ -91,6 +93,15 @@ def expected(counts, texts):
     return off
 
 
+def within_reach(boxes, other, letter, k):
+    """Whether one of the letters or marks could be the word's that stands
+    at [other]."""
+    return other is None or any(
+        is_letter(b, k) == letter
+        and max(b[0] - other[1], other[0] - b[2]) < 3 * k
+        and abs(b[1] + b[3] - other[2] - other[3]) < 60 * k for b in boxes)
+
+
 def check(words, text, k):
     """[(page, word, piece, what)]."""
     keys = sorted(words)
@@ -115,7 +126,9 @@ def check(words, text, k):
             if not 0 <= n + d < len(keys) or keys[n + d][0] != key[0]:
                 continue
             for o, what in zip(off, ('letter', 'mark')):
-                if o[n] > .35 and o[n + d] < -.35 and o[n] - o[n + d] > 1.1:
+                if (o[n] > .35 and o[n + d] < -.35 and o[n] - o[n + d] > 1.1
+                        and within_reach(words[key].values(), span[n + d],
+                                         what == 'letter', k)):
                     found.append((*key, min(words[key]), what))
             c = span[n + d]
             if not a or not c or abs(a[2] + a[3] - c[2] - c[3]) >= 40 * k:
