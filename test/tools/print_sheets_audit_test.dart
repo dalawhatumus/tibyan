@@ -133,10 +133,19 @@ void main() {
         final printed = (await tester.runAsync(() async {
           final base = '${out.path}/tmp_$name';
           final run = await Process.run('nice', [
-            ...['-n', '15', 'pdftoppm', '-gray', '-r', '${px * 72}'],
-            ...['-f', '${i + 1}', '-l', '${i + 1}', '-singlefile'],
-            asIs.path,
-            base,
+            '-n',
+            '15',
+            // Page images by Ghostscript: poppler moves some of a picture.
+            if (edition.isSvg) ...[
+              ...['pdftoppm', '-gray', '-r', '${px * 72}'],
+              ...['-f', '${i + 1}', '-l', '${i + 1}', '-singlefile'],
+              ...[asIs.path, base],
+            ] else ...[
+              ...['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER'],
+              ...['-sDEVICE=pgmraw', '-r${px * 72}', '-dGraphicsAlphaBits=4'],
+              ...['-dFirstPage=${i + 1}', '-dLastPage=${i + 1}'],
+              ...['-dInterpolateControl=-1', '-o', '$base.pgm', asIs.path],
+            ],
           ]);
           if (run.exitCode != 0) throw StateError('${run.stderr}');
           final file = File('$base.pgm');
