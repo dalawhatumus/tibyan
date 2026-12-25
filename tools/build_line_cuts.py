@@ -343,7 +343,7 @@ def new_edition():
     with zipfile.ZipFile(B.SVG_ZIP) as z:
         for page in range(3, 605):
             svg = z.read(f'svg/{page:03d}.svg').decode()
-            cuts, overflow = svg_page_cuts(svg)
+            cuts, overflow = svg_page_cuts_by_line(svg, fixes=line_fixes('madina1441', page))
             yield page, cuts, overflow
 
 

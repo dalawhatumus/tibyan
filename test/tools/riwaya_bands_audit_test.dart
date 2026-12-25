@@ -11,9 +11,12 @@ import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 
 /// Not a test: draws every page of an installed riwaya pack in its 15 line
 /// bands ([pageLineClips]) at their printed places, and compares each pixel
-/// with the page drawn whole. Pages of `$BANDS_SHEET` (a comma list) are also
-/// written to `$BANDS_OUT/NNN.png` with the lines spread by 14 units.
-/// Runs only with `BANDS_PACK=<pack folder>` (and `BANDS_PAGES=from-to`).
+/// with the page drawn whole, both behind a clip with hard edges. It also
+/// counts the pixels that are in no band or in two, and how far the smoothed
+/// edges the app draws with are from the whole page. Pages of `$BANDS_SHEET`
+/// (a comma list) are written to `$BANDS_OUT/NNN.png` with the lines spread
+/// by 14 units. Runs only with `BANDS_PACK=<pack folder>` (and
+/// `BANDS_PAGES=from-to`).
 void main() {
   final env = Platform.environment;
   final pack = env['BANDS_PACK'];
@@ -31,7 +34,8 @@ void main() {
         for (final s in (env['BANDS_SHEET'] ?? '').split(','))
           if (s.isNotEmpty) int.parse(s),
       };
-      var pages = 0, differ = 0, worst = 0;
+      var pages = 0, differ = 0, worst = 0, noBand = 0, twoBands = 0;
+      final renderer = [0, 0], smoothed = [0, 0];
       final list = <String>[];
       await tester.runAsync(() async {
         for (var page = range.first; page <= range.last; page++) {
@@ -60,39 +64,87 @@ void main() {
             firstLine: grid[0].toDouble(),
             pitch: grid[1].toDouble(),
           );
-          Future<ui.Image> draw({required bool bands, double spread = 0}) {
+          // [bands] 0: the page whole; 1: whole, behind one clip that is
+          // no rectangle (behind any such clip the renderer smooths all the
+          // page's edges another way, wherever the clip lies); 2: in its bands.
+          Future<ui.Image> draw(
+            int bands, {
+            double spread = 0,
+            bool smooth = false,
+            bool plain = false,
+          }) {
             final w = (box.width * scale).round();
             final h = ((box.height + 14 * spread) * scale).round();
             final rec = ui.PictureRecorder();
-            final c = Canvas(rec)..drawColor(Colors.white, BlendMode.src);
-            if (!bands) {
+            final c = Canvas(rec)
+              ..drawColor(plain ? Colors.black : Colors.white, BlendMode.src);
+            // The page less a corner no ink is in.
+            final all = Path()
+              ..moveTo(box.left + 1, box.top)
+              ..lineTo(box.right, box.top)
+              ..lineTo(box.right, box.bottom)
+              ..lineTo(box.left, box.bottom)
+              ..lineTo(box.left, box.top + 1)
+              ..close();
+            for (var j = 0; j < (bands == 2 ? 15 : 1); j++) {
               c
+                ..save()
                 ..scale(scale)
-                ..drawPicture(info.picture);
-            } else {
-              for (var j = 0; j < 15; j++) {
-                c
-                  ..save()
-                  ..scale(scale)
-                  ..translate(-box.left, -box.top + j * spread)
-                  ..clipPath(clips[j])
-                  ..translate(box.left, box.top)
-                  ..drawPicture(info.picture)
-                  ..restore();
+                ..translate(-box.left, -box.top + j * spread);
+              if (bands > 0) {
+                c.clipPath(bands == 1 ? all : clips[j], doAntiAlias: smooth);
               }
+              if (plain) {
+                // Each band adds 16 to the pixels it holds.
+                c.drawRect(
+                  box,
+                  Paint()
+                    ..isAntiAlias = false
+                    ..blendMode = BlendMode.plus
+                    ..color = const Color(0xFF101010),
+                );
+              } else {
+                c
+                  ..translate(box.left, box.top)
+                  ..drawPicture(info.picture);
+              }
+              c.restore();
             }
             return rec.endRecording().toImage(w, h);
           }
 
           Future<Uint8List> bytes(ui.Image i) async =>
               (await i.toByteData())!.buffer.asUint8List();
-          final a = await bytes(await draw(bands: false));
-          final b = await bytes(await draw(bands: true));
-          var n = 0, most = 0;
-          for (var i = 0; i < a.length; i++) {
+          final whole = await bytes(await draw(0));
+          final a = await bytes(await draw(1));
+          final b = await bytes(await draw(2));
+          final soft = await bytes(await draw(2, smooth: true));
+          final held = await bytes(await draw(2, plain: true));
+          var n = 0, most = 0, none = 0, twice = 0;
+          for (var i = 0; i < a.length; i += 4) {
             final d = (a[i] - b[i]).abs();
-            if (d > 8) n++;
+            if (d > 0) n++;
             if (d > most) most = d;
+            if (held[i] == 0) none++;
+            if (held[i] > 16) twice++;
+            final r = (whole[i] - a[i]).abs(), s = (a[i] - soft[i]).abs();
+            if (r > 0) renderer[0]++;
+            if (r > renderer[1]) renderer[1] = r;
+            if (s > 40) smoothed[0]++;
+            if (s > smoothed[1]) smoothed[1] = s;
+          }
+          noBand += none;
+          twoBands += twice;
+          if (env['BANDS_DIFF'] == '1') {
+            Directory(env['BANDS_OUT']!).createSync(recursive: true);
+            for (final (k, v) in [
+              ('w', whole),
+              ('a', a),
+              ('b', b),
+              ('s', soft),
+            ]) {
+              File('${env['BANDS_OUT']}/$name.$k').writeAsBytesSync(v);
+            }
           }
           pages++;
           if (n > 0) {
@@ -100,8 +152,12 @@ void main() {
             list.add('$page:$n/$most');
           }
           if (most > worst) worst = most;
+          if (env['BANDS_DIFF'] == '1') {
+            File('${env['BANDS_OUT']}/$name.a').writeAsBytesSync(a);
+            File('${env['BANDS_OUT']}/$name.b').writeAsBytesSync(b);
+          }
           if (sheet.contains(page)) {
-            final img = await draw(bands: true, spread: 14);
+            final img = await draw(2, spread: 14, smooth: true);
             final png = await img.toByteData(format: ui.ImageByteFormat.png);
             File('${env['BANDS_OUT']}/$name.png')
               ..parent.createSync(recursive: true)
@@ -112,7 +168,11 @@ void main() {
       });
       debugPrint(
         'BANDS $pack: $pages pages, $differ differ from the whole page '
-        '(most by $worst of 255) ${list.take(12).join(' ')}',
+        '(most by $worst of 255) ${list.take(12).join(' ')}; '
+        'pixels in no band $noBand, in two $twoBands; '
+        'the renderer alone, whole page behind a clip: ${renderer[0]} px, '
+        'most ${renderer[1]}; bands with smoothed edges, over 40: '
+        '${smoothed[0]} px, most ${smoothed[1]}',
         wrapWidth: 4000,
       );
     },
