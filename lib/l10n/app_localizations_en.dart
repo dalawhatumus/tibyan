@@ -477,6 +477,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Make this page the place «Continue reading» opens';
 
   @override
+  String get visitClose => 'Close';
+
+  @override
+  String get visitCloseHint =>
+      'Hide this bar and stay on this page; your place stays kept';
+
+  @override
   String get markReading => 'Reading';
 
   @override

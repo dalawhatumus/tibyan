@@ -141,6 +141,7 @@ class MushafScreen extends ConsumerStatefulWidget {
     this.verseSurah,
     this.verseAyah,
     this.jump = false,
+    this.visitId,
     this.hifzUnit,
     this.hifzFrom,
     this.hifzTo,
@@ -182,6 +183,10 @@ class MushafScreen extends ConsumerStatefulWidget {
   /// Opened by a jump from elsewhere (`jump=1`): a visit, which leaves the
   /// saved reading position alone ([ReadingPlaces]).
   final bool jump;
+
+  /// The visit carried over from another view ([ReadingPlace.visitId]);
+  /// null: a new one.
+  final int? visitId;
 
   /// A hifz test: the unit kind (`page`, `quarter`, `surah`) and its first
   /// and last verse (`surah:ayah`). The page opens with its verses
@@ -360,6 +365,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   bool _visitKnown = false;
   int _visitAsk = 0;
 
+  /// «أغلق», here or in a view opened over this one: the page takes the
+  /// bar's room.
+  void _barClosed() => setState(() {});
+
   /// Going back to the saved position: that page's turn does not save it
   /// again (it may be a verse in the middle of the page).
   int? _returningTo;
@@ -417,7 +426,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// move): the saved position stays where it is, unless nothing is saved
   /// yet (then the new page is saved, as any page turned to) or the jump
   /// lands on the saved page itself.
-  Future<void> _startVisit(int landing) async {
+  Future<void> _startVisit(int landing, {int? visitId}) async {
     final ask = ++_visitAsk;
     _detached = ref.read(recitationProvider).active;
     // Read here without a page turned (the khatma's «متابعة»): this page is
@@ -426,10 +435,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         ? null
         : _hereHafs;
     final fromPage = _page;
-    if (!_place.visiting) {
-      _place.visiting = true;
-      _visitKnown = false;
-    }
+    if (!_place.visiting) _visitKnown = false;
+    _place.startVisit(visitId);
     final edition = ref.read(editionProvider);
     final saved = await savedPlace(_container);
     if (!mounted || ask != _visitAsk) return;
@@ -602,7 +609,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _place = ReadingPlace(
       ref.read(readingPlacesProvider),
       visiting: widget.jump,
-    );
+      visitId: widget.visitId,
+    )..changes.addListener(_barClosed);
     if (_testing) _muteSajdah(true);
     _container; // read now: ref is not usable in dispose
     final service = ref.read(khatmaServiceProvider);
@@ -697,7 +705,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         : editionKeyOf(_riwaya, named.surah, named.ayah);
     if (_glow != null) _showWhole(start);
     if (widget.jump) {
-      unawaited(_startVisit(start));
+      unawaited(_startVisit(start, visitId: widget.visitId));
     } else {
       // Read on from there, by the reader's plan.
       _visitAsk++;
@@ -1266,6 +1274,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       WakelockPlus.disable();
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
+    _place.changes.removeListener(_barClosed);
     _place.dispose();
     _lift.dispose();
     _foot.dispose();
@@ -2080,12 +2089,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
     // A visit: the way back, and «تابع من هنا», under the page. Not during
     // a hifz test, memorizing or auto-scroll, which have bars of their own.
-    final visitBar =
+    final onVisit =
         _place.visiting &&
         _visitKnown &&
         !_testing &&
         _memo == null &&
         !_autoScroll;
+    final visitBar = onVisit && !_place.barClosed;
     final scrubbing = _scrubPage ?? _page;
     final range = _range();
     final shownPages = _pagesAt(_barHold ?? _indexOf(_page));
@@ -2417,6 +2427,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                       VisitBar(
                                         onReturn: _goToSaved,
                                         onContinue: _continueHere,
+                                        onClose: _place.closeBar,
                                       ),
                                   ],
                                 ),
@@ -2725,7 +2736,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                     !_autoScroll &&
                                     !_multi &&
                                     range == null &&
-                                    !visitBar &&
+                                    !onVisit &&
                                     !reciting.active &&
                                     !(focus && _focusTools) &&
                                     ref.watch(sajdahCardProvider) == null,
@@ -2739,7 +2750,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                     !_autoScroll &&
                                     !_multi &&
                                     range == null &&
-                                    !visitBar &&
+                                    !onVisit &&
                                     !reciting.active &&
                                     !(focus && _focusTools) &&
                                     ref.watch(sajdahCardProvider) == null,
@@ -4192,7 +4203,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// visit stays one there.
   String? _otherViewQuery() {
     final landed = _landed;
-    final visit = _place.visiting ? '&jump=1' : '';
+    final visit = _place.visitQuery;
     if (landed != null && _onScreen(landed.page)) {
       final (:surah, :ayah) = landed.hafs;
       return 's=$surah&a=$ayah$visit${_glowsOnArrival ? '&glow=1' : ''}';

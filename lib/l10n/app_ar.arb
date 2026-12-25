@@ -298,6 +298,8 @@
   "visitBackHint": "العودة إلى موضع القراءة المحفوظ",
   "visitContinue": "تابع من هنا",
   "visitContinueHint": "اجعل هذه الصفحة موضع «تابع القراءة»",
+  "visitClose": "أغلق",
+  "visitCloseHint": "إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا",
   "markReading": "قراءة",
   "markReview": "مراجعة",
   "markHifz": "حفظ",

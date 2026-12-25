@@ -896,6 +896,18 @@ abstract class AppLocalizations {
   /// **'اجعل هذه الصفحة موضع «تابع القراءة»'**
   String get visitContinueHint;
 
+  /// No description provided for @visitClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلق'**
+  String get visitClose;
+
+  /// No description provided for @visitCloseHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا'**
+  String get visitCloseHint;
+
   /// No description provided for @markReading.
   ///
   /// In ar, this message translates to:

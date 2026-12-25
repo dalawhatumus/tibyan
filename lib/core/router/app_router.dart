@@ -632,6 +632,7 @@ final appRouterProvider = Provider<GoRouter>(
                 ) ??
                 EntryPoint.other,
             jump: _on(state, 'jump'),
+            visitId: _int(state, 'vid'),
             glow: _on(state, 'glow'),
           ),
         ),
@@ -651,6 +652,7 @@ final appRouterProvider = Provider<GoRouter>(
                   ) ??
                   EntryPoint.other,
               jump: _on(state, 'jump'),
+              visitId: _int(state, 'vid'),
               glow: _on(state, 'glow'),
               returned: _on(state, 'back'),
             ),
@@ -666,6 +668,7 @@ final appRouterProvider = Provider<GoRouter>(
           verseSurah: _int(state, 's'),
           verseAyah: _int(state, 'a'),
           jump: _on(state, 'jump'),
+          visitId: _int(state, 'vid'),
           hifzUnit: state.uri.queryParameters['hifz'],
           hifzFrom: state.uri.queryParameters['from'],
           hifzTo: state.uri.queryParameters['to'],

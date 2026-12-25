@@ -483,6 +483,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get visitContinueHint => 'اجعل هذه الصفحة موضع «تابع القراءة»';
 
   @override
+  String get visitClose => 'أغلق';
+
+  @override
+  String get visitCloseHint =>
+      'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا';
+
+  @override
   String get markReading => 'قراءة';
 
   @override

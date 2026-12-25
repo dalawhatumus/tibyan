@@ -33,18 +33,21 @@ class IndexPickScope extends InheritedWidget {
 /// [visit]: a jump from elsewhere (`jump=1`): the saved reading position
 /// stays where it is until the reader chooses «تابع من هنا». Without it the
 /// page is read on from, as the khatma's «متابعة» does. The verse named is
-/// outlined in gold, not selected.
+/// outlined in gold, not selected. [visitId]: not a new jump but the visit
+/// of the view this opens from ([ReadingPlace.visitId]).
 String mushafLocation(
   int page, {
   int? surah,
   int? ayah,
   EntryPoint entry = EntryPoint.other,
   bool visit = false,
+  int? visitId,
 }) =>
     '/mushaf?page=$page'
     '${surah == null || ayah == null ? '' : '&s=$surah&a=$ayah'}'
     '${entry == EntryPoint.other ? '' : '&entry=${entry.name}'}'
     '${visit ? '&jump=1' : ''}'
+    '${visit && visitId != null ? '&vid=$visitId' : ''}'
     '&v=${++_visit}';
 
 /// Opens a verse in the page view, as a [visit] unless told otherwise.
@@ -60,6 +63,7 @@ Future<void> openVerse(
   bool visit = true,
   bool glow = false,
   bool replace = false,
+  int? visitId,
 }) async {
   final pick = IndexPickScope.maybeOf(context);
   if (pick != null) {
@@ -76,6 +80,7 @@ Future<void> openVerse(
     ayah: glow ? ayah : null,
     entry: entry,
     visit: visit,
+    visitId: visitId,
   );
   replace ? context.pushReplacement(location) : context.go(location);
 }

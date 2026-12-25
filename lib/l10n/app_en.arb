@@ -157,6 +157,8 @@
   "visitBackHint": "Return to your saved reading place",
   "visitContinue": "Continue from here",
   "visitContinueHint": "Make this page the place «Continue reading» opens",
+  "visitClose": "Close",
+  "visitCloseHint": "Hide this bar and stay on this page; your place stays kept",
   "markReading": "Reading",
   "markReview": "Review",
   "markHifz": "Memorizing",
