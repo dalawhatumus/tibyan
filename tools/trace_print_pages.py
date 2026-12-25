@@ -532,7 +532,12 @@ def pack(riwaya, last=604):
                 continue
             a, b = extent[j] if opening else (0.0, width)
             for m in sorted(rows.pop(j, []), key=lambda m: -m['cx']):
-                cut = m['cx'] - 10.4
+                # Between the marker (8.4 each side) and the next verse's
+                # first letter, however close they stand.
+                edge = m['cx'] - 8.4
+                near = max((q[2] for q, _ in ink if edges[j] < (q[1] + q[3]) / 2 < edges[j + 1]
+                            and (q[0] + q[2]) / 2 < m['cx']), default=0)
+                cut = max((near + edge) / 2, edge - 2)
                 parts.append((max(cut, a), edges[j], b, edges[j + 1]))
                 ayah += 1
                 counts[surah] = ayah
