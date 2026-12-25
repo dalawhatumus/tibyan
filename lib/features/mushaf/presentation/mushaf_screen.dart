@@ -1328,6 +1328,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     return MushafPageZoom(
       resetToken: (_zoomMemory, _whole[page]),
       controls: ref.read(settingsProvider).zoomControls,
+      layout: (edition, ref.read(settingsProvider).focusMode, page <= 2),
       isCurrent: () => index == _pagerIndex,
       spread: spread,
       fitWidthHeight: fitWidthHeight,
