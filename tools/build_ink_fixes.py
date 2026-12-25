@@ -67,11 +67,47 @@ APART = {'madina1405'}
 # What the match gets wrong, as seen on the page: (edition, page) ->
 # {(middle of the piece, in the units of [Ink]): its word}.
 BY_HAND = {
+    ('douri', 340): {
+        (24.5, 239.6): (22, 67, 2),
+        (16.1, 247.3): (22, 67, 2),
+        (16.5, 227.9): (22, 67, 2),
+        (15.8, 229.2): (22, 67, 2),
+        (12.3, 241.4): (22, 67, 2),
+        (11.6, 242.7): (22, 67, 2),
+        (29.8, 237.3): (22, 67, 2),
+        (35.8, 232.4): (22, 67, 2),
+        (38.8, 250.4): (22, 67, 2),
+        (302.6, 278.9): (22, 67, 3),
+        (331.2, 338.0): (22, 67, 3),
+        (287.2, 267.4): (22, 67, 3),
+        (286.5, 268.7): (22, 67, 3),
+        (278.1, 271.8): (22, 67, 3),
+        (315.8, 270.6): (22, 67, 3),
+        (323.8, 271.0): (22, 67, 3),
+        (330.7, 270.9): (22, 67, 3),
+        (317.6, 277.1): (22, 67, 3),
+        (324.9, 287.8): (22, 67, 3),
+        (333.2, 287.3): (22, 67, 3),
+        (260.2, 281.9): (22, 67, 4),
+        (261.5, 280.7): (22, 67, 4),
+        (251.2, 282.2): (22, 67, 4),
+        (254.2, 280.1): (22, 67, 4),
+        (252.7, 271.7): (22, 67, 4),
+        (264.5, 270.0): (22, 67, 4),
+        (260.0, 274.8): (22, 67, 4),
+        (266.9, 285.5): (22, 67, 4),
+    },
+    ('madina1405', 30): {
+        (221.6, 309.1): (2, 195, 14),
+    },
     ('madina1405', 98): {
         (281.7, 74.7): (4, 122, 16),
     },
     ('madina1405', 339): {
         (280.3, 205.2): (22, 58, 18),
+    },
+    ('madina1405', 355): {
+        (263.8, 263.1): (24, 40, 13),
     },
     ('madina1405', 363): {
         (198.0, 390.5): (25, 40, 16),
@@ -87,6 +123,9 @@ BY_HAND = {
     },
     ('madina1405', 456): {
         (74.0, 230.0): (38, 50, 3),
+    },
+    ('madina1405', 508): {
+        (41.1, 270.7): (47, 15, 39),
     },
     ('madina1405', 576): {
         (223.8, 162.5): (74, 31, 4),
@@ -194,6 +233,12 @@ BY_HAND = {
     },
     ('shamarly', 522): {
         (287.8, 455.7): (114, 1, 4),
+    },
+    ('shubah', 309): {
+        (229.9, 247.9): (19, 58, 18),
+    },
+    ('shubah', 334): {
+        (284.0, 144.5): (22, 17, 17),
     },
 }
 SIGN = '\u06de'  # ۞: hidden and shown with the word after it
@@ -411,6 +456,7 @@ class Page:
                         and c.box[1] <= base[c.line] - 6):
                     c.core = True
         self.area = {i: ink[i].area for i in self.outer}
+        self.holed = {c.parent for c in ink}
         for c in ink:
             if c.parent in self.area:
                 self.area[c.parent] -= c.area
@@ -507,8 +553,13 @@ def parse(word):
                 x in '\u0650\u0656\u064d' for x in chars[i + 1:i + 3])
             signs.append((('dot', c + ('f' if end else 'm')
                            + ('_' if low else '')), last))
-        elif c not in '\u0640\u200d\u200f':
-            signs.append((('sign', c), last))
+        elif c not in '\u0640\u200d\u200f\u06e4':  # nor a sajda's line
+            # The vowel of a bare alif: a bar or a foot drawn with it, in the
+            # Maghribi prints, or nothing.
+            bare = i and chars[i - 1] == 'ا' and c in '\u064e\u064f\u0650'
+            signs.append(
+                (('sign', ('' if not bare else 'ا' if i == 1 else 'xا') + c),
+                 last))
     return shaped, signs
 
 
@@ -605,6 +656,10 @@ class Text:
         if c.line not in self.base:
             return False
         if h >= 10 or c.core and (max(w, h) >= BIG or w >= 4.4 and h >= 4.8):
+            return True
+        # A narrow heh by itself: round a hole, and taller than a small waw.
+        if (c.core and self.page.drawn and h >= 5.8 and w >= 4
+                and i in self.page.holed):
             return True
         # Of a scan: a short alif, a heh by itself.
         middle = (c.box[1] + c.box[3]) / 2 - self.base[c.line]
@@ -737,6 +792,13 @@ def letter_costs(t, pieces, shapes, own):
     return one, two
 
 
+def beside(a, b):
+    """Whether letters stand so far over each other that the eye may read
+    them in either order."""
+    both = min(a[2], b[2]) - max(a[0], b[0])
+    return both > .4 * min(a[2] - a[0], b[2] - b[0])
+
+
 def align(t, shapes, own, slack=9):
     """The page's groups and letter pieces, both in reading order, matched at
     the least cost; its [own] is by the words now, for where to look."""
@@ -808,7 +870,8 @@ def align(t, shapes, own, slack=9):
             if g + 1 < m:
                 step(g + 2, i + 1, two[g, i] + touch + broken
                      + (touch_words if g + 1 in t.first else 0.), 'two')
-                if i + 1 < n and not new_row[i + 1]:
+                if (i + 1 < n and not new_row[i + 1]
+                        and beside(ink[pieces[i]].box, ink[pieces[i + 1]].box)):
                     step(g + 2, i + 2, one[g, i + 1] + one[g + 1, i] + swap
                          + broken, 'swapped')
     ends = [m] + [g for g in range(m - t.tail, m) if g in t.first]
@@ -903,8 +966,9 @@ def first_guess(kind, k):
     if kind[0] == 'hamza':
         y, w, h = -4., 5, 6
     elif kind[0] == 'sign':
-        y = -20. if kind[1] in ABOVE else 9. if kind[1] in BELOW else -4.
-        w, h = SIZE.get(kind[1], (5, 5))
+        c = kind[1][-1]
+        y = -20. if c in ABOVE else 9. if c in BELOW else -4.
+        w, h = SIZE.get(c, (5, 5))
     else:
         c = kind[1][0]
         y = 6. if c in 'بجيإ' or kind[1][-1] == '_' else -12.
@@ -1188,12 +1252,56 @@ def more_pauses(t, signs, loose):
     return out
 
 
+def stands_alone(b):
+    """Whether an outlined piece has the size of a pause sign."""
+    return 6 < b[2] - b[0] < 12 and 5 < b[3] - b[1] < 9.5
+
+
+def under(t, sure, b, now):
+    """The word that the pause sign at [b] stands over: the one it has [now]
+    when that has letters below it, else the one that ends nearest."""
+    x, ends = (b[0] + b[2]) / 2, {}
+    for i in set(t.at.values()):
+        c = t.page.ink[i].box
+        if (c[1] > b[1] - 2 and c[3] - b[3] < 32 * t.scale
+                and c[0] - 12 < x < c[2] + 12):
+            ends[sure[i]] = min(abs(x - c[0]), ends.get(sure[i], 1e9))
+    return now if now in ends or not ends else min(ends, key=ends.get)
+
+
+def put_in_order(t, found, own):
+    """Two signs of a shape between two words, each given to the other's
+    word: the right one is of the word on the right."""
+    ink, spans = t.page.ink, collections.defaultdict(list)
+    for i in set(t.at.values()):
+        spans[own[i]].append(ink[i].box)
+    at = {w: (min(b[0] for b in v) + max(b[2] for b in v),
+              sum(b[1] + b[3] for b in v) / len(v) / 2)
+          for w, v in spans.items()}
+    small = sorted((ink[i].box[0] + ink[i].box[2], i) for i in found
+                   if own[i] in at)
+    for n, (x, i) in enumerate(small):
+        for z, j in small[n + 1:]:
+            if z - x > 32:
+                break
+            v, w = own[i], own[j]
+            b, c = ink[i].box, ink[j].box
+            if (v != w and z - x > 2 and at[v][0] > at[w][0]
+                    and abs(at[v][1] - at[w][1]) < 8
+                    and abs(b[1] + b[3] - c[1] - c[3]) < 18
+                    and all(abs(math.log((b[k + 2] - b[k] + .1)
+                                         / (c[k + 2] - c[k] + .1))) < .3
+                            for k in (0, 1))):
+                own[i], own[j] = w, v
+
+
 def owners(t, signs, p, letters):
     """The unit of each piece of page [p], and the cost of each match."""
     page = t.page
     found, without = signs.match(p)
     sure = {i: letters[i] for i in t.at.values()}
     sure |= {i: t.of(q[0]) for i, (q, _) in found.items()}
+    put_in_order(t, found, sure)
     for dots, w in page.signs:
         sure |= dict.fromkeys(dots, w)
     own = {**page.own, **sure}
@@ -1220,6 +1328,15 @@ def owners(t, signs, p, letters):
         b = page.ink[i].box
         if i in pauses:
             own[i] = pauses[i]
+            continue
+        if page.drawn and (
+                stands_alone(b) or any(
+                    k not in sure and stands_alone(c)
+                    and c[0] - 1 < b[0] and b[2] < c[2] + 1
+                    and c[1] - 1 < b[1] and b[3] < c[3] + 1
+                    for k in t.outer for c in [page.ink[k].box])):
+            # A pause sign that the print has and the text has not.
+            own[i] = under(t, sure, b, own[i])
             continue
         apart = {}
         for k in sure:
