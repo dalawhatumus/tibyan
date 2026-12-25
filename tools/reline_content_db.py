@@ -67,7 +67,7 @@ def main(pack):
         db.close()
         lean.DB = path
         lean.cut_parts()
-    print(f'{len(changed)} pages changed')
+    print(f'{len(changed)} pages changed:', *changed)
 
 
 if __name__ == '__main__':
