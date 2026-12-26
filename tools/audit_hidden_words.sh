@@ -33,8 +33,8 @@
 # with a verse marker missing, those where ink that must stay is gone (a
 # marker, a surah header, a basmala, a word still shown), those where ink
 # outside a header or a basmala is taken for one, and those where a verse's
-# first letter is not in its cue, and those that were not drawn at all. Not a single pixel is let
-# pass. The figures of each page are in
+# first letter is not in its cue or its whole first word is, and those that
+# were not drawn at all. Not a single pixel is let pass. The figures of each page are in
 # $HIDE_OUT/<edition>.jsonl (default build/hidden_audit), with a crop of the
 # worst page of each shard. Ends with 1 when a page fails or was not drawn.
 # One flutter process at a time, at low priority, 100 pages each: about
@@ -89,14 +89,16 @@ for mode in os.environ['HIDE_MODES'].split(','):
     lost = [f"{p}({rs[p]['lost']})" for p in want if p in rs and 'lost' in rs[p]]
     kept = [p for p in want if p in rs and 'kept' in rs[p]]
     cue = [f"{p}({rs[p]['nocue']})" for p in want if p in rs and 'nocue' in rs[p]]
+    full = [f"{p}({rs[p]['wholecue']})" for p in want if p in rs and 'wholecue' in rs[p]]
     blank = [p for p in want if p in rs and 'undrawn' in rs[p]]
-    bad = bad or bool(missed or left or gone or lost or kept or cue or blank)
+    bad = bad or bool(missed or left or gone or lost or kept or cue or full or blank)
     print(f'  {mode:12} checked {len(rs)}/{len(want)}; '
           f'ink left {len(left)}; markers missing {len(gone)}; '
           f'kept ink lost {len(lost)}')
     if lost: print('    ink that must stay gone on (pixels):', *lost)
     if blank: print('    words not drawn before hiding on:', *blank)
     if cue: print('    first letter not in its cue on:', *cue)
+    if full: print('    the whole first word in its cue on:', *full)
     if kept: print('    text taken for a header on:', *kept)
     if left: print('    ink left on (pixels):', ' '.join(left))
     if gone: print('    markers missing on:', *gone)

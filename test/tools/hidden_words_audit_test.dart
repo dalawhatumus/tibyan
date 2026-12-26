@@ -129,6 +129,7 @@ void main() {
               if (e.lost > 0) 'lost': e.lost,
               if (kept > 0) 'kept': kept,
               if (e.noCue > 0) 'nocue': e.noCue,
+              if (e.wholeCue > 0) 'wholecue': e.wholeCue,
               if (blank > 0) 'undrawn': blank,
               if (data.uncertified > 0) 'uncertified': data.uncertified,
               if (!markerInk(shot, data)) 'markers': 'missing',

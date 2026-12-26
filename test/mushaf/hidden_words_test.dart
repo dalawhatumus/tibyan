@@ -91,6 +91,7 @@ void main() {
         expect(found.lost, 0, reason: '$at: gone at ${found.lostAt}');
         expect(undrawn(whole, data), isEmpty, reason: '$at: not drawn');
         expect(found.noCue, 0, reason: '$at: first letters not in their cue');
+        expect(found.wholeCue, 0, reason: '$at: whole words in their cue');
         expect(keptInText(data), isEmpty, reason: '$at: text kept');
         expect(markerInk(shot, data), isTrue, reason: '$at: the markers stay');
       }
@@ -325,6 +326,39 @@ void main() {
     expect(lettersWith(scanned([182, 450, 202, 455, 182, 463, 202, 470])), [
       lam,
       box,
+    ]);
+  });
+
+  test('the line over a prostration is no letter of the first word', () {
+    const lines = InkLines(tops: [0, 100, 200], bottoms: [100, 200, 300]);
+    const word = (
+      surah: 27,
+      ayah: 25,
+      word: 1,
+      rects: [Rect.fromLTRB(150, 110, 200, 190)],
+    );
+    const alif = Rect.fromLTRB(190, 130, 196, 170);
+    const lam = Rect.fromLTRB(150, 130, 184, 170);
+    const over = Rect.fromLTRB(10, 112, 198, 115);
+    PageInk inkOf(List<Rect> boxes) =>
+        PageInk(const [word], [for (final b in boxes) InkPart(0, 1, b)]);
+    final ink = inkOf([alif, lam, over]);
+    expect(HiddenWordsMask.lettersOf(0, lines, ink), [alif, lam]);
+    final cue = HiddenWordsMask.cueOf(0, word, lines, ink);
+    expect(cue.left, greaterThan(lam.left + 20));
+    expect(wholeCues(ink, lines, {0: cue}), isEmpty);
+    // Counted as a letter, all of the word was in the cue: the check tells.
+    expect(
+      wholeCues(ink, lines, {
+        0: cueRect([over]),
+      }),
+      [0],
+    );
+    // As long, but as thick as a stretched letter: it is one.
+    const kaf = Rect.fromLTRB(100, 140, 188, 152);
+    expect(HiddenWordsMask.lettersOf(0, lines, inkOf([alif, kaf])), [
+      alif,
+      kaf,
     ]);
   });
 
