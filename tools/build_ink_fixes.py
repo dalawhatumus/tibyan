@@ -68,21 +68,18 @@ JOINS_NOT = set('\u0622\u0623\u0624\u0625\u0627\u0629\u062f\u0630\u0631\u0632'
 # Scans with room between the words.
 APART = {'madina1405'}
 # What the match gets wrong, as seen on the page: (edition, page) ->
-# {(middle of the piece, in the units of [Ink]): its word}.
+# {(middle of the piece, in the units of [Ink]): its word, or None for a
+# basmala's}.
 BY_HAND = {
     ('douri', 340): {
         (24.5, 239.6): (22, 67, 2),
-        (16.1, 247.3): (22, 67, 2),
-        (16.5, 227.9): (22, 67, 2),
         (15.8, 229.2): (22, 67, 2),
-        (12.3, 241.4): (22, 67, 2),
         (11.6, 242.7): (22, 67, 2),
         (29.8, 237.3): (22, 67, 2),
         (35.8, 232.4): (22, 67, 2),
         (38.8, 250.4): (22, 67, 2),
         (302.6, 278.9): (22, 67, 3),
         (331.2, 338.0): (22, 67, 3),
-        (287.2, 267.4): (22, 67, 3),
         (286.5, 268.7): (22, 67, 3),
         (278.1, 271.8): (22, 67, 3),
         (315.8, 270.6): (22, 67, 3),
@@ -92,19 +89,27 @@ BY_HAND = {
         (324.9, 287.8): (22, 67, 3),
         (333.2, 287.3): (22, 67, 3),
         (260.2, 281.9): (22, 67, 4),
-        (261.5, 280.7): (22, 67, 4),
         (251.2, 282.2): (22, 67, 4),
-        (254.2, 280.1): (22, 67, 4),
         (252.7, 271.7): (22, 67, 4),
         (264.5, 270.0): (22, 67, 4),
         (260.0, 274.8): (22, 67, 4),
         (266.9, 285.5): (22, 67, 4),
+    },
+    ('douri', 367): {
+        (64.2, 137.4): (26, 3, 7),
+    },
+    ('madina1405', 2): {
+        (130.2, 120.6): (2, 2, 5),
+        (132.8, 121.6): (2, 2, 5),
     },
     ('madina1405', 30): {
         (221.6, 309.1): (2, 195, 14),
     },
     ('madina1405', 98): {
         (281.7, 74.7): (4, 122, 16),
+    },
+    ('madina1405', 256): {
+        (113.2, 256.8): (14, 9, 10),
     },
     ('madina1405', 339): {
         (280.3, 205.2): (22, 58, 18),
@@ -120,9 +125,14 @@ BY_HAND = {
     },
     ('madina1405', 414): {
         (206.6, 46.5): (31, 29, 16),
+        (206.2, 49.6): (31, 29, 16),
     },
     ('madina1405', 449): {
         (127.2, 194.8): (37, 88, 2),
+    },
+    ('madina1405', 454): {
+        (323.2, 421.5): (38, 24, 0, 33),
+        (323.3, 422.3): (38, 24, 0, 33),
     },
     ('madina1405', 456): {
         (74.0, 230.0): (38, 50, 3),
@@ -133,8 +143,71 @@ BY_HAND = {
     ('madina1405', 576): {
         (223.8, 162.5): (74, 31, 4),
     },
+    ('madina1405', 589): {
+        (232.1, 449.7): (84, 21, 0, 5),
+    },
+    ('madina1405', 597): {
+        (132.4, 531.2): (96, 19, 0, 3),
+    },
     ('madina1441', 138): {
         (143.9, 133.2): (6, 84, 5),
+    },
+    ('qalun', 57): {
+        (249.9, 341.7): (3, 57, 5),
+    },
+    ('qalun', 82): {
+        (92.5, 105.4): (4, 24, 23),
+    },
+    ('qalun', 110): {
+        (180.5, 282.6): (5, 18, 5),
+    },
+    ('qalun', 112): {
+        (138.3, 237.1): (5, 29, 16),
+    },
+    ('qalun', 126): {
+        (178.3, 422.9): (5, 114, 5),
+    },
+    ('qalun', 151): {
+        (57.2, 484.8): (7, 10, 8),
+    },
+    ('qalun', 193): {
+        (175.0, 228.5): (9, 38, 20),
+    },
+    ('qalun', 256): {
+        (82.7, 126.9): (14, 9, 2),
+    },
+    ('qalun', 299): {
+        (58.9, 272.7): (18, 49, 4),
+    },
+    ('qalun', 330): {
+        (284.9, 454.3): (21, 98, 4),
+    },
+    ('qalun', 333): {
+        (50.6, 246.7): (22, 11, 11),
+    },
+    ('qalun', 343): {
+        (316.5, 458.6): (23, 27, 4),
+    },
+    ('qalun', 362): {
+        (278.2, 318.1): (25, 27, 8),
+    },
+    ('qalun', 385): {
+        (80.1, 485.2): (28, 4, 6),
+    },
+    ('qalun', 497): {
+        (167.3, 342.1): (44, 32, 3),
+    },
+    ('qalun', 509): {
+        (134.1, 282.3): (47, 26, 3),
+    },
+    ('shamarly', 3): {
+        (89.6, 185.4): (2, 2, 4),
+    },
+    ('shamarly', 25): {
+        (15.0, 306.8): (2, 184, 0, 2),
+    },
+    ('shamarly', 43): {
+        (11.7, 427.0): (3, 13, 0, 2),
     },
     ('shamarly', 49): {
         (30.3, 299.1): (3, 67, 10),
@@ -155,6 +228,15 @@ BY_HAND = {
     ('shamarly', 93): {
         (253.0, 135.0): (5, 33, 0),
     },
+    ('shamarly', 102): {
+        (160.6, 516.5): (5, 106, 0, 4),
+        (157.0, 516.9): (5, 106, 0, 4),
+    },
+    ('shamarly', 115): {
+        (20.7, 483.9): (6, 102, 0, 0),
+        (13.5, 490.1): (6, 102, 0, 0),
+        (10.1, 499.7): (6, 102, 0, 0),
+    },
     ('shamarly', 116): {
         (251.5, 133.8): (6, 106, 8),
     },
@@ -163,6 +245,15 @@ BY_HAND = {
         (124.9, 379.9): (7, 172, 17),
         (128.2, 379.5): (7, 172, 17),
     },
+    ('shamarly', 149): {
+        (249.4, 124.0): (8, 42, 0, 2),
+    },
+    ('shamarly', 167): {
+        (23.0, 355.0): (9, 115, 0, 1),
+        (13.2, 361.9): (9, 115, 0, 1),
+        (13.0, 366.3): (9, 115, 0, 1),
+        (13.0, 369.3): (9, 115, 0, 1),
+    },
     ('shamarly', 187): {
         (275.4, 288.6): (11, 61, 0),
     },
@@ -170,8 +261,17 @@ BY_HAND = {
         (288.7, 320.2): (12, 48, 11),
         (274.1, 336.4): (12, 48, 12),
     },
+    ('shamarly', 200): {
+        (155.9, 142.6): (12, 66, 0, 0),
+    },
+    ('shamarly', 211): {
+        (166.9, 342.1): (14, 9, 0),
+    },
     ('shamarly', 218): {
         (309.9, 277.8): (15, 42, 6),
+    },
+    ('shamarly', 225): {
+        (184.9, 496.9): (16, 56, 0, 1),
     },
     ('shamarly', 228): {
         (9.9, 277.0): (16, 80, 17),
@@ -179,8 +279,14 @@ BY_HAND = {
     ('shamarly', 241): {
         (216.7, 141.7): (17, 86, 13),
     },
+    ('shamarly', 260): {
+        (35.4, 161.8): None,
+    },
     ('shamarly', 268): {
         (317.8, 279.1): (20, 133, 13),
+    },
+    ('shamarly', 292): {
+        (254.4, 301.0): (24, 6, 0, 2),
     },
     ('shamarly', 310): {
         (107.2, 295.7): (26, 98, 1),
@@ -190,6 +296,9 @@ BY_HAND = {
     },
     ('shamarly', 321): {
         (228.2, 346.1): (27, 75, 0),
+        (13.6, 489.5): (27, 81, 0, 0),
+        (8.9, 497.4): (27, 81, 0, 0),
+        (15.3, 514.3): (27, 81, 0, 0),
     },
     ('shamarly', 341): {
         (10.6, 192.6): (30, 33, 0),
@@ -216,8 +325,20 @@ BY_HAND = {
     ('shamarly', 451): {
         (128.9, 92.7): (55, 37, 3),
     },
+    ('shamarly', 455): {
+        (338.8, 489.5): None,
+    },
+    ('shamarly', 463): {
+        (18.0, 234.8): (59, 7, 0, 0),
+        (13.3, 259.9): (59, 7, 0, 0),
+    },
     ('shamarly', 484): {
         (231.6, 136.3): (69, 37, 2),
+    },
+    ('shamarly', 488): {
+        (10.5, 202.5): (72, 3, 0, 0),
+        (11.0, 208.3): (72, 3, 0, 0),
+        (17.6, 227.1): (72, 3, 0, 0),
     },
     ('shamarly', 492): {
         (120.7, 135.1): (74, 24, 3),
@@ -241,18 +362,49 @@ BY_HAND = {
     ('shamarly', 508): {
         (314.0, 429.6): (87, 6, 3),
     },
+    ('shamarly', 509): {
+        (12.7, 238.6): (88, 6, 0, 0),
+    },
     ('shamarly', 513): {
         (311.1, 92.7): (92, 15, 2),
         (162.7, 17.5): (92, 11, 4),
     },
+    ('shamarly', 514): {
+        (338.8, 519.0): None,
+    },
+    ('shamarly', 519): {
+        (28.0, 357.2): None,
+        (327.4, 357.9): None,
+    },
+    ('shamarly', 520): {
+        (311.2, 214.0): None,
+        (279.5, 440.1): (108, 1, 2),
+    },
+    ('shamarly', 521): {
+        (328.0, 439.4): None,
+        (328.4, 443.0): None,
+    },
     ('shamarly', 522): {
         (287.8, 455.7): (114, 1, 4),
+        (27.6, 265.5): None,
+        (334.2, 266.5): None,
     },
     ('shubah', 309): {
         (229.9, 247.9): (19, 58, 18),
     },
     ('shubah', 334): {
         (284.0, 144.5): (22, 17, 17),
+    },
+    ('warsh', 145): {
+        (241.1, 202.2): (6, 135, 4),
+        (241.3, 206.3): (6, 135, 4),
+    },
+    ('warsh', 415): {
+        (307.9, 100.7): (32, 1, 2),
+        (317.7, 95.1): (32, 1, 1),
+    },
+    ('warsh', 539): {
+        (139.9, 281.7): (57, 13, 47),
     },
 }
 SIGN = '\u06de'  # ۞: hidden and shown with the word after it
@@ -436,6 +588,23 @@ def image_ink(record, pitch):
     return parts, k
 
 
+def sliced(record):
+    """(j, i): the piece i goes on at the right of j without a gap, where the
+    app cut a letter at the edge of a word's box; with the rows of the cut."""
+    ends, rows = {}, collections.Counter()
+    parts = [np.array(q, dtype=np.int32).reshape(-1, 3).tolist()
+             for q in record['runs']]
+    for j, runs in enumerate(parts):
+        for y, _, x1 in runs:
+            ends[y, x1] = j
+    for i, runs in enumerate(parts):
+        for y, x0, _ in runs:
+            j = ends.get((y, x0), i)
+            if j != i:
+                rows[j, i] += 1
+    return rows
+
+
 class Page:
     """A page's ink and the units its text is hidden by. [drawn]: from
     outlines, not a scan."""
@@ -443,6 +612,7 @@ class Page:
     def __init__(self, record, ink, scale, drawn):
         self.number, self.ink, self.drawn = record['p'], ink, drawn
         self.start = record['owners']
+        self.sliced = {} if drawn else sliced(record)
         # Words with room between them: a sign is not nearer the word after
         # its own (in the Shamarly print it often is).
         self.apart = not drawn and record['edition'] in APART
@@ -527,6 +697,8 @@ SHAPES = {
     'م': 'M', 'هة': 'h', 'وؤ': 'W', 'اأٱآ': 'A', 'إ': 'I',
 }
 SHAPE = {c: k for cs, k in SHAPES.items() for c in cs} | {'\u06d2': 'B'}
+# The dot of a wasl alif in the Maghribi prints: above, below, beside it.
+WASL = '\u06ec\u06ea\u06df'
 LAST = {'ن': 'N', 'ي': 'Y', 'ى': 'Y', 'ئ': 'Y', '\u06d2': 'Y', 'ق': 'Q'}
 
 
@@ -571,6 +743,8 @@ def parse(word):
             # The vowel of a bare alif: a bar or a foot drawn with it, in the
             # Maghribi prints, or nothing.
             bare = i and chars[i - 1] == 'ا' and c in '\u064e\u064f\u0650'
+            if bare and i == 1 and chars[2:3] and chars[2] in WASL:
+                continue  # only the dot by it is a piece, where it says
             signs.append(
                 (('sign', ('' if not bare else 'ا' if i == 1 else 'xا') + c),
                  last))
@@ -1384,14 +1558,27 @@ def owners(t, signs, p, letters):
             # with the word before it.
             continue
         own[i] = w
+    # The end of a kaf's stroke, over the word before, is the kaf's.
+    kaf = {own[t.at[g]] for g in t.first & t.at.keys()
+           if t.groups[g][2][0] == 'ك'}
+    for (j, i), rows in page.sliced.items():
+        b = page.ink[i].box
+        if (rows > 1 and own.get(j) in kaf and own.get(i, -1) >= 0
+                and b[2] - b[0] < 14 and b[3] - b[1] < 7):
+            own[i] = own[j]
     for (x, y), word in page.by_hand.items():
-        at = [i for i in t.outer for b in [page.ink[i].box]
+        at = [i for i in page.outer for b in [page.ink[i].box]
               if abs(b[0] + b[2] - 2 * x) < 1 and abs(b[1] + b[3] - 2 * y) < 1]
         if not at:
             sys.exit(f'page {p}: no piece at {x}, {y}')
-        # A verse without word boxes has a unit for each of its lines.
-        unit = min(
-            (w for w, u in enumerate(page.words) if u == word),
+        if word is None:  # a basmala's
+            own |= dict.fromkeys(at, -1)
+            continue
+        # A verse without word boxes has a unit for each of its lines: the one
+        # nearest, or the fourth of [word] of them, from 0.
+        same = [w for w, u in enumerate(page.words) if u == word[:3]]
+        unit = same[word[3]] if len(word) > 3 else min(
+            same,
             key=lambda w: max(page.boxes[w][1] - y, y - page.boxes[w][3], 0)
             + max(page.boxes[w][0] - x, x - page.boxes[w][2], 0))
         for i in at:  # with the dot in its middle
@@ -1465,7 +1652,7 @@ def entry(edition, p, page):
         while page.ink[j].parent >= 0:
             j = page.ink[j].parent
         # The holes of a letter go with it.
-        if page.own[j] >= 0 and page.own[j] != start[i]:
+        if -2 < page.own[j] != start[i] > -2:
             moved[i] = page.own[j]
     return line(edition, p, start, moved)
 
