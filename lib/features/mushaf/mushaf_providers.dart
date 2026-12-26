@@ -690,10 +690,7 @@ Future<FrameInfo?> _riwayaFrameInfo(Ref ref, RiwayaData data, int page) async {
   final quarter = data.quarterOf(last.surah, last.ayah);
   return FrameInfo(
     page: page,
-    // By the same division, so that the two never disagree (the text's juz
-    // numbers change a few verses before the printed mark in Qalun's juz 20
-    // and 22 and al-Duri's 11 and 26).
-    juz: quarter == null ? last.juz : (quarter - 1) ~/ 8 + 1,
+    juz: last.juz,
     hizb: quarter == null ? null : (quarter - 1) ~/ 4 + 1,
     quarter: quarter,
     quarters: [

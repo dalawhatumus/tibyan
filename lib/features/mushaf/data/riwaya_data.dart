@@ -29,7 +29,22 @@ class RiwayaVerse {
 
   /// Page where the verse starts.
   final int page;
+
+  /// Juz (1..30). In [RiwayaData.verses], by the printed division (see
+  /// [riwayaQuarterStarts]).
   final int juz;
+
+  RiwayaVerse _inJuz(int juz) => juz == this.juz
+      ? this
+      : RiwayaVerse(
+          surah: surah,
+          ayah: ayah,
+          page: page,
+          juz: juz,
+          hafsFrom: hafsFrom,
+          hafsTo: hafsTo,
+          text: text,
+        );
 
   /// The Hafs verses of the same surah this verse covers, [hafsFrom] to
   /// [hafsTo]; both 0 when it covers none.
@@ -78,7 +93,7 @@ class RiwayaData {
     required this.fontFile,
     required this.surahCounts,
     required this.surahStartPages,
-    required this.verses,
+    required List<RiwayaVerse> verses,
     required this.polygonsByPage,
     required this.linesByPage,
     this.wordBoxesByPage = const {},
@@ -92,6 +107,10 @@ class RiwayaData {
         quarter++;
       }
       _quarters.add(quarter);
+      // The packs carry the juz of the KFGQPC data files, which starts a
+      // few verses before the printed sign in al-Duri's juz 11 and 26 and
+      // Qalun's 20 and 22. The print is followed.
+      this.verses.add(quarter == 0 ? v : v._inJuz((quarter - 1) ~/ 8 + 1));
       _index[v.key] = i;
       (_byPage[v.page] ??= []).add(i);
       for (var h = v.hafsFrom; h > 0 && h <= v.hafsTo; h++) {
@@ -122,7 +141,7 @@ class RiwayaData {
   /// Verses per surah, and the page of each surah's first verse (1..114).
   final List<int> surahCounts;
   final List<int> surahStartPages;
-  final List<RiwayaVerse> verses;
+  final verses = <RiwayaVerse>[];
 
   /// Verse outlines and line cuts, by page.
   final Map<int, List<AyahPolygonRow>> polygonsByPage;
@@ -320,7 +339,7 @@ class RiwayaData {
     return false;
   }
 
-  /// First verse of each juz, by the riwaya's own juz numbers.
+  /// First verse of each juz, by the riwaya's own division.
   List<RiwayaVerse> juzStarts() {
     final out = <RiwayaVerse>[];
     var last = 0;
