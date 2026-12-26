@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -43,6 +44,13 @@ class InkLines {
   /// Marks that cross a cut between two lines, by the line they are drawn
   /// with.
   final List<(int, Rect)> overflow;
+
+  /// How high a line of the page is: the one in the middle, for the first of
+  /// an opening page can hold the surah's header too.
+  double get height {
+    final all = [for (final (j, t) in tops.indexed) bottoms[j] - t]..sort();
+    return all[all.length ~/ 2];
+  }
 
   int lineOf(double y) {
     var j = 0;
@@ -120,6 +128,19 @@ class InkPart {
       ? bounds
       : contour!.inkBounds;
 
+  /// The ends, left and right, of what of it is between [top] and [bottom].
+  (double, double)? across(double top, double bottom) {
+    final runs = this.runs;
+    if (runs == null) return contour?.across(top, bottom);
+    var l = double.infinity, r = -double.infinity;
+    for (var i = 0; i < runs.length; i += 4) {
+      if (runs[i + 3] <= top || runs[i + 1] >= bottom) continue;
+      l = math.min(l, runs[i]);
+      r = math.max(r, runs[i + 2]);
+    }
+    return l > r ? null : (l, r);
+  }
+
   late final Path _path = contour!.toPath();
   late final Float32List _corners = contour!.corners;
 
@@ -191,10 +212,10 @@ int debugInkReads = 0;
 @visibleForTesting
 PageInk? debugLastInk;
 
-Future<PageInk> _read(PageInk Function() work) async {
+Future<PageInk> _read(FutureOr<PageInk Function()> work) async {
   debugInkReads++;
   try {
-    final ink = await Isolate.run(work, debugName: 'page ink');
+    final ink = await Isolate.run(await work, debugName: 'page ink');
     assert(() {
       debugLastInk = ink;
       return true;
@@ -208,11 +229,20 @@ Future<PageInk> _read(PageInk Function() work) async {
 /// Reads the ink of an SVG page from its text, on a worker isolate.
 /// [page] is its name, edition/page.
 Future<PageInk> readSvgInk(
-  String svg,
+  Future<String> svg,
   List<InkUnit> units,
   InkLines lines, {
   required String page,
-}) => _read(() => svgInk(svg, units, lines, page: page));
+}) => _read(svg.then((text) => _svgWork(text, units, lines, page)));
+
+/// Apart, so that nothing but these goes to the isolate.
+PageInk Function() _svgWork(
+  String svg,
+  List<InkUnit> units,
+  InkLines lines,
+  String page,
+) =>
+    () => svgInk(svg, units, lines, page: page);
 
 PageInk svgInk(
   String svg,
@@ -344,7 +374,6 @@ PageInk imageInk(
     if (atSide(b, width.toDouble())) owner[i] = InkPart.fixed;
   }
   fixOwners(owner, page);
-  if (lines.whole) _underBasmala(owner, bounds, units);
   InkPart part(List<_Run> runs, Rect b, int unit) {
     final out = Float32List(runs.length * 4);
     for (final (i, (y, x0, x1)) in runs.indexed) {
@@ -379,38 +408,6 @@ void fixOwners(List<int> owner, String page) {
       f.substring(at + 1),
       radix: 36,
     );
-  }
-}
-
-/// On an opening page a pause sign over the first line of the text can be
-/// nearer the basmala than its own word, and was taken for the basmala's: a
-/// small mark below all of the basmala's letters (the kasra of the first one
-/// aside) is the word's nearest to it.
-void _underBasmala(List<int> owner, List<Rect> bounds, List<InkUnit> units) {
-  if (units.isEmpty) return;
-  final words = [
-    for (final (i, u) in units.indexed)
-      for (final r in u.rects) (i, r),
-  ];
-  final top = words.map((w) => w.$2.top).reduce(math.min);
-  final height = words.map((w) => w.$2.bottom).reduce(math.max) - top;
-  Rect? letters;
-  for (final (i, b) in bounds.indexed) {
-    if (owner[i] == InkPart.fixed &&
-        b.center.dy < top &&
-        b.height > height * 0.04) {
-      letters = letters?.expandToInclude(b) ?? b;
-    }
-  }
-  if (letters == null) return;
-  for (final (i, b) in bounds.indexed) {
-    if (owner[i] != InkPart.fixed ||
-        b.longestSide > height * 0.04 ||
-        b.center.dy <= letters.bottom ||
-        b.left > letters.right - height * 0.12 && b.width > b.height * 1.9) {
-      continue;
-    }
-    owner[i] = words.reduce((a, w) => _far(w.$2, b) < _far(a.$2, b) ? w : a).$1;
   }
 }
 

@@ -36,8 +36,8 @@ typedef WritingLine = ({int row, Offset from, Offset to});
 /// page ([InkLines.whole]) is off that grid: its rows are found from its
 /// words. [hidden] says which of [units] are, and [cues] holds what is left
 /// of those that keep a cue. [markers] are the verse-end markers' boxes.
-/// [ink], once an outlined page's is read, says where each word is printed: a
-/// few words' boxes take in a neighbour, or miss a letter of their own.
+/// [ink], once it is read, says where each word is printed: a few words' boxes
+/// take in a neighbour, or miss a letter of their own.
 List<WritingLine> writingLines({
   required List<InkUnit> units,
   required bool Function(int unit) hidden,
@@ -112,6 +112,43 @@ List<WritingLine> writingLines({
         for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
   ];
 
+  // Beside a word shown a line ends at its letters, on an image too: a few
+  // boxes there are beside the word (Shamarly, page 42).
+  var words = all;
+  if (ink != null && letters.isEmpty) {
+    final biggest = <int, InkPart>{};
+    for (final p in ink.parts) {
+      if (p.unit < 0 || units[p.unit].word == 0) continue;
+      final b = biggest[p.unit];
+      if (b == null || p.bounds.longestSide > b.bounds.longestSide) {
+        biggest[p.unit] = p;
+      }
+    }
+    final on = {
+      for (final MapEntry(key: unit, value: p) in biggest.entries)
+        unit: (row: rowOf(p.bounds), at: p.bounds, hidden: hidden(unit)),
+    };
+    for (final p in ink.parts) {
+      final w = on[p.unit];
+      if (w == null ||
+          p.bounds.longestSide < pitch * 0.2 ||
+          rowOf(p.bounds) != w.row) {
+        continue;
+      }
+      on[p.unit] = (
+        row: w.row,
+        at: w.at.expandToInclude(p.bounds),
+        hidden: w.hidden,
+      );
+    }
+    words = [
+      ...on.values,
+      for (final (i, u) in units.indexed)
+        if (!on.containsKey(i))
+          for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
+    ];
+  }
+
   final rows = <int, Rect>{};
   void widen(int row, Rect r) => rows[row] = rows[row]?.expandToInclude(r) ?? r;
   for (final w in all) {
@@ -170,24 +207,34 @@ List<WritingLine> writingLines({
   for (final row in rows.keys.toList()..sort()) {
     if (!all.any((w) => w.hidden && w.row == row)) continue;
     final extent = rows[row]!;
+    final y = rowMiddles[row] + offset(row) + apart * _drop;
+    final first = out.length;
     final gaps = <(double, double)>[
       for (final m in markers)
         if (rowOf(m) == row)
           if (ringed(m) case final r)
             (r.left - pitch * 0.1, r.right + pitch * 0.1),
-      for (final w in all)
+      for (final w in words)
         if (!w.hidden && w.row == row) (w.at.left, w.at.right),
       for (final r in cues)
         if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
+      // What stays beside the text: a scan's quarter mark, half of it in the
+      // margin (Shamarly, page 143).
+      for (final p in ink?.parts ?? const <InkPart>[])
+        if (p.unit == InkPart.fixed)
+          if (p.across(y - apart * 0.1, y + apart * 0.1) case (
+            final l,
+            final r,
+          ))
+            (l - pitch * 0.05, r + pitch * 0.05),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     final start = right - extent.right <= near ? right : extent.right;
     final end = extent.left - left <= near ? left : extent.left;
-    final y = rowMiddles[row] + offset(row) + apart * _drop;
     void add(double from, double to) {
       // As short as a small word beside a marker (1405, page 596).
       if (from - to < pitch * 0.15) return;
       // Between two words shown there is nothing to write.
-      final writes = all.any(
+      final writes = words.any(
         (w) =>
             w.hidden &&
             w.row == row &&
@@ -202,6 +249,48 @@ List<WritingLine> writingLines({
       at = math.min(at, l);
     }
     add(at, end);
+    if (ink == null) continue;
+
+    // A small word between two shown whose letters reach over it, as «ما»
+    // after a long tail: its line goes as far as their ink at its height.
+    final top = y - apart * 0.2, bottom = y + apart * 0.12;
+    for (final w in words) {
+      if (!w.hidden || w.row != row) continue;
+      if (out
+          .skip(first)
+          .any(
+            (l) =>
+                math.min(l.from.dx, w.at.right) - math.max(l.to.dx, w.at.left) >
+                0,
+          )) {
+        continue;
+      }
+      var parts = [(w.at.left, w.at.right)];
+      for (final (l, r) in [
+        for (final m in markers)
+          if (rowOf(m) == row)
+            if (ringed(m) case final r)
+              (r.left - pitch * 0.1, r.right + pitch * 0.1),
+        for (final p in ink.parts)
+          if (p.unit >= 0 && !hidden(p.unit))
+            if (p.across(top, bottom) case (final l, final r))
+              (l - pitch * 0.03, r + pitch * 0.03),
+        for (final r in cues)
+          if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
+      ]) {
+        parts = [
+          for (final (a, b) in parts) ...[
+            if (a < math.min(b, l)) (a, math.min(b, l)),
+            if (math.max(a, r) < b) (math.max(a, r), b),
+          ],
+        ];
+      }
+      if (parts.isEmpty) continue;
+      final (l, r) = parts.reduce((a, b) => a.$2 - a.$1 >= b.$2 - b.$1 ? a : b);
+      if (r - l > pitch * 0.08) {
+        out.add((row: row, from: Offset(r, y), to: Offset(l, y)));
+      }
+    }
   }
   return out;
 }

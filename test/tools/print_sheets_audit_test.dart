@@ -36,7 +36,7 @@ void main() {
     timeout: const Timeout(Duration(minutes: 30)),
     (tester) async {
       final edition = MushafEdition.values.byName(name!);
-      final hidden = HiddenPages.open(Directory(env['HIDE_PACKS']!));
+      final hidden = HiddenPages.open(packsFrom(env, edition));
       final c = await hidden.container(tester, edition);
       await tester.runAsync(
         () =>

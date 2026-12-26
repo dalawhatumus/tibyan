@@ -120,6 +120,7 @@ void main() {
           );
           final at = e.leftAt ?? e.lostAt;
           final kept = keptInText(data).length;
+          final blank = undrawn(whole, data).length;
           log.writeAsStringSync(
             '${jsonEncode({
               'page': page,
@@ -128,6 +129,7 @@ void main() {
               if (e.lost > 0) 'lost': e.lost,
               if (kept > 0) 'kept': kept,
               if (e.noCue > 0) 'nocue': e.noCue,
+              if (blank > 0) 'undrawn': blank,
               if (data.uncertified > 0) 'uncertified': data.uncertified,
               if (!markerInk(shot, data)) 'markers': 'missing',
               if (at case final b?) 'at': [b.center.dx, b.center.dy],

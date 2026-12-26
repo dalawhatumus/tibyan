@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -12,6 +13,7 @@ import 'package:tibyan/features/mushaf/data/compiled_svg.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/image_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
@@ -46,9 +48,7 @@ void main() {
     'writing lines and print of $name',
     (tester) async {
       final edition = editionNamed(name!);
-      final root = env['HIDE_PACK'] == null
-          ? Directory(env['HIDE_PACKS']!)
-          : packRootOf(Directory(env['HIDE_PACK']!), edition);
+      final root = packsFrom(env, edition);
       final wanted = [
         for (final part in env['PRINT_PAGES']!.split(','))
           if (part.split('-').map(int.parse).toList() case final ends)
@@ -150,6 +150,28 @@ void main() {
             screen.add('text taken for a header');
           }
           kept = _keptPieces(data);
+          // (The biggest piece of a verse without word boxes can be the pale
+          // line over it; its rows are asked for above all the same.)
+          final blank = undrawn(whole, data).where((u) => u.word > 0);
+          if (blank.isNotEmpty) {
+            screen.add('${blank.length} words not drawn: ${blank.take(3)}');
+          }
+          for (final mode in const [
+            HideMode.alternate,
+            HideMode.firstWord,
+            HideMode.firstLetter,
+          ]) {
+            for (final fault in _partly(mode, data)) {
+              screen.add('${mode.name}: $fault');
+            }
+            if (save) {
+              final s = await shot(mode, HiddenPlace.lines);
+              _savePgm(
+                File('${out.path}/${name}_p${page}_${mode.name}.pgm'),
+                Ink.ofRgba(s.bytes, s.width),
+              );
+            }
+          }
           if (save) {
             for (final (n, i) in [
               ('s_all', all),
@@ -351,6 +373,90 @@ void main() {
     skip: name == null,
     timeout: const Timeout(Duration(hours: 2)),
   );
+}
+
+/// The middles of the page's lines, evenly apart as they are printed: those
+/// of the bands, but for the first and the last band, which hold the margin.
+List<double> _centresOf(InkLines lines) {
+  final n = lines.tops.length;
+  final middles = [
+    for (final (j, t) in lines.tops.indexed) (t + lines.bottoms[j]) / 2,
+  ];
+  if (n < 5) return middles;
+  double middle(List<double> v) => (v..sort())[v.length ~/ 2];
+  final step = middle([
+    for (var i = 1; i < n - 1; i++)
+      for (var j = i + 2; j < n - 1; j++) (middles[j] - middles[i]) / (j - i),
+  ]);
+  final start = middle([for (var i = 1; i < n - 1; i++) middles[i] - step * i]);
+  return [for (var i = 0; i < n; i++) start + step * i];
+}
+
+/// The lines of a page that shows some of its words, by where the words are
+/// printed (their biggest letter), whatever their boxes say: one under each
+/// hidden word on its own row, none under a word shown.
+Faults _partly(HideMode mode, HiddenPageData data) {
+  final ink = debugLastInk!;
+  final x = hiddenInteraction(mode, data, place: HiddenPlace.lines);
+  final states = unitStates(x, ink.units);
+  if (states == null) return const [];
+  final lines = data.lines;
+  final pitch = lines.height;
+  final spans = writingLinesOn(
+    units: ink.units,
+    states: states,
+    lines: lines,
+    centres: _centresOf(lines),
+    pitch: pitch,
+    markers: data.markers,
+    ink: ink,
+  );
+  final biggest = <int, InkPart>{};
+  for (final p in ink.parts) {
+    if (p.unit < 0) continue;
+    final b = biggest[p.unit];
+    if (b == null || p.bounds.longestSide > b.bounds.longestSide) {
+      biggest[p.unit] = p;
+    }
+  }
+  final faults = <String>[];
+  for (final (i, u) in ink.units.indexed) {
+    final p = biggest[i];
+    // A verse without word boxes is on many rows.
+    if (p == null || u.word == 0) continue;
+    var r = p.inkBounds;
+    // All of a hidden word: a line may stop short of its tall first letter.
+    if (states[i] == UnitState.hidden) {
+      for (final o in ink.parts) {
+        if (o.unit == i &&
+            o.bounds.longestSide >= pitch * 0.2 &&
+            (o.bounds.center.dy - p.bounds.center.dy).abs() < pitch * 0.4) {
+          r = r.expandToInclude(o.inkBounds);
+        }
+      }
+    }
+    final down = p.bounds.center.dy;
+    final under = spans.any(
+      (s) =>
+          // By its place, the letters being on the line or a little over it.
+          s.from.dy > down - pitch * 0.35 &&
+          s.from.dy < down + pitch * 0.55 &&
+          (states[i] == UnitState.hidden
+              ? math.min(s.from.dx, r.right) - math.max(s.to.dx, r.left) > 0
+              : s.from.dx > r.center.dx && s.to.dx < r.center.dx),
+    );
+    String at(num v) => v.toStringAsFixed(0);
+    final where =
+        '${u.surah}:${u.ayah}:${u.word}, x ${at(r.left)}-${at(r.right)} '
+        'y ${at(r.center.dy)}, by ${[for (final s in spans)
+          if ((s.from.dy - r.center.dy).abs() < pitch) '${at(s.to.dx)}-${at(s.from.dx)} y ${at(s.from.dy)}'].join(' ')}';
+    if (states[i] == UnitState.hidden && !under) {
+      faults.add('no line for $where');
+    } else if (states[i] == UnitState.shown && under) {
+      faults.add('a line under $where, which is shown');
+    }
+  }
+  return faults;
 }
 
 /// A page judged right, with one real fault at a time put in its pictures:

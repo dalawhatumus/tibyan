@@ -632,9 +632,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     _inkKey = key;
     _ink = null;
     try {
-      final svg = await ref.read(pageStoreProvider).svg(widget.page);
       final ink = await readSvgInk(
-        svg,
+        ref.read(pageStoreProvider).svg(widget.page),
         units,
         lines,
         page: '${ref.read(editionProvider).name}/${widget.page}',

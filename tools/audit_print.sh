@@ -16,13 +16,20 @@
 #
 # PRINT_PAGES=3-60 for some pages. The figures of each page are in
 # $PRINT_OUT/<edition>.jsonl (default build/print_audit). Ends with 1 when a
-# page fails or was not checked. Needs poppler (pdftoppm) and Ghostscript (gs). One flutter process
-# at a time, at low priority, 100 pages each. PRINT_RUN is a command to run each
-# of them through, for machines that share their work by a queue.
+# page fails, was not drawn or was not checked, or a run of the test ends badly.
+# Needs poppler (pdftoppm) and Ghostscript (gs). One flutter process at a time,
+# at low priority, 100 pages each. PRINT_RUN is a command to run each of them
+# through, for machines that share their work by a queue.
+#
+# The sheets as they are printed, and the pages of every surah, juz, hizb and
+# quarter, are checked by tools/audit_print_sheets.sh.
 set -u
 edition=${1:?edition} pack=${2:?folder or zip of its pack}
 pack=$(cd "$(dirname "$pack")" && pwd)/$(basename "$pack")
 cd "$(dirname "$0")/.."
+for need in pdftoppm gs python3; do
+  command -v $need >/dev/null || { echo "$need is not installed"; exit 1; }
+done
 export PRINT_OUT=${PRINT_OUT:-build/print_audit}
 mkdir -p "$PRINT_OUT"
 if [ -f "$pack" ]; then
@@ -37,12 +44,17 @@ range=${PRINT_PAGES:-1-$count}
 first=${range%-*} last=${range#*-}
 : >"$PRINT_OUT/$edition.jsonl"
 : >"$PRINT_OUT/$edition.log"
+broken=0
 for ((a = first; a <= last; a += 100)); do
   b=$((a + 99)); [ $b -gt "$last" ] && b=$last
   PRINT_AUDIT=$edition HIDE_PACK=$pack PRINT_PAGES=$a-$b \
     ${PRINT_RUN:-nice -n 15} flutter test --no-pub -j 1 \
-    test/tools/print_audit_test.dart >>"$PRINT_OUT/$edition.log" 2>&1 ||
+    test/tools/print_audit_test.dart >>"$PRINT_OUT/$edition.log" 2>&1 || {
+    broken=1
     echo "$edition $a-$b failed: see $PRINT_OUT/$edition.log"
+    grep -aE "never drawn|Error:|Exception:|Expected:|Actual:" \
+      "$PRINT_OUT/$edition.log" | tail -5
+  }
 done
 python3 - "$PRINT_OUT/$edition.jsonl" "$edition" "$first" "$last" <<'PY'
 import collections, json, sys
@@ -54,6 +66,8 @@ for line in open(path):
 want = range(first, last + 1)
 missed = [p for p in want if p not in pages]
 empty = [p for p in want if p in pages and pages[p].get('no text')]
+# The Shamarly's cover alone has no text.
+odd = [p for p in empty if (edition, p) != ('shamarly', 1)]
 bad = {k: [p for p in want if p in pages and pages[p][k]] for k in ('screen', 'print')}
 print(f'{edition}: checked {len(want) - len(missed)}/{len(want)}; '
       f'on screen {len(bad["screen"])} fail; printed {len(bad["print"])} fail'
@@ -62,6 +76,7 @@ for k, ps in bad.items():
     for p in ps:
         print(f'    {k} {p}: ' + '; '.join(pages[p][k][:4]))
 if missed: print('    NOT CHECKED:', *missed)
+if odd: print('    NO TEXT FOUND:', *odd)
 # A basmala is the same drawing on every page: as many pieces are kept of it.
 # Its line is the last without text before a surah's first.
 n = collections.Counter()
@@ -76,5 +91,6 @@ for p in want:
 print('    pieces kept on the last line before a text:',
       ', '.join(f'{k}: {c}' + (f' (pages {" ".join(map(str, rows[k][:6]))})' if c < 4 else '')
                 for k, c in n.most_common()))
-sys.exit(bool(missed or bad['screen'] or bad['print']))
+sys.exit(bool(missed or odd or bad['screen'] or bad['print']))
 PY
+[ $? -eq 0 ] && [ $broken -eq 0 ]

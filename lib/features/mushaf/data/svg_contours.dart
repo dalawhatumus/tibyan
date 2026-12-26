@@ -84,6 +84,68 @@ class ContourGeometry {
     return Rect.fromLTRB(l, t, r, b);
   }
 
+  /// The ends, left and right, of its outline between [top] and [bottom];
+  /// null when none of it is there.
+  (double, double)? across(double top, double bottom) {
+    var l = double.infinity, r = -double.infinity;
+    // The piece of a straight line that is between the two.
+    void line(double x0, double y0, double x1, double y1) {
+      if (y0 < top && y1 < top || y0 > bottom && y1 > bottom) return;
+      double at(double y) => y0 == y1
+          ? x0
+          : x0 + (x1 - x0) * ((y - y0) / (y1 - y0)).clamp(0.0, 1.0);
+      for (final x in [
+        if (y0 >= top && y0 <= bottom) x0,
+        if (y1 >= top && y1 <= bottom) x1,
+        if ((y0 < top) != (y1 < top)) at(top),
+        if ((y0 > bottom) != (y1 > bottom)) at(bottom),
+      ]) {
+        l = math.min(l, x);
+        r = math.max(r, x);
+      }
+    }
+
+    var k = 0, x = 0.0, y = 0.0, startX = 0.0, startY = 0.0;
+    for (final v in verbs) {
+      if (v == closeVerb) {
+        line(x, y, startX, startY);
+        continue;
+      }
+      final n = v == cubicVerb
+          ? 3
+          : v == quadVerb
+          ? 2
+          : 1;
+      final endX = points[k + 2 * n - 2], endY = points[k + 2 * n - 1];
+      if (v == moveVerb) {
+        startX = endX;
+        startY = endY;
+      } else if (n == 1) {
+        line(x, y, endX, endY);
+      } else {
+        const steps = 12;
+        var px = x, py = y;
+        for (var s = 1; s <= steps; s++) {
+          final qx = [x, for (var i = 0; i < n; i++) points[k + 2 * i]];
+          final qy = [y, for (var i = 0; i < n; i++) points[k + 2 * i + 1]];
+          for (var m = n; m > 0; m--) {
+            for (var i = 0; i < m; i++) {
+              qx[i] += (qx[i + 1] - qx[i]) * s / steps;
+              qy[i] += (qy[i + 1] - qy[i]) * s / steps;
+            }
+          }
+          line(px, py, qx[0], qy[0]);
+          px = qx[0];
+          py = qy[0];
+        }
+      }
+      k += 2 * n;
+      x = endX;
+      y = endY;
+    }
+    return l > r ? null : (l, r);
+  }
+
   /// Where on a curve of these control points (one axis) it turns back.
   static List<double> _turns(List<double> p) {
     if (p.length == 3) {

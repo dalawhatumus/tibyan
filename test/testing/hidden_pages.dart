@@ -25,10 +25,11 @@ import 'package:tibyan/features/hifz/hifz_providers.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/data/page_pack.dart';
 import 'package:tibyan/features/mushaf/data/svg_contours.dart';
-import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/data/svg_words.dart';
 import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/fasil_bookmarks.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
@@ -163,6 +164,13 @@ Directory packRootOf(Directory pack, MushafEdition edition) {
   if (!done.existsSync()) done.createSync();
   return root;
 }
+
+/// The packs an audit is given: every one as installed (HIDE_PACKS), or the
+/// folder of [edition]'s own (HIDE_PACK).
+Directory packsFrom(Map<String, String> env, MushafEdition edition) =>
+    env['HIDE_PACK'] == null
+    ? Directory(env['HIDE_PACKS']!)
+    : packRootOf(Directory(env['HIDE_PACK']!), edition);
 
 /// The content database as the app ships it, put together from its parts.
 File _shippedDatabase() {
@@ -454,11 +462,14 @@ PageInteraction hiddenInteraction(
 
 /// One picture of a page, as raw RGBA.
 class PageShot {
-  PageShot(this.bytes, this.width, this.height, this.toScreen);
+  PageShot(this.bytes, this.width, this.height, this.ratio, this.toScreen);
 
   final ByteData bytes;
   final int width;
   final int height;
+
+  /// Pixels of the picture to one logical one.
+  final double ratio;
 
   /// A box in edition units to picture pixels.
   final Rect Function(Rect box) toScreen;
@@ -471,6 +482,9 @@ Widget _pageWidget(MushafEdition e, int page, PageInteraction x) => switch (e) {
 };
 
 final _places = <String, Rect Function(Rect)>{};
+
+/// The page last drawn.
+String? _shown;
 
 /// Draws [page] in [mode] at [size] (logical), with [ratio] pixels each;
 /// [shift] moves it that much on the picture.
@@ -488,7 +502,7 @@ Future<PageShot> shootHidden(
   MemorizeSession? memo,
   HiddenPlace hiddenPlace = HiddenPlace.blank,
   Offset shift = Offset.zero,
-  int rounds = 40,
+  Duration patience = const Duration(minutes: 1),
 }) async {
   final edition = container.read(editionProvider);
   final look = tasmeeTheme(container, mode: theme, style: style);
@@ -541,23 +555,29 @@ Future<PageShot> shootHidden(
   tester.view.devicePixelRatio = ratio;
   tester.view.physicalSize = size * ratio;
   addTearDown(tester.view.reset);
-  final bakes = MushafPage.debugBakes;
+  // Another page is not drawn over the one before it.
+  final shown = '${edition.name}/$page/${mode == HideMode.tasmee}';
+  if (_shown != shown) await tester.pumpWidget(const SizedBox());
+  _shown = shown;
   await tester.pumpWidget(
     tasmeeApp(container, body, theme: look, boundary: boundary),
   );
-  // Until the page is loaded, baked and still.
-  final picture =
-      edition == MushafEdition.madina1405 || edition == MushafEdition.shamarly;
-  var after = 0;
-  for (var i = 0; i < rounds * 4 && after < 4; i++) {
+  // Until the page is loaded (a bare ground stands in its place until then)
+  // and still: its words' boxes in, and its ink, read on another isolate.
+  final clock = Stopwatch()..start();
+  for (var after = 0; after < 4;) {
+    if (clock.elapsed > patience) {
+      fail('${edition.name} page $page, ${mode.name}: never drawn');
+    }
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 8)),
     );
     await tester.pump(const Duration(milliseconds: 20));
-    final ready = mode == HideMode.tasmee
-        ? i > 12
-        : toScreen != null && (picture || MushafPage.debugBakes >= bakes);
-    // The page's ink is read on another isolate.
+    final ready =
+        find.byType(FasilTextBlock).evaluate().isNotEmpty &&
+        (mode == HideMode.tasmee || toScreen != null) &&
+        (mode == HideMode.none ||
+            container.read(pageWordBoxesProvider(page)).hasValue);
     after = ready && debugInkReads == 0 ? after + 1 : 0;
   }
   final object =
@@ -578,7 +598,7 @@ Future<PageShot> shootHidden(
     _places[place] = f;
   }
   final f = toScreen ?? _places[place];
-  return PageShot(bytes, w, h, (r) {
+  return PageShot(bytes, w, h, ratio, (r) {
     if (f == null) return Rect.zero;
     final s = f(r).shift(const Offset(6, 4) + shift);
     return Rect.fromLTRB(
@@ -608,8 +628,43 @@ int faintOf(
   return far(line.r, t.bg.r) + far(line.g, t.bg.g) + far(line.b, t.bg.b) + 6;
 }
 
+/// The words that [whole], the page with nothing hidden, does not show: on a
+/// page that was not drawn, nothing would be left of them when hidden.
+List<InkUnit> undrawn(PageShot whole, HiddenPageData data) {
+  final ink = debugLastInk!;
+  final biggest = <int, InkPart>{};
+  for (final p in ink.parts) {
+    if (p.unit < 0) continue;
+    final b = biggest[p.unit];
+    if (b == null || b.bounds.longestSide < p.bounds.longestSide) {
+      biggest[p.unit] = p;
+    }
+  }
+  final r0 = whole.bytes.getUint8(0),
+      g0 = whole.bytes.getUint8(1),
+      b0 = whole.bytes.getUint8(2);
+  bool dark(InkPart p) {
+    final r = data.drawnAt(whole, p.line, p.bounds);
+    for (var y = math.max(0, r.top.floor()); y < r.bottom; y++) {
+      for (var x = math.max(0, r.left.floor()); x < r.right; x++) {
+        if (x >= whole.width || y >= whole.height) continue;
+        if (_distance(whole, (y * whole.width + x) * 4, r0, g0, b0) > 200) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  return [
+    for (final (i, u) in ink.units.indexed)
+      if (biggest[i] case final p? when !dark(p)) u,
+  ];
+}
+
 /// Whether every verse-end marker of [shot] is drawn.
 bool markerInk(PageShot shot, HiddenPageData data) {
+  if (data.markers.isEmpty) return false;
   int at(int x, int y) => (y * shot.width + x) * 4;
   final r0 = shot.bytes.getUint8(0),
       g0 = shot.bytes.getUint8(1),
@@ -740,12 +795,13 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
   // Of a letter that begins in the cue and goes on past it, the part in it.
   final cut = <(int, Rect, Path, Rect)>[];
   final begun = <int>{};
-  final letter =
-      (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
+  final letters = <int, List<Rect>>{
+    for (final i in cues.keys) i: HiddenWordsMask.lettersOf(i, lines, ink),
+  };
   for (final p in ink.parts) {
     if (!kept(p)) continue;
     final cue = cues[p.unit];
-    if (cue != null && p.bounds.longestSide >= letter) begun.add(p.unit);
+    if (letters[p.unit]?.contains(p.bounds) ?? false) begun.add(p.unit);
     if (cue == null || p.bounds.left >= cue.left) {
       add(p.line, p.unit, p.bounds, shape(p));
     } else {
@@ -785,7 +841,9 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
         final to = data.drawnAt(shot, line, b);
         if (b.width <= 0 || b.height <= 0) return;
         canvas.save();
-        if (clip != null) canvas.clipRect(data.drawnAt(shot, line, clip));
+        if (clip != null) {
+          canvas.clipRect(data.drawnAt(shot, line, clip).inflate(1));
+        }
         // Of a letter cut at the cue's edge; the pixel that the edge runs
         // through is half drawn.
         final edge = share == null
@@ -799,7 +857,9 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
           ..scale(to.width / b.width, to.height / b.height)
           ..translate(-b.left, -b.top)
           ..drawPath(path, may)
-          ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height);
+          ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height)
+          // The engine leaves a pixel out of a stroke here and there.
+          ..drawPath(path, rim..strokeWidth = 1.3 * b.height / to.height);
         if (clip == null) {
           if (edge != null) {
             final after = b.left + (edge + 1 - to.left) * b.width / to.width;
@@ -812,7 +872,10 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
 
       at(own);
       if (lines.whole) continue;
-      // One cut between two lines is drawn in part on each.
+      // One cut between two lines is drawn in part on each; and as a scan is
+      // smoothed when scaled, one a pixel from the cut too.
+      final pixel = b.height / data.drawnAt(shot, own, b).height;
+      final reach = b.inflate(math.max(0.6, pixel));
       for (var j = 0; j < lines.tops.length; j++) {
         if (j == own) continue;
         final band = Rect.fromLTRB(-50, lines.tops[j], 2e3, lines.bottoms[j]);
@@ -821,7 +884,7 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
           for (final (line, r) in lines.overflow)
             if (line == j) r.inflate(0.6),
         ]) {
-          if (r.overlaps(b.inflate(0.6))) at(j, clip: r.inflate(0.4));
+          if (r.overlaps(reach)) at(j, clip: r.inflate(0.4));
         }
       }
     }
@@ -833,10 +896,22 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
     return d!;
   }))!;
   final line = Uint8List(w * h);
+  final k = shot.ratio;
   for (final rs in data.boxes.values) {
-    for (final r in rs) {
-      final (a, b) = maskLine(maskBox(shot.toScreen(r)));
-      final on = Rect.fromPoints(a, b).inflate(3);
+    for (final r in [...rs, ...cueMasks(rs)]) {
+      final word = shot.toScreen(r);
+      final (a, b) = maskLine(
+        maskBox(
+          Rect.fromLTRB(
+            word.left / k,
+            word.top / k,
+            word.right / k,
+            word.bottom / k,
+          ),
+        ),
+      );
+      // As thick as a logical pixel, its ends round.
+      final on = Rect.fromPoints(a * k, b * k).inflate(k / 2 + 1);
       for (
         var y = math.max(0, on.top.floor());
         y < math.min(h, on.bottom);

@@ -22,7 +22,7 @@ import '../testing/pdf_reader.dart';
 /// with the page's number; the file is read back, and its pages must be, in
 /// order and once each, those the edition itself has verses of it on.
 ///
-///   PRINT_SCOPES="warsh qalun" HIDE_PACKS=folder \
+///   PRINT_SCOPES="warsh qalun" HIDE_PACKS=folder (or, of one, HIDE_PACK) \
 ///     flutter test test/tools/print_scopes_audit_test.dart
 ///
 /// The verses of each page are the ones the reader shows on it; the juz and
@@ -36,7 +36,7 @@ void main() {
       timeout: const Timeout(Duration(minutes: 20)),
       (tester) async {
         final edition = MushafEdition.values.byName(name);
-        final root = Directory(env['HIDE_PACKS']!);
+        final root = packsFrom(env, edition);
         final hidden = HiddenPages.open(root);
         final c = await hidden.container(tester, edition);
         late WidgetRef ref;

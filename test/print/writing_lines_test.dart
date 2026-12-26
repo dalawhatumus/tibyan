@@ -293,4 +293,92 @@ void main() {
     expect(cue.right, 900);
     expect(_spans(on(ink)), [(1, cue.left - 5, 100.0)]);
   });
+
+  test('beside a word shown on an image the line ends at its letters, not at '
+      'its box', () {
+    // The second word's box is beside it (Shamarly, page 42).
+    InkPart piece(int unit, Rect r) =>
+        InkPart(unit, 1, r, runs: Float32List.fromList([0, 0, 0, 0]));
+    final out = _write(
+      [_word(1, 1, 600, 900, 1), _word(1, 2, 200, 300, 1)],
+      hidden: (i) => i == 0,
+      ink: [
+        piece(0, const Rect.fromLTRB(600, 120, 900, 180)),
+        piece(1, const Rect.fromLTRB(300, 120, 500, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 900.0, 500.0)]);
+  });
+
+  test(
+    'a small word under the reach of those shown beside it has its line',
+    () {
+      // The first word's tail passes over the second (from 400 to 460) at the
+      // top of the row, clear of the line.
+      final out = _write(
+        [
+          _word(1, 1, 380, 900, 1),
+          _word(1, 2, 400, 460, 1),
+          _word(1, 3, 100, 390, 1),
+        ],
+        hidden: (i) => i == 1,
+        ink: [
+          InkPart(
+            0,
+            1,
+            const Rect.fromLTRB(380, 110, 900, 180),
+            runs: Float32List.fromList([
+              ...[380, 110, 900, 130],
+              ...[480, 130, 900, 180],
+            ]),
+          ),
+          InkPart(
+            1,
+            1,
+            const Rect.fromLTRB(400, 140, 460, 180),
+            runs: Float32List.fromList([400, 140, 460, 180]),
+          ),
+          InkPart(
+            2,
+            1,
+            const Rect.fromLTRB(100, 120, 390, 180),
+            runs: Float32List.fromList([100, 120, 390, 180]),
+          ),
+        ],
+      );
+      expect(_spans(out), [(1, 460.0, 400.0)]);
+    },
+  );
+
+  test('how far an outline reaches at a height', () {
+    // A slanted stroke, and a curve bent out to x 425.
+    final slant = ContourGeometry(
+      Uint8List.fromList([0, 1, 1, 4]),
+      Float64List.fromList([0, 0, 100, 100, 0, 100]),
+    );
+    expect(slant.across(40, 60), (0.0, 60.0));
+    expect(slant.across(120, 130), isNull);
+    final bent = ContourGeometry(
+      Uint8List.fromList([0, 3, 4]),
+      Float64List.fromList([500, 120, 400, 120, 400, 180, 500, 180]),
+    );
+    expect(bent.across(145, 155)!.$1, closeTo(425, 0.5));
+    expect(bent.across(145, 155)!.$2, closeTo(500, 0.001));
+  });
+
+  test('a line stops short of the page\'s own ink at its side', () {
+    final out = _write(
+      [_word(1, 1, 100, 900, 1)],
+      ink: [
+        _letter(0, 1, const Rect.fromLTRB(100, 120, 900, 180)),
+        InkPart(
+          InkPart.fixed,
+          1,
+          const Rect.fromLTRB(80, 120, 120, 200),
+          runs: Float32List.fromList([80, 120, 120, 200]),
+        ),
+      ],
+    );
+    expect(_spans(out), [(1, 900.0, 125.0)]);
+  });
 }
