@@ -9,6 +9,10 @@ Each pack holds:
   riwaya.json.xz the riwaya's verses and page geometry (below)
   words.json.xz  the boxes of the words on the pages (below)
   <font>.ttf     the riwaya's KFGQPC font, unchanged (catchwords)
+  ink_fixes.json.xz  only for a riwaya that comes after a release
+                 (docs/RIWAYAT_LIST.md): the ink put right when words are
+                 hidden, {format: 1, pages: {'<riwaya>/<page>': fixes}} from
+                 tools/server_riwayat/<riwaya>_ink_fixes.json
   manifest.json  every file's SHA-256 (of the stored bytes)
 
 riwaya.json:
@@ -20,6 +24,9 @@ riwaya.json:
            .. hafs_to: the Hafs verses (same surah) it covers, worked out from
            the KFGQPC riwaya and Hafs texts and checked against Quranpedia
            (tools/verify_riwayat.py); 0, 0 when none.
+  quarters [surah, ayah] of the first verse of each of the 240 hizb quarters,
+           from tools/server_riwayat/<riwaya>_quarters.json, for a riwaya the
+           app has no table of (riwaya_quarters.dart)
   surahs   [verses, start page] for surahs 1..114
   polygons [page, surah, ayah, outline, marker x, marker y] (quran-ws)
   cuts     {page: 14 cuts between the 15 lines}; overflow {page: [[line, outline]]}
@@ -132,9 +139,20 @@ def word_boxes(riwaya, verses):
     return out
 
 
+def server_table(riwaya, name):
+    """A table of a riwaya that comes after a release, kept in its pack and
+    not in the app; None when it has none."""
+    path = R.ROOT / 'server_riwayat' / f'{riwaya}_{name}.json'
+    return json.loads(path.read_text()) if path.exists() else None
+
+
 def printed_juz(riwaya):
     """The first verse of each juz as the riwaya's print marks it, from the
-    quarters read off its margins (riwaya_quarters.dart)."""
+    quarters read off its margins (riwaya_quarters.dart, or the pack's own)."""
+    own = server_table(riwaya, 'quarters')
+    if own:
+        assert len(own) == 240 and own == sorted(own)
+        return [tuple(q) for q in own[::8]]
     dart = (R.ROOT.parent / 'lib/features/mushaf/data/riwaya_quarters.dart').read_text()
     block = re.search(rf"'{riwaya}': \[(.*?)\]", dart, re.S).group(1)
     quarters = [(int(s), int(a)) for s, a in re.findall(r'\((\d+), (\d+)\)', block)]
@@ -222,6 +240,9 @@ def build(riwaya):
             overflow={str(k): v for k, v in overflow.items()},
             text_from_quranpedia=from_qp,
         )
+        quarters = server_table(riwaya, 'quarters')
+        if quarters:
+            data['quarters'] = quarters
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as dst:
             for name in names:
                 svg = z.read(name)
@@ -243,6 +264,14 @@ def build(riwaya):
             dst.writestr('words.json.xz', packed)
             files.append(dict(file='words.json.xz', json_sha256=hashlib.sha256(raw).hexdigest(),
                               xz_sha256=hashlib.sha256(packed).hexdigest(), xz_bytes=len(packed)))
+            fixes = server_table(riwaya, 'ink_fixes')
+            if fixes:
+                raw = json.dumps(fixes, ensure_ascii=False, separators=(',', ':')).encode()
+                packed = lzma.compress(raw, preset=9 | lzma.PRESET_EXTREME)
+                dst.writestr('ink_fixes.json.xz', packed)
+                files.append(dict(file='ink_fixes.json.xz',
+                                  xz_sha256=hashlib.sha256(packed).hexdigest(),
+                                  xz_bytes=len(packed)))
             font_name, font = R.kfgqpc_font(riwaya)
             dst.writestr(font_name, font)
             # xz_sha256 is the SHA-256 of the stored bytes; the font is stored as is.
@@ -272,6 +301,10 @@ def build(riwaya):
                         'with attribution waived in products. See docs/DATA_SOURCES.md.',
                 files=files,
             )
+            # A line about the mushaf's source, {ar, en}, shown under its name.
+            note = server_table(riwaya, 'note')
+            if note:
+                manifest['note'] = note
             dst.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=1))
     digest = R.sha256(out)
     print(f'{out.name}: {out.stat().st_size} bytes, sha256 {digest}, grid {grid}, '
