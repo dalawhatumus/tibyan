@@ -37,6 +37,8 @@ import build_ink_fixes as fixes
 
 SMALL_WORDS = 'ءۥۦ'
 SPECK = 1.3
+# Pixels of a page image to a unit of the drawn editions.
+SCANS = {'shamarly': 2.45, 'madina1405': 2.95}
 
 
 def read(file):
@@ -46,8 +48,7 @@ def read(file):
         p, i, who, *box = l.split()
         if ':' in who:
             w, b = tuple(map(int, who.split(':'))), tuple(map(float, box))
-            # A scan's specks tell nothing.
-            if w[2] and max(b[2] - b[0], b[3] - b[1]) > SPECK:
+            if w[2]:
                 words[int(p), w][int(i)] = b
     return words
 
@@ -175,10 +176,12 @@ def main():
     edition, owners = args[0], args[2]
     text = fixes.verse_words(Path(args[1]).resolve())
     words = read(owners)
-    # The size of the script, against the drawn editions'.
-    tall = np.median([max(b[3] - b[1] for b in v.values())
-                      for v in words.values()])
-    k = float(tall / 20) if not 14 < tall < 28 else 1.
+    # A scan's owners are in its pixels.
+    k = SCANS.get(edition, 1.)
+    # A scan's specks tell nothing.
+    words = {key: kept for key, v in words.items()
+             if (kept := {i: b for i, b in v.items()
+                          if max(b[2] - b[0], b[3] - b[1]) > SPECK * k})}
     for (p, w) in list(words):
         if w[2] > len(text.get(w[:2], ())):
             sys.exit(f'no text for {w} on page {p}')
