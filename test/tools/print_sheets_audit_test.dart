@@ -135,8 +135,9 @@ void main() {
         );
         final placed = on.toScreen(unit).topLeft;
         // Both drawn larger than they are compared, then made smaller: each
-        // program's own soft edges are coarser than that.
-        final fine = edition.isSvg ? 4 : 2;
+        // program's own soft edges are coarser than that (poppler's a little
+        // too full: less so the larger).
+        final fine = edition.isSvg ? 6 : 2;
         final printed = (await tester.runAsync(() async {
           final base = '${out.path}/tmp_$name';
           final run = await Process.run('nice', [
