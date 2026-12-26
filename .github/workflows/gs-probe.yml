@@ -1,0 +1,46 @@
+name: Ghostscript probe
+on:
+  push:
+    branches: ['probe/**']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/lfs-pull
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq poppler-utils ghostscript
+      - run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/pack.zip" https://files.altibyan.app/mirror/sources/shamarly/shamarly-pages-archive-org.zip
+          mkdir "$RUNNER_TEMP/pack" "$RUNNER_TEMP/out"
+          unzip -qj "$RUNNER_TEMP/pack.zip" -d "$RUNNER_TEMP/pack" -x '__MACOSX/*'
+      - run: PRINT_PAGES=2-3 PRINT_OUT=$RUNNER_TEMP/out bash tools/audit_print.sh shamarly "$RUNNER_TEMP/pack"
+      - if: always()
+        run: PRINT_OUT=$RUNNER_TEMP/out bash tools/audit_print_sheets.sh shamarly "$RUNNER_TEMP/pack"
+      - name: The same file, by hand
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out"; type -a gs; gs --version; ls -la
+          for f in *.pdf; do
+            for o in "" "-dNEWPDF=false" "-dNOSAFER" "-dGraphicsAlphaBits=4" "-dInterpolateControl=-1" "-dPDFSTOPONERROR"; do
+              rm -f t-*.pgm
+              echo "== $f [$o]"
+              gs -dNOPAUSE -dBATCH -sDEVICE=pgmraw -r72 -dLastPage=2 $o -o "$PWD/t-%d.pgm" "$f" 2>&1 | tail -15
+              ls -la t-*.pgm || true
+            done
+          done
+          rm -f t-*.pgm
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: probe
+          path: ${{ runner.temp }}/out
+          retention-days: 7
