@@ -96,6 +96,15 @@ const _gharibKey = 'nuqayah-almuyassar-gharib';
 const _corpusKey = 'quranic-corpus';
 const _grammarKey = 'tafsir-center-quran-db';
 
+/// The number of Hafs verse [ayah] in the edition being read: [own] is the
+/// verse there, null in a Hafs edition.
+String _verseNumber(NumberFormatter digits, int ayah, RiwayaVerseWords? own) =>
+    own == null
+    ? digits(ayah)
+    : own.from == own.to
+    ? digits(own.from)
+    : '${digits(own.from)}–${digits(own.to)}';
+
 /// The word, its meaning in «الميسر في غريب القرآن», its root and lemma
 /// (Quranic Arabic Corpus), its i'rab and sarf (Tafsir Center for Quranic
 /// Studies), and every verse where the root occurs.
@@ -148,14 +157,16 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
     final words =
         own?.words ?? (riwaya && !hafsStandsIn ? const <String>[] : hafsWords);
     final asHafs = riwaya ? ref.watch(readAsHafsProvider(_verse)) : null;
+    final matches = riwaya ? ref.watch(hafsWordMatchesProvider(_verse)) : null;
     final gharib = ref.watch(verseGharibProvider(_verse)).value;
     // The word asked for is numbered as in Hafs; one chosen here, as shown.
     final at = _chosen || own == null || own.paired ? _word : null;
     final word = at != null && at <= words.length ? at : null;
     // The sources follow Hafs: nothing of theirs is shown for a word not
     // certain to be the same.
-    final same = !riwaya || (asHafs?.value?.words.contains(word) ?? false);
-    final withheld = riwaya && asHafs!.hasValue && !same;
+    final same =
+        !riwaya || (matches?.asData?.value?.words.contains(word) ?? false);
+    final withheld = riwaya && !matches!.isLoading && !same;
     final root = word == null || !same
         ? null
         : ref.watch(
@@ -176,11 +187,7 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
     final verseStyle = own == null
         ? quran
         : quran.copyWith(fontFamily: ref.watch(riwayaFontProvider));
-    final number = own == null
-        ? digits(widget.ayah)
-        : own.from == own.to
-        ? digits(own.from)
-        : '${digits(own.from)}–${digits(own.to)}';
+    final number = _verseNumber(digits, widget.ayah, own);
 
     Widget section(String title) => Padding(
       padding: const EdgeInsets.only(top: 18, bottom: 6),
@@ -212,15 +219,14 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
 
     final explained = word == null || !same || gharib == null
         ? const <GharibRow>[]
-        : meaningsOfWord(gharib, word);
+        : meaningsOfWord(
+            riwaya ? gharib.where((g) => g.wordTo != null).toList() : gharib,
+            word,
+          );
     // An entry quotes and explains all its words as Hafs reads them.
     final meanings = [
       for (final g in explained)
-        if (asHafs?.value?.words.containsAll([
-              for (var w = g.wordFrom!; w <= g.wordTo!; w++) w,
-            ]) ??
-            true)
-          g,
+        if (!riwaya || meaningHolds(g, matches?.asData?.value)) g,
     ];
     final found = occurrences?.value;
     final grammar = word == null
@@ -323,6 +329,8 @@ class _WordStudySheetState extends ConsumerState<WordStudySheet> {
                   )
                 else ...[
                   for (final g in meanings) _GharibEntry(entry: g),
+                  if (meanings.length < explained.length)
+                    note(l.wordMeaningVerseDiffers),
                   if (meanings.isNotEmpty) credit(_gharibKey),
                 ],
                 section(l.wordRootTitle),
@@ -622,6 +630,35 @@ class VerseMeaningsSheet extends ConsumerWidget {
     final surahs = ref.watch(surahsProvider).value;
     final sources = ref.watch(sourcesProvider).value;
     final credit = _credit(context, sources, _gharibKey);
+    final riwaya = ref.watch(editionProvider).isRiwaya;
+    Widget note(String text) =>
+        Text(text, style: TextStyle(fontSize: 13, color: t.muted));
+
+    /// The entries of [v] that hold in the edition being read, and a note
+    /// where any does not.
+    List<Widget> meaningsOf(VerseRef v) {
+      final entries = ref.watch(verseGharibProvider(v)).value;
+      final matches = riwaya ? ref.watch(hafsWordMatchesProvider(v)) : null;
+      if (entries == null || matches?.isLoading == true) {
+        return const [SizedBox(height: 24)];
+      }
+      if (entries.isEmpty) return [note(l.verseNoMeanings)];
+      final held = [
+        for (final g in entries)
+          if (!riwaya || meaningHolds(g, matches?.asData?.value)) g,
+      ];
+      return [
+        for (final g in held)
+          InkWell(
+            onTap: g.wordFrom == null || onStudy == null
+                ? null
+                : () => onStudy!(g),
+            child: _GharibEntry(entry: g),
+          ),
+        if (held.length < entries.length) note(l.verseMeaningsWithheld),
+      ];
+    }
+
     return ListView(
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -641,7 +678,11 @@ class VerseMeaningsSheet extends ConsumerWidget {
                 l.surahWord(
                   surahs == null ? '' : surahName(context, surahs[v.surah - 1]),
                 ),
-                digits(v.ayah),
+                _verseNumber(
+                  digits,
+                  v.ayah,
+                  riwaya ? ref.watch(riwayaVerseWordsProvider(v)).value : null,
+                ),
               ),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
@@ -650,24 +691,7 @@ class VerseMeaningsSheet extends ConsumerWidget {
               ),
             ),
           ),
-          ...switch (ref.watch(verseGharibProvider(v)).value) {
-            null => const [SizedBox(height: 24)],
-            final entries when entries.isEmpty => [
-              Text(
-                l.verseNoMeanings,
-                style: TextStyle(fontSize: 13, color: t.muted),
-              ),
-            ],
-            final entries => [
-              for (final g in entries)
-                InkWell(
-                  onTap: g.wordFrom == null || onStudy == null
-                      ? null
-                      : () => onStudy!(g),
-                  child: _GharibEntry(entry: g),
-                ),
-            ],
-          },
+          ...meaningsOf(v),
         ],
         if (credit != null)
           Padding(

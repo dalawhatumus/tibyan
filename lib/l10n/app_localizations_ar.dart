@@ -1143,6 +1143,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».';
 
   @override
+  String get verseMeaningsWithheld =>
+      'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.';
+
+  @override
   String wordStudyVerse(String surah, String ayah) {
     return '$surah، الآية $ayah';
   }

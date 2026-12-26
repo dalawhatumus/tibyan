@@ -393,6 +393,42 @@ void main() {
         );
       });
 
+      testWidgets('«معاني الكلمات»: only the entries whose words Warsh reads '
+          'as Hafs does, and why the others are missing', (tester) async {
+        const withheld = 'فلا يُعرض هنا';
+        await pump(
+          tester,
+          const VerseMeaningsSheet(verses: [(surah: 1, ayah: 4)]),
+          riwaya: warsh,
+        );
+        // يَوۡمِ ٱلدِّينِ: both the same, though مَلِكِ is not; and Warsh's number.
+        final day = (await entries(tester, 1, 4)).single;
+        expect(
+          find.textContaining(day.body, findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.textContaining(withheld), findsNothing);
+        expect(find.text('سورة الفاتحة، الآية ٣'), findsOneWidget);
+
+        // 1:7 is two verses in Warsh: no word of it is taken as certain.
+        await pump(
+          tester,
+          const VerseMeaningsSheet(verses: [(surah: 1, ayah: 7)]),
+          riwaya: warsh,
+        );
+        for (final e in await entries(tester, 1, 7)) {
+          expect(find.textContaining(e.body, findRichText: true), findsNothing);
+        }
+        expect(find.textContaining(withheld), findsOneWidget);
+
+        // A Hafs edition has them all, and no note.
+        await pump(
+          tester,
+          const VerseMeaningsSheet(verses: [(surah: 1, ayah: 7)]),
+        );
+        expect(find.textContaining(withheld), findsNothing);
+      });
+
       for (final (why, ayah, font) in [
         ('without its font', 4, false),
         ('for the basmala it does not count', 1, true),

@@ -1124,6 +1124,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Al-Muyassar fi Gharib al-Quran has no entries for this verse.';
 
   @override
+  String get verseMeaningsWithheld =>
+      'Some of the source\'s explanations for this verse follow the reading of Hafs from Asim. Their words are not certain to be the same in the riwaya you are reading, so they are not shown here.';
+
+  @override
   String wordStudyVerse(String surah, String ayah) {
     return '$surah, verse $ayah';
   }

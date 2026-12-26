@@ -1940,6 +1940,12 @@ abstract class AppLocalizations {
   /// **'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».'**
   String get verseNoMeanings;
 
+  /// No description provided for @verseMeaningsWithheld.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.'**
+  String get verseMeaningsWithheld;
+
   /// No description provided for @wordStudyVerse.
   ///
   /// In ar, this message translates to:

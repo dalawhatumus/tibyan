@@ -31,6 +31,28 @@ import 'package:tibyan/l10n/app_localizations.dart';
 ///   `TIBYAN_PACKS=<folder with packs/pages-…> TIBYAN_SHEETS_OUT=<folder>`
 ///   `flutter test test/word_study/word_study_riwayat_test.dart`
 void main() {
+  test('meaning ranges fail closed without complete evidence', () {
+    GharibRow entry(int? from, int? to) => GharibRow(
+      surah: 1,
+      ayah: 1,
+      ord: 1,
+      wordFrom: from,
+      wordTo: to,
+      phrase: '',
+      body: '',
+    );
+    const partial = (words: {1, 3}, whole: false);
+    const whole = (words: {1, 2, 3}, whole: true);
+    expect(meaningHolds(entry(1, 1), null), isFalse);
+    expect(meaningHolds(entry(1, 1), partial), isTrue);
+    expect(meaningHolds(entry(1, 3), partial), isFalse);
+    expect(meaningHolds(entry(null, null), partial), isFalse);
+    expect(meaningHolds(entry(null, null), whole), isTrue);
+    for (final (from, to) in [(1, null), (null, 1), (0, 1), (3, 2), (1, 4)]) {
+      expect(meaningHolds(entry(from, to), whole), isFalse);
+    }
+  });
+
   final packs = Platform.environment['TIBYAN_PACKS'];
   final out = Platform.environment['TIBYAN_SHEETS_OUT'];
   final skip = packs == null; // needs the installed packs
@@ -140,6 +162,60 @@ void main() {
           'meaning and root; entries of meanings $meanings shown, '
           '$meaningsWithheld withheld; without a text here $without; '
           'unpaired ${unpaired.length}',
+        );
+      },
+      skip: skip,
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    test(
+      '${e.name}: every entry of the meanings is shown only where all its '
+      'words are read as in Hafs',
+      () async {
+        final data = riwayat[e]!;
+        final c = ProviderContainer(
+          overrides: [
+            contentDatabaseProvider.overrideWithValue(db),
+            editionProvider.overrideWithValue(e),
+            riwayaDataProvider.overrideWith((ref) async => data),
+            riwayaFontProvider.overrideWithValue(riwayaFontFamily(e.riwaya)),
+          ],
+        );
+        addTearDown(c.dispose);
+        var shown = 0, withheld = 0, verseOnly = 0;
+        for (final a in await db.select(db.ayah).get()) {
+          final ref = (surah: a.surah, ayah: a.number);
+          final entries = await WordStudyRepository(db)
+              .gharibOfVerse(a.surah, a.number);
+          if (entries.isEmpty) continue;
+          final asked = hafsWordMatchesProvider(ref);
+          final kept = c.listen(asked, (_, _) {});
+          final asHafs = await c.read(asked.future);
+          kept.close();
+          final hafs = verseWords(a);
+          final v = data.fromHafs(a.surah, a.number);
+          final own = data.words(v.surah, v.ayah);
+          for (final g in entries) {
+            if (!meaningHolds(g, asHafs)) {
+              withheld++;
+              continue;
+            }
+            shown++;
+            if (g.wordFrom == null) verseOnly++;
+            expect(own.length, hafs.length);
+            for (var w = g.wordFrom ?? 1; w <= (g.wordTo ?? hafs.length); w++) {
+              expect(
+                RiwayaData.sameReading(own[w - 1], hafs[w - 1]),
+                isTrue,
+                reason: '${a.surah}:${a.number}:$w',
+              );
+            }
+          }
+        }
+        expect(shown, greaterThan(5000));
+        debugPrint(
+          '${e.name}: «معاني الكلمات» $shown entries shown ($verseOnly of them '
+          'tied to no word), $withheld withheld',
         );
       },
       skip: skip,

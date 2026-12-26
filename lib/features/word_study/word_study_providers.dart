@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/db/content_database.dart';
 import '../../core/settings/app_settings.dart';
-import '../mushaf/data/riwaya_data.dart';
 import '../mushaf/mushaf_providers.dart';
 import 'data/word_grammar.dart';
 import 'data/word_study_repository.dart';
@@ -70,10 +69,44 @@ final riwayaVerseWordsProvider = FutureProvider.autoDispose
       );
     });
 
-/// What of a Hafs verse the edition being read has too: the words it reads
-/// the same, and whether the verse's i'rab can stand there: it does when that
-/// verse, and those its i'rab rests on, are the same words there
-/// ([RiwayaData.irabHolds]). Null for a Hafs edition, where that is everything.
+/// Proven word matches in the current riwaya. Missing evidence gives no
+/// matches, and an empty Hafs verse never counts as a whole-verse match.
+typedef HafsWordMatches = ({Set<int> words, bool whole});
+
+final hafsWordMatchesProvider = FutureProvider.autoDispose
+    .family<HafsWordMatches?, VerseRef>((ref, v) async {
+      if (!ref.watch(editionProvider).isRiwaya) return null;
+      final data = await ref.watch(riwayaDataProvider.future);
+      if (data == null) return (words: const <int>{}, whole: false);
+      final hafs = verseWords(await ref.watch(verseRowProvider(v).future));
+      final alike = data.wordsReadAsHafs(v.surah, v.ayah, hafs);
+      return (
+        words: alike,
+        whole: hafs.isNotEmpty && alike.length == hafs.length,
+      );
+    });
+
+/// An explanation for a riwaya needs evidence for its entire word range.
+/// An entry without a range needs evidence for the whole verse.
+bool meaningHolds(GharibRow entry, HafsWordMatches? matches) {
+  if (matches == null) return false;
+  final from = entry.wordFrom, to = entry.wordTo;
+  if (from == null && to == null) return matches.whole;
+  if (from == null ||
+      to == null ||
+      from < 1 ||
+      to < from ||
+      to - from >= matches.words.length) {
+    return false;
+  }
+  for (var w = from; w <= to; w++) {
+    if (!matches.words.contains(w)) return false;
+  }
+  return true;
+}
+
+/// Word matches and the separate i'rab rule, including verses that the
+/// grammar depends on. Null for a Hafs edition.
 typedef ReadAsHafs = ({Set<int> words, bool irab});
 
 final readAsHafsProvider = FutureProvider.autoDispose
@@ -91,5 +124,6 @@ final readAsHafsProvider = FutureProvider.autoDispose
         if (!irab) break;
         irab = data.irabHolds(v.surah, a, await hafs(a));
       }
-      return (words: data.wordsReadAsHafs(v.surah, v.ayah, words), irab: irab);
+      final matches = await ref.watch(hafsWordMatchesProvider(v).future);
+      return (words: matches?.words ?? const <int>{}, irab: irab);
     });
