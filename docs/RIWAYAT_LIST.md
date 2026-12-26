@@ -3,15 +3,26 @@
 Since 2.1.0 the app knows four more riwayat by name (al-Bazzi, Qunbul, Khalaf
 from Hamza, Hisham) and shows none of them until a signed list on our server
 offers it. The list is `mirror/packs/riwayat-v1.json` with its signature
-`riwayat-v1.json.sig`, on both hosts. The app asks for it at most once a day.
+`riwayat-v1.json.sig`, on `altibyan.app` and `tibyan.ahmedhelal.dev`. The app
+asks for it at most once a day, and asks the second when the first does not
+answer or its list fails the check.
+
+**The list and its signature never go on `files.altibyan.app`** (R2): it may
+serve an old copy. The packs do go there: the app tries it first for every
+pack, then `tibyan.ahmedhelal.dev`, whichever of our hosts the list names.
 
 ## Once: the key
 
+Done on 26 December 2026: the private half is
+`~/.config/tibyan/riwayat-list-key.pem` on Ahmed's Mac, the public half is in
+the app. Never print it, copy it into the repository or make it again over the
+old one. The steps, for a new key:
+
 1. Make the key outside the repository, and keep a second copy of it somewhere
    safe:
-   `openssl genpkey -algorithm ed25519 -out ~/tibyan-keys/riwayat.pem`
+   `openssl genpkey -algorithm ed25519 -out ~/.config/tibyan/riwayat-list-key.pem`
 2. Print its public half:
-   `python3 tools/build_riwayat_list.py --key ~/tibyan-keys/riwayat.pem --public-key`
+   `python3 tools/build_riwayat_list.py --key ~/.config/tibyan/riwayat-list-key.pem --public-key`
 3. Put that text in `riwayaListPublicKey`
    (`lib/features/mushaf/data/server_riwayat.dart`) before the release is
    built. While it is empty, the app never asks for a list.
@@ -33,12 +44,14 @@ someone else has means the same, at once: he could offer packs of his own.
 4. Install that very file on a phone (a test build, a test key, a test list)
    and look at it.
 5. Get the list now on the server, with its `.sig`, and make the next one:
-   `python3 tools/build_riwayat_list.py --key ~/tibyan-keys/riwayat.pem --previous riwayat-v1.json --out out/list pages-<id>-v<N>.zip`
+   `python3 tools/build_riwayat_list.py --key ~/.config/tibyan/riwayat-list-key.pem --previous riwayat-v1.json --out out/list pages-<id>-v<N>.zip`
    (the first time ever: `--first` in place of `--previous …`).
    The tool refuses a damaged pack, or one that lacks a table the app needs.
-6. Upload **the pack first**, to `mirror/packs/` on both hosts, and download it
-   back from each to compare its SHA-256.
-7. Upload the list and its signature together, on both hosts.
+6. Upload **the pack first**, to `mirror/packs/` on our server and on
+   `files.altibyan.app`, and download it back from `files.altibyan.app` and
+   `tibyan.ahmedhelal.dev` to compare its SHA-256.
+7. Upload the list and its signature together, on our server only (it
+   serves both `altibyan.app` and `tibyan.ahmedhelal.dev`).
 8. Open the app after a day, or on a fresh install: the riwaya is in the mushaf
    picker and the downloads centre, marked «جديد».
 

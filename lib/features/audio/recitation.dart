@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,15 +122,17 @@ String surahUrl(ReciterRow reciter, int surah) =>
     ? reciter.folderUrl.replaceAll('{surah}', '$surah')
     : '${reciter.folderUrl}${surahFile(surah)}';
 
-/// Tibyan's mirror of the recitations, laid out like mp3quran's servers.
+/// Tibyan's mirror of the recitations, laid out like mp3quran's servers
+/// (fetched from each of [mirrorUrls]).
 const recitationMirror = '$serverBase/mirror/sources/recitations';
 
-/// Where a surah file can be fetched: Tibyan's mirror, then the source
-/// (mp3quran itself); the source first when [sourceFirst].
+/// Where a surah file can be fetched: Tibyan's mirror (the file storage,
+/// then the old host), then the source (mp3quran itself); the source first
+/// when [sourceFirst].
 List<Uri> surahUrls(ReciterRow reciter, int surah, {bool sourceFirst = false}) {
   final source = Uri.parse(surahUrl(reciter, surah));
-  final mirror = Uri.parse('$recitationMirror${source.path}');
-  return sourceFirst ? [source, mirror] : [mirror, source];
+  final mirror = mirrorUrls(Uri.parse('$recitationMirror${source.path}'));
+  return sourceFirst ? [source, ...mirror] : [...mirror, source];
 }
 
 /// Surah files kept on the device, under `<app support>/audio/<reciter>/`:
@@ -165,8 +168,8 @@ class AudioFiles {
   }
 
   /// Downloads one surah from [urls] (by default the mirror, then the
-  /// source), resuming a partial file. The file only gets its final name
-  /// once the whole of it has arrived.
+  /// source), resuming a partial file when the host's file is the same one.
+  /// The file only gets its final name once the whole of it has arrived.
   Future<void> download(
     ReciterRow reciter,
     int surah, {
@@ -195,42 +198,123 @@ class AudioFiles {
     if (target.existsSync()) return;
     target.parent.createSync(recursive: true);
     final part = File('${target.path}.part');
-    final have = part.existsSync() ? part.lengthSync() : 0;
     final c = client ?? FallbackClient();
     try {
-      // Both hosts serve the same bytes, so a partial file resumes from
-      // either.
-      http.StreamedResponse? response;
+      final hosts = urls ?? surahUrls(reciter, surah);
+      _Body? body;
       Object? lastError;
-      for (final url in urls ?? surahUrls(reciter, surah)) {
+      for (final (i, url) in hosts.indexed) {
         try {
-          final request = http.Request('GET', url);
-          if (have > 0) request.headers['Range'] = 'bytes=$have-';
-          final r = await c.send(request);
-          if (r.statusCode == 200 || r.statusCode == 206) {
-            response = r;
-            break;
-          }
-          lastError = HttpException('HTTP ${r.statusCode}');
+          final last = i == hosts.length - 1;
+          body = await _open(c, url, part, last ? null : hostTimeout);
+          break;
         } on Exception catch (e) {
           lastError = e;
         }
       }
-      if (response == null) throw lastError ?? const HttpException('No source');
+      if (body == null) throw lastError ?? const HttpException('No source');
       final sink = part.openWrite(
-        mode: response.statusCode == 206 ? FileMode.append : FileMode.write,
+        mode: body.from > 0 ? FileMode.append : FileMode.write,
       );
-      await response.stream.pipe(sink);
-      final expected = response.contentLength;
-      final got = part.lengthSync();
-      if (expected != null &&
-          got != (response.statusCode == 206 ? have : 0) + expected) {
+      await body.rest.pipe(sink);
+      final length = body.length;
+      if (length != null && part.lengthSync() != length) {
         throw const HttpException('Incomplete download');
       }
       part.renameSync(target.path);
     } finally {
       if (client == null) c.close();
     }
+  }
+
+  /// How much of the end of a partial file is asked for again: the hosts
+  /// give no checksum, so a file is only carried on when these bytes are the
+  /// same on the host asked now as on the one that began it.
+  static const resumeOverlap = 16 * 1024;
+
+  /// Asks [url] for the surah, from where [part] stops when the file there
+  /// is the one [part] began with, else whole. Throws when it has neither.
+  static Future<_Body> _open(
+    http.Client c,
+    Uri url,
+    File part,
+    Duration? timeout,
+  ) async {
+    Future<http.StreamedResponse> get(int from) {
+      final request = http.Request('GET', url);
+      if (from > 0) request.headers['Range'] = 'bytes=$from-';
+      return timeout == null
+          ? c.send(request)
+          : sendWithin(c, request, timeout);
+    }
+
+    final have = part.existsSync() ? part.lengthSync() : 0;
+    final from = have - resumeOverlap;
+    if (from > 0) {
+      final r = await get(from);
+      if (r.statusCode == 206) {
+        final file = part.openSync();
+        final Uint8List tail;
+        try {
+          file.setPositionSync(from);
+          tail = file.readSync(resumeOverlap);
+        } finally {
+          file.closeSync();
+        }
+        final rest = await _after(tail, r, from);
+        if (rest != null) {
+          final length = r.contentLength;
+          return _Body(rest, have, length == null ? null : from + length);
+        }
+      } else if (r.statusCode == 200) {
+        return _Body(r.stream, 0, r.contentLength);
+      } else {
+        await r.stream.listen(null, onError: (_) {}).cancel();
+        // Past the end of the file there: a shorter file, not this one.
+        if (r.statusCode != 416) throw HttpException('HTTP ${r.statusCode}');
+      }
+    }
+    final r = await get(0);
+    if (r.statusCode == 200) return _Body(r.stream, 0, r.contentLength);
+    await r.stream.listen(null, onError: (_) {}).cancel();
+    throw HttpException('HTTP ${r.statusCode}');
+  }
+
+  /// What follows [tail] in [r], which was asked for from byte [from]; null
+  /// when it begins elsewhere or with other bytes.
+  static Future<Stream<List<int>>?> _after(
+    Uint8List tail,
+    http.StreamedResponse r,
+    int from,
+  ) async {
+    final range = r.headers['content-range'];
+    final stream = StreamIterator(r.stream);
+    var same = range != null && range.startsWith('bytes $from-');
+    var at = 0;
+    List<int> left = const [];
+    while (same && at < tail.length) {
+      if (!await stream.moveNext()) {
+        same = false;
+        break;
+      }
+      final chunk = stream.current;
+      final n = math.min(chunk.length, tail.length - at);
+      for (var i = 0; i < n; i++) {
+        if (chunk[i] != tail[at + i]) same = false;
+      }
+      at += n;
+      left = chunk.sublist(n);
+    }
+    if (!same) {
+      await stream.cancel();
+      return null;
+    }
+    return () async* {
+      if (left.isNotEmpty) yield left;
+      while (await stream.moveNext()) {
+        yield stream.current;
+      }
+    }();
   }
 
   /// Deletes every surah of [reciter] kept on the device.
@@ -245,6 +329,16 @@ class AudioFiles {
     if (f.existsSync()) f.deleteSync();
     changes.value++;
   }
+}
+
+/// The bytes a download still needs: [rest] goes after the first [from]
+/// bytes (0: a whole file), and makes a file of [length] when that is known.
+class _Body {
+  _Body(this.rest, this.from, this.length);
+
+  final Stream<List<int>> rest;
+  final int from;
+  final int? length;
 }
 
 /// The faster of the two hosts of a recitation, for this reader.

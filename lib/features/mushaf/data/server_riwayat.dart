@@ -19,7 +19,7 @@ import 'page_pack.dart';
 /// The public half (base64, 32 bytes) of the Ed25519 key the list is signed
 /// with. While it is empty no list is asked for or accepted. The private
 /// half is never in the repository.
-const riwayaListPublicKey = '';
+const riwayaListPublicKey = '6MDOjTgf+ZgFFfQYmZRFpEToSW9tCwYeqGC1E/irWjI=';
 
 /// The list's address; its signature is beside it, with `.sig` added.
 const riwayaListPath = '/mirror/packs/riwayat-v1.json';
@@ -144,8 +144,8 @@ class RiwayaList {
     final url = d['url'];
     if (url is! String) throw FormatException('$id: url');
     final uri = Uri.parse(url);
-    // Exactly one of our two addresses: nothing hidden before or after it.
-    if (!isServerUrl(uri) || url != 'https://${uri.host}$path') {
+    // Exactly one of our addresses: nothing hidden before or after it.
+    if (!isMirrorUrl(uri) || url != 'https://${uri.host}$path') {
       throw FormatException('$id: url $url');
     }
     final sha = d['sha256'];
@@ -154,11 +154,8 @@ class RiwayaList {
     }
     return PagePackSpec(
       id: id,
+      // Fetched from each of our hosts in turn, whichever is named.
       url: url,
-      fallbacks: [
-        for (final host in [primaryServerHost, fallbackServerHost])
-          if (host != uri.host) 'https://$host$path',
-      ],
       sha256: sha,
       bytes: _int(d, 'bytes', 1, _maxPackBytes),
       format: format,

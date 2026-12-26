@@ -147,6 +147,24 @@ void main() {
     expect((await installer.install().last).phase, PackPhase.installed);
   });
 
+  test('every pack comes from the storage, then the old host', () {
+    final packs = [
+      ...PagePackSpec.all,
+      for (final b in BookPackSpec.all) b.pack,
+      for (final t in TafsirTextPackSpec.english) t.pack,
+      for (final t in tafsirLibraryPacks) t.pack,
+    ];
+    expect(packs.length, greaterThan(40));
+    for (final s in packs) {
+      final path = Uri.parse(s.url).path;
+      expect(s.sources.take(2), [
+        'https://files.altibyan.app$path',
+        'https://tibyan.ahmedhelal.dev$path',
+      ], reason: s.id);
+      expect(s.sources.skip(2), s.fallbacks, reason: s.id);
+    }
+  });
+
   test('page packs come from the mirror first', () {
     for (final spec in [PagePackSpec.madina1441, PagePackSpec.madina1405]) {
       expect(spec.url, startsWith('https://altibyan.app/mirror/'));

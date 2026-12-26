@@ -548,7 +548,9 @@ void main() {
       final (c, _) = await recitation(
         client: MockClient((r) async {
           await Future<void>.delayed(
-            Duration(milliseconds: r.url.host == 'altibyan.app' ? 100 : 5),
+            Duration(
+              milliseconds: r.url.host == 'files.altibyan.app' ? 100 : 5,
+            ),
           );
           return http.Response.bytes(List.filled(32768, 0), 206);
         }),
@@ -556,14 +558,15 @@ void main() {
       final reciter = (await FakeRepo().reciters()).first;
       final hosts = c.read(audioHostsProvider.notifier);
       // Not measured yet: the mirror first, as before.
-      expect(hosts.urls(reciter, 2).first.host, 'altibyan.app');
+      expect(hosts.urls(reciter, 2).first.host, 'files.altibyan.app');
       await hosts.measure(reciter);
       expect(c.read(audioHostsProvider), {
         'server1.mp3quran.net': AudioHost.source,
       });
       expect(hosts.urls(reciter, 2).map((u) => u.host), [
         'server1.mp3quran.net',
-        'altibyan.app',
+        'files.altibyan.app',
+        'tibyan.ahmedhelal.dev',
       ]);
     });
   });

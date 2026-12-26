@@ -6,11 +6,11 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/net/server.dart';
 import 'adhan_catalog.dart';
 
 /// Whether this platform takes the PCM cut as its notification sound.
@@ -92,13 +92,13 @@ class AdhanDownloads implements DownloadHandler {
   final _placing = <String>{};
 
   static Future<String> _httpText(Uri url) async {
-    final r = await http.get(url).timeout(const Duration(seconds: 20));
+    final r = await serverGet(url).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) throw HttpException('${r.statusCode}', uri: url);
     return utf8.decode(r.bodyBytes);
   }
 
   static Future<List<int>> _httpBytes(Uri url) async {
-    final r = await http.get(url).timeout(const Duration(seconds: 20));
+    final r = await serverGet(url).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) throw HttpException('${r.statusCode}', uri: url);
     return r.bodyBytes;
   }
@@ -293,7 +293,7 @@ class AdhanDownloads implements DownloadHandler {
       await _downloads.enqueue(
         DownloadTask(
           taskId: id,
-          url: '$base/$server/$f',
+          url: '${mirrorUrls(Uri.parse('$base/$server/$f')).first}',
           filename: '$slug-$f',
           directory: folder,
           baseDirectory: BaseDirectory.applicationSupport,
@@ -395,6 +395,13 @@ class AdhanDownloads implements DownloadHandler {
   Future<void> onUpdate(TaskUpdate update) async {
     final task = update.task;
     if (task is! DownloadTask) return;
+    if (update is TaskStatusUpdate &&
+        (update.status == TaskStatus.failed ||
+            update.status == TaskStatus.notFound) &&
+        await _downloads.enqueueNextMirror(task)) {
+      changes.value++;
+      return;
+    }
     if (update case TaskStatusUpdate(:final status)) {
       if (status == TaskStatus.complete) {
         await _place(task);
@@ -409,6 +416,13 @@ class AdhanDownloads implements DownloadHandler {
   @override
   Future<void> onFinishedWhileAway(DownloadTask task) => _place(task);
 
+  /// Drops a file that does not match, and asks the next of our hosts for
+  /// it; false when there is none left.
+  Future<bool> _otherCopy(DownloadTask task, File wrong) async {
+    if (await wrong.exists()) await wrong.delete();
+    return _downloads.enqueueNextMirror(task);
+  }
+
   /// Checks a finished file's SHA-256 and moves it into its muezzin's
   /// folder; a file that does not match is deleted and the download marked
   /// failed (the reader retries it).
@@ -421,6 +435,7 @@ class AdhanDownloads implements DownloadHandler {
       );
       final target = await fileOf(d.slug, d.file);
       if (!await fileMatches(tmp, d.hash)) {
+        if (await _otherCopy(task, tmp)) return;
         if (await tmp.exists()) await tmp.delete();
         failed.add(d.slug);
       } else {

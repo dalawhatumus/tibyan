@@ -164,7 +164,9 @@ class LocalMirror {
     _server.listen((r) async {
       requests.add(r);
       final host = r.headers.value('x-test-host')!;
-      final body = down.contains(host) ? null : files[r.uri.path];
+      final body = down.contains(host)
+          ? null
+          : (onHost['$host${r.uri.path}'] ?? files[r.uri.path]);
       r.response.statusCode = body == null ? 404 : 200;
       if (body != null) r.response.add(body);
       await r.response.close();
@@ -174,6 +176,9 @@ class LocalMirror {
   final HttpServer _server;
   final files = <String, List<int>>{};
   final requests = <HttpRequest>[];
+
+  /// What one host alone answers, by host and path, in place of [files].
+  final onHost = <String, List<int>>{};
 
   /// Hosts that answer nothing useful.
   final down = <String>{};
@@ -208,7 +213,9 @@ class _ToLocal extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
-    if (!isServerUrl(request.url)) throw StateError('${request.url}');
+    if (!isServerUrl(request.url) && !isMirrorUrl(request.url)) {
+      throw StateError('${request.url}');
+    }
     final local = http.Request(
       request.method,
       Uri.parse('http://127.0.0.1:$port${request.url.path}'),

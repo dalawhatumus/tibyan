@@ -77,12 +77,17 @@ class PagePackSpec {
   /// Whether [id] names this pack, in this version or an older one.
   bool isNamed(String id) => id == this.id || replaces.contains(id);
 
-  /// Tried first: Tibyan's mirror, which is the fastest.
+  /// On Tibyan's mirror, by its name there ([sources] is where it is
+  /// fetched from).
   final String url;
 
-  /// The original sources, tried in order when [url] fails (same bytes,
-  /// same SHA-256).
+  /// The original sources, tried in order when the mirror fails (same
+  /// bytes, same SHA-256).
   final List<String> fallbacks;
+
+  /// Every address of this pack, in the order to try them: our hosts
+  /// ([mirrorUrls]), then the original sources.
+  List<String> get sources => downloadSources([url, ...fallbacks]);
   final String sha256;
   final int bytes;
   final PackFormat format;
@@ -153,10 +158,6 @@ class PagePackSpec {
     sha256: sha256,
     bytes: bytes,
     format: PackFormat.svgXz,
-    // Same bytes and SHA-256 on the fallback mirror.
-    fallbacks: [
-      'https://$fallbackServerHost/mirror/packs/pages-$riwaya-v3.zip',
-    ],
     // Older versions go away by themselves once v3 lands.
     replaces: updateSha256 == null
         ? const []
@@ -169,9 +170,6 @@ class PagePackSpec {
             sha256: updateSha256,
             bytes: updateBytes,
             format: PackFormat.update,
-            fallbacks: [
-              'https://$fallbackServerHost/mirror/packs/pages-$riwaya-v2-to-v3.zip',
-            ],
             updatesFrom: 'pages-$riwaya-v2',
             updatesTo: 'pages-$riwaya-v3',
             replaces: ['pages-$riwaya-v1'],
@@ -294,6 +292,11 @@ class PackProgress {
   double get fraction => total == 0 ? 0 : received / total;
 }
 
+/// The downloaded file is not the pack: its SHA-256 differs.
+class DamagedDownload extends FormatException {
+  const DamagedDownload() : super('The download is damaged. Please try again.');
+}
+
 /// Downloads, verifies and installs a page pack under `root/<pack id>/`.
 /// Downloads resume from where they stopped (HTTP Range). Nothing is
 /// installed unless the whole file matches its SHA-256 and every page
@@ -371,11 +374,14 @@ class PagePackInstaller {
         // answers.
         http.StreamedResponse? response;
         Object? lastError;
-        for (final url in [spec.url, ...spec.fallbacks]) {
+        final sources = spec.sources;
+        for (final url in sources) {
           try {
             final request = http.Request('GET', Uri.parse(url));
             if (received > 0) request.headers['Range'] = 'bytes=$received-';
-            final r = await _client.send(request);
+            final r = url == sources.last
+                ? await _client.send(request)
+                : await sendWithin(_client, request);
             if (r.statusCode == 200 || r.statusCode == 206) {
               response = r;
               break;
@@ -442,7 +448,7 @@ class PagePackInstaller {
     final digest = (await sha256.bind(File(path).openRead()).first).toString();
     if (digest != spec.sha256) {
       zip.deleteSync();
-      throw const FormatException('The download is damaged. Please try again.');
+      throw const DamagedDownload();
     }
     final target = _own.path;
     final old = _old?.path;

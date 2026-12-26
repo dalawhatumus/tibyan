@@ -71,6 +71,10 @@ class _App {
         )
         .timeout(const Duration(seconds: 20));
     await packs.onFinishedWhileAway(task);
+    final next = downloader.enqueued.last;
+    if (next.taskId == task.taskId && next.url != task.url) {
+      return finish(next); // a wrong file: the other host's
+    }
     final phase = (await last).$2.phase;
     await Future<void>.delayed(Duration.zero);
     return phase;
@@ -275,6 +279,17 @@ void main() {
     final app = await start();
     expect(await app.download(MushafEdition.bazzi), PackPhase.failed);
     expect(app.installed, isNot(contains(MushafEdition.bazzi)));
+    expect(app.downloader.enqueued, hasLength(2), reason: 'both hosts');
+  });
+
+  test('a wrong pack on the storage: the right one from the old host is '
+      'installed', () async {
+    await publish(1, ['bazzi']);
+    mirror.onHost['files.altibyan.app/mirror/packs/pages-bazzi-v1.zip'] =
+        madeUpPack('bazzi', fix: '1/a 1:1');
+    final app = await start();
+    expect(await app.download(MushafEdition.bazzi), PackPhase.installed);
+    expect(app.installed, contains(MushafEdition.bazzi));
   });
 
   test('a download begun before the list changed is still installed', () async {
@@ -336,8 +351,8 @@ void main() {
     expect(downloadablePackSpec('pages-bazzi-v1-to-v2'), isNotNull);
   });
 
-  test('the key in the app is a public key, or not there yet', () {
-    expect(base64.decode(riwayaListPublicKey), hasLength(anyOf(0, 32)));
+  test('the key in the app is a public key', () {
+    expect(base64.decode(riwayaListPublicKey), hasLength(32));
   });
 
   group('refused, and the last good list stays:', () {
@@ -411,6 +426,8 @@ void main() {
       'https://example.com$path',
       'http://altibyan.app$path',
       'https://altibyan.app.example.com$path',
+      'https://files.altibyan.app.example.com$path',
+      'http://files.altibyan.app$path',
       'https://altibyan.app@example.com$path',
       'https://altibyan.app:8443$path',
       'https://x@altibyan.app$path',
@@ -507,6 +524,69 @@ void main() {
     final asked = mirror.requests.length;
     expect(await app.service.refresh(), isFalse);
     expect(mirror.requests, hasLength(asked));
+  });
+
+  for (final (what, ruin) in <(String, void Function(LocalMirror))>[
+    (
+      'a list changed after it was signed',
+      (m) => m.onHost['altibyan.app/mirror/packs/riwayat-v1.json'] = [
+        ...m.files['/mirror/packs/riwayat-v1.json']!,
+        0x20,
+      ],
+    ),
+    (
+      'the signature of another list',
+      (m) => m.onHost['altibyan.app/mirror/packs/riwayat-v1.json.sig'] = ascii
+          .encode(base64.encode(List.filled(64, 1))),
+    ),
+    (
+      'a page in place of the list',
+      (m) => m.onHost['altibyan.app/mirror/packs/riwayat-v1.json'] = utf8
+          .encode('<html></html>'),
+    ),
+  ]) {
+    test('the first host gives $what: the second is asked', () async {
+      await publish(1, ['bazzi']);
+      ruin(mirror);
+      final app = await start();
+      expect(ServerRiwayat.list?.serial, 1);
+      expect(app.shown, contains(MushafEdition.bazzi));
+      expect(
+        [
+          for (final r in mirror.requests)
+            '${r.headers.value('x-test-host')} ${p.basename(r.uri.path)}',
+        ],
+        [
+          'altibyan.app riwayat-v1.json',
+          'altibyan.app riwayat-v1.json.sig',
+          'tibyan.ahmedhelal.dev riwayat-v1.json',
+          'tibyan.ahmedhelal.dev riwayat-v1.json.sig',
+        ],
+      );
+    });
+  }
+
+  test('a list that names any of our hosts: each is tried, the storage '
+      'first', () async {
+    const path = '/mirror/packs/pages-bazzi-v1.zip';
+    for (final (serial, host) in [
+      'files.altibyan.app',
+      'altibyan.app',
+      'tibyan.ahmedhelal.dev',
+    ].indexed) {
+      final zip = madeUpPack('bazzi');
+      await mirror.publish(
+        listOf(serial + 1, [
+          {...offerOf('bazzi', zip), 'url': 'https://$host$path'},
+        ]),
+        key,
+      );
+      await start();
+      expect(PagePackSpec.of(MushafEdition.bazzi).sources, [
+        'https://files.altibyan.app$path',
+        'https://tibyan.ahmedhelal.dev$path',
+      ], reason: host);
+    }
   });
 
   test('the request says nothing of the reader', () async {
