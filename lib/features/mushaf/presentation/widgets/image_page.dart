@@ -577,11 +577,22 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
 
   Future<ImagePageData> _fetch() async {
     final warmed = ImageMushafPage._warmed.remove((widget.load, widget.page));
-    final data =
-        await (warmed?.catchError(
-              (Object _) => widget.load(ref, widget.page),
-            ) ??
-            widget.load(ref, widget.page));
+    ImagePageData data;
+    if (warmed == null) {
+      data = await widget.load(ref, widget.page);
+    } else {
+      try {
+        data = await warmed;
+      } on Object {
+        if (!mounted) rethrow;
+        data = await widget.load(ref, widget.page);
+      }
+    }
+    if (!mounted) {
+      // Turned away from before it was read: nothing draws it.
+      data.image.dispose();
+      return data;
+    }
     _image?.dispose();
     _image = data.image;
     return data;

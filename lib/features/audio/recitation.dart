@@ -18,6 +18,7 @@ import '../khatma/khatma_providers.dart'
 import '../mushaf/mushaf_providers.dart';
 import '../sajdah/sajdah_card.dart';
 import '../sajdah/sajdah_positions.dart';
+import 'cumulative.dart';
 import 'keep_alive.dart';
 import 'verse_queue.dart';
 import '../../core/ui/meta_separator.dart';
@@ -431,6 +432,7 @@ class RecitationState {
     this.clip,
     this.reciterId,
     this.foreign = false,
+    this.cumulative,
   });
 
   /// The recitation playing (or loaded); null when idle.
@@ -471,8 +473,13 @@ class RecitationState {
   final int verseRepeat;
   final int verseRepeatDone;
 
+  /// «تراكمي»: the range is memorized by adding one verse at a time;
+  /// [rangeFrom]..[rangeTo] is then the part playing now.
+  final CumulativeRepeat? cumulative;
+
   /// Each verse of the stretch is repeated on its own as well.
-  bool get repeatsVerseInRange => rangeTo != null && verseRepeat != 1;
+  bool get repeatsVerseInRange =>
+      rangeTo != null && verseRepeat != 1 && cumulative == null;
 
   /// Silence between repetitions, for repeating after the reciter.
   final Duration silence;
@@ -502,6 +509,7 @@ class RecitationState {
     RecitationClip? Function()? clip,
     int? Function()? reciterId,
     bool? foreign,
+    CumulativeRepeat? Function()? cumulative,
   }) => RecitationState(
     active: active ?? this.active,
     playing: playing ?? this.playing,
@@ -522,6 +530,7 @@ class RecitationState {
     clip: clip == null ? this.clip : clip(),
     reciterId: reciterId == null ? this.reciterId : reciterId(),
     foreign: foreign ?? this.foreign,
+    cumulative: cumulative == null ? this.cumulative : cumulative(),
   );
 }
 
@@ -808,6 +817,7 @@ class RecitationController extends Notifier<RecitationState> {
     bool start = true,
     bool nearSpeech = false,
     int? word,
+    CumulativeRepeat? cumulative,
   }) async {
     final load = ++_loads;
     _loading = true;
@@ -884,6 +894,7 @@ class RecitationController extends Notifier<RecitationState> {
       silence: silence,
       error: () => null,
       clip: () => null,
+      cumulative: () => timed ? cumulative : null,
       reciterId: () => reciter.id,
       foreign: _override != null,
     );
@@ -1088,7 +1099,12 @@ class RecitationController extends Notifier<RecitationState> {
     if (state.clip != null || ref.read(sajdahMutedProvider)) return false;
     final key = (surah: state.surah, ayah: ayah);
     if (_sajdahDone == key) return false;
-    if (state.rangeTo != null &&
+    final c = state.cumulative;
+    if (c != null) {
+      if (!c.lastPass(verseRepeat: state.verseRepeat, repeat: state.repeat)) {
+        return false;
+      }
+    } else if (state.rangeTo != null &&
         (state.repeat == 0 || state.repeatDone < state.repeat - 1)) {
       return false;
     }
@@ -1178,6 +1194,14 @@ class RecitationController extends Notifier<RecitationState> {
     final row = (await ref.read(allRecitersProvider.future))
         .where((r) => r.id == id)
         .firstOrNull;
+    if (s.cumulative case final c?) {
+      _next = row;
+      return _playPart(
+        c,
+        from: c.surah == s.surah ? s.ayah : null,
+        start: s.playing || s.loading,
+      );
+    }
     await play(
       s.surah,
       reciter: row,
@@ -1243,9 +1267,10 @@ class RecitationController extends Notifier<RecitationState> {
       state.ayah != _verseDone;
 
   bool get _rangeFinished =>
-      state.rangeTo != null &&
-      state.repeat != 0 &&
-      state.repeatDone >= state.repeat;
+      state.cumulative?.finished ??
+      (state.rangeTo != null &&
+          state.repeat != 0 &&
+          state.repeatDone >= state.repeat);
 
   /// Where a repetition of [ayah] starts: with shorter pauses, a moment
   /// before its speech rather than at the end of the long pause before it.
@@ -1353,6 +1378,7 @@ class RecitationController extends Notifier<RecitationState> {
   /// play again (so, at the end of the file, the next surah may follow).
   Future<bool> _endOfStretch() async {
     if (_ending || _rangeFinished) return !_rangeFinished;
+    if (state.cumulative case final c?) return _endOfPart(c);
     if (_verseLoop) {
       final a = state.ayah!;
       final verseDone = state.verseRepeatDone + 1;
@@ -1413,6 +1439,149 @@ class RecitationController extends Notifier<RecitationState> {
     return true;
   }
 
+  /// «تراكمي»: the part playing has ended. What follows it plays after the
+  /// silence, or at once when it is the same step going on into the next
+  /// surah; after the last step it stops there. True while more follows.
+  Future<bool> _endOfPart(CumulativeRepeat c) async {
+    // Already waiting for what follows, or held there by a pause.
+    if (_inSilence || _restartAt != null || _partWaiting) return true;
+    _verseHeard(c.to);
+    final next = c.next(verseRepeat: state.verseRepeat, repeat: state.repeat);
+    if (next.finished) {
+      _ending = true;
+      try {
+        await _p.pause();
+      } finally {
+        _ending = false;
+      }
+      state = state.copyWith(cumulative: () => next);
+      return false;
+    }
+    if (c.continues) {
+      // A verse of prostration that ends the surah: the card first.
+      if (_sajdahAt(c.to, () => _toPart(next, wait: false))) return true;
+      await _toPart(next, wait: false);
+      return true;
+    }
+    if (next.surah != state.surah) {
+      await _toPart(next, wait: true);
+      return true;
+    }
+    return _again(next.from, () => _inPart(next));
+  }
+
+  RecitationState _inPart(CumulativeRepeat c) => state.copyWith(
+    cumulative: () => c,
+    rangeFrom: () => c.from,
+    rangeTo: () => c.to,
+  );
+
+  /// What plays next is in another surah's file, not loaded yet.
+  bool get _partWaiting =>
+      state.cumulative != null && state.cumulative!.surah != state.surah;
+
+  /// Goes on to [c], in another surah's file, after the silence when
+  /// [wait]. The app is kept running through both, as in [_again].
+  Future<void> _toPart(CumulativeRepeat c, {required bool wait}) async {
+    final waits = _waits;
+    _inSilence = true;
+    state = state.copyWith(cumulative: () => c);
+    await ref.read(keepAliveProvider).during(() async {
+      await _p.pause();
+      if (wait && state.silence > Duration.zero) {
+        await Future<void>.delayed(state.silence);
+      }
+      if (waits != _waits || !state.active) return;
+      // The pattern was given up meanwhile: it plays on from its verse.
+      if (state.cumulative == null) {
+        _inSilence = false;
+        return _resumeAt(state.ayah ?? 1);
+      }
+      await _playPart(c);
+    });
+  }
+
+  /// Loads the surah of [c]'s part and plays it from verse [from], or from
+  /// the part's start.
+  Future<void> _playPart(CumulativeRepeat c, {int? from, bool start = true}) =>
+      _play(
+        c.surah,
+        from: from ?? c.from,
+        to: c.to,
+        rangeFrom: c.from,
+        start: start,
+        nearSpeech: true,
+        cumulative: c,
+      );
+
+  /// Moves to verse [index] of the cumulative range, in the part of it that
+  /// [c] says. Plays on when it was playing or waiting between two steps,
+  /// or whenever [play].
+  Future<void> _moveIn(
+    CumulativeRepeat c,
+    int index, {
+    int? word,
+    bool play = false,
+  }) async {
+    final v = c.verses[index];
+    final resume =
+        play ||
+        state.playing ||
+        state.loading ||
+        _loading ||
+        _inSilence ||
+        _sajdahWait;
+    if (v.surah != state.surah || state.loading || _loading) {
+      return _play(
+        v.surah,
+        from: v.ayah,
+        to: c.to,
+        rangeFrom: c.from,
+        start: resume,
+        nearSpeech: true,
+        word: word,
+        cumulative: c,
+      );
+    }
+    _leaveSajdah();
+    _sajdahDone = null;
+    _waits++;
+    _inSilence = false;
+    _restartAt = null;
+    _resumeMs = null;
+    _jumpTo = null;
+    _moving = true;
+    try {
+      await _p.seek(_wordStart(v.ayah, word) ?? _repeatStart(v.ayah));
+      state = _inPart(c).copyWith(ayah: () => v.ayah, word: () => null);
+    } finally {
+      _moving = false;
+    }
+    if (resume) unawaited(_p.play());
+  }
+
+  /// Next and previous in «تراكمي»: by verse inside a step, and at its ends
+  /// on to the next step or back to the one before. Between two steps,
+  /// next starts the one waiting at once.
+  Future<void> _stepIn(CumulativeRepeat c, int delta) async {
+    if (_inSilence || _restartAt != null || _partWaiting) {
+      // Back, before a step begins, is the one just heard; before it plays
+      // again, itself.
+      final to = delta > 0 || c.pass > 0 ? c : c.previousStep ?? c.first;
+      return _moveIn(to, to.start, play: true);
+    }
+    final i = c.indexOf(state.surah, state.ayah ?? c.from);
+    if (delta > 0) {
+      if (i < c.stage) return _moveIn(c.holding(i + 1), i + 1);
+      final next = c.nextStep;
+      if (next != null) await _moveIn(next, next.start);
+      return;
+    }
+    if (i > c.stepStart) return _moveIn(c.holding(i - 1), i - 1);
+    final before = c.previousStep ?? c.first;
+    await _moveIn(before, before.start);
+  }
+
   void _onPlayerState(PlayerState s) {
     // The silence between repetitions counts as playing.
     final playing = s.playing || _inSilence;
@@ -1467,7 +1636,8 @@ class RecitationController extends Notifier<RecitationState> {
     _waits++;
     if (_inSilence) {
       _inSilence = false;
-      _restartAt = _repeatStart(_stretchFirst);
+      // In another surah's file, it is loaded when played again.
+      if (!_partWaiting) _restartAt = _repeatStart(_stretchFirst);
     }
     await _player?.pause();
     if (state.playing) state = state.copyWith(playing: false);
@@ -1491,6 +1661,10 @@ class RecitationController extends Notifier<RecitationState> {
     if (state.clip != null) {
       unawaited(_p.play());
       return;
+    }
+    if (state.cumulative case final c? when c.finished || _partWaiting) {
+      final part = c.finished ? c.first : c;
+      return _moveIn(part, part.start, play: true);
     }
     final restart = _restartAt;
     _restartAt = null;
@@ -1527,6 +1701,7 @@ class RecitationController extends Notifier<RecitationState> {
       );
       return;
     }
+    if (state.cumulative case final c?) return _stepIn(c, delta);
     final current = state.ayah;
     if (!state.timed || current == null) return;
     final target = current + delta;
@@ -1558,7 +1733,9 @@ class RecitationController extends Notifier<RecitationState> {
   /// recitation moves there at once and plays (a pause ends), from [word]
   /// when given and timed, else from the verse's start. A stretch being
   /// repeated is kept when the verse lies in it and dropped otherwise;
-  /// each verse still repeats as set. Another surah's verse loads that
+  /// each verse still repeats as set. In «تراكمي», a verse of the range
+  /// keeps the pattern: one gathered already plays with those gathered, one
+  /// still to come starts its own step. Another surah's verse loads that
   /// surah's file. Nothing moves when the recitation has no timing for
   /// the verse ([VerseJump.noTiming]), nor during a tafsir played on its
   /// own ([VerseJump.ignored]).
@@ -1566,6 +1743,13 @@ class RecitationController extends Notifier<RecitationState> {
     final s = state;
     if (!s.active || (s.clip?.standalone ?? false) || s.foreign) {
       return VerseJump.ignored;
+    }
+    if (s.cumulative case final c?) {
+      final i = c.indexOf(surah, ayah);
+      if (i >= 0) {
+        await _moveIn(c.holding(i), i, word: word, play: true);
+        return VerseJump.jumped;
+      }
     }
     final inRange =
         s.rangeTo != null &&
@@ -1617,6 +1801,7 @@ class RecitationController extends Notifier<RecitationState> {
         word: () => null,
         rangeFrom: inRange ? null : () => null,
         rangeTo: inRange ? null : () => null,
+        cumulative: () => null,
         repeat: repeat,
         // A stretch whose repetitions were done plays afresh.
         repeatDone: inRange && !_rangeFinished ? null : 0,
@@ -1656,6 +1841,7 @@ class RecitationController extends Notifier<RecitationState> {
     required Duration silence,
   }) async {
     final settings = ref.read(settingsProvider.notifier);
+    await settings.setRepeatCumulative(false);
     await settings.setVerseRepeat(verseRepeat);
     await settings.setRepeat(repeat);
     await settings.setRepeatSilence(silence.inSeconds);
@@ -1670,6 +1856,54 @@ class RecitationController extends Notifier<RecitationState> {
       verseRepeat: one ? 1 : verseRepeat,
       silence: silence,
     );
+  }
+
+  /// «تراكمي»: memorizes the verses from [from] to [to], which may be in a
+  /// later surah, by adding one at a time ([CumulativeRepeat]). Each new
+  /// verse plays alone [verseRepeat] times, the verses gathered [repeat]
+  /// times (0 = until stopped, for the whole range at the end), with
+  /// [silence] between. The verses are those the recitation times, so
+  /// numbered by its own riwaya; the range ends before a surah it does not
+  /// time. The choices are kept for the next time.
+  Future<void> playCumulative({
+    required VerseRef from,
+    required VerseRef to,
+    required int verseRepeat,
+    required int repeat,
+    required Duration silence,
+  }) async {
+    final settings = ref.read(settingsProvider.notifier);
+    await settings.setRepeatCumulative(true);
+    await settings.setVerseRepeat(verseRepeat);
+    await settings.setRepeat(repeat);
+    await settings.setRepeatSilence(silence.inSeconds);
+    final reciter = await _reciter();
+    if (reciter == null) return;
+    final back =
+        to.surah < from.surah ||
+        (to.surah == from.surah && to.ayah < from.ayah);
+    final (a, b) = back ? (to, from) : (from, to);
+    final repo = ref.read(mushafRepositoryProvider);
+    final verses = <VerseRef>[];
+    for (var surah = a.surah; surah <= b.surah; surah++) {
+      final timed = {
+        for (final t in await repo.timings(reciter.id, surah))
+          if (t.ayah > 0) t.ayah,
+      }.toList()..sort();
+      if (timed.isEmpty) break;
+      for (final ayah in timed) {
+        if (surah == a.surah && ayah < a.ayah) continue;
+        if (surah == b.surah && ayah > b.ayah) continue;
+        verses.add((surah: surah, ayah: ayah));
+      }
+    }
+    if (verses.isEmpty) return;
+    state = state.copyWith(
+      repeat: repeat,
+      verseRepeat: verseRepeat,
+      silence: silence,
+    );
+    await _playPart(CumulativeRepeat(List.unmodifiable(verses)));
   }
 
   /// Sets the recitation speed, now and for the next time.
@@ -1694,6 +1928,7 @@ class RecitationController extends Notifier<RecitationState> {
     state = state.copyWith(
       rangeFrom: () => a,
       rangeTo: () => a,
+      cumulative: () => null,
       repeatDone: 0,
       repeat: state.repeat == 1 ? 0 : null,
       verseRepeat: 1,
@@ -1707,6 +1942,7 @@ class RecitationController extends Notifier<RecitationState> {
     state = state.copyWith(
       rangeFrom: () => null,
       rangeTo: () => null,
+      cumulative: () => null,
       repeatDone: 0,
       verseRepeatDone: 0,
     );

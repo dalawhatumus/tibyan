@@ -72,6 +72,7 @@ import '../../khatma/khatma_providers.dart';
 import '../../khatma/presentation/journal_screen.dart';
 import '../../khatma/data/activity_repository.dart' show reflectionVerses;
 import '../../khatma/presentation/reader_khatma.dart';
+import '../../../core/ui/size_reporter.dart';
 import '../data/mushaf_repository.dart';
 import '../data/tajweed.dart';
 import '../data/riwaya_data.dart';
@@ -140,6 +141,7 @@ class MushafScreen extends ConsumerStatefulWidget {
     this.verseSurah,
     this.verseAyah,
     this.jump = false,
+    this.visitId,
     this.hifzUnit,
     this.hifzFrom,
     this.hifzTo,
@@ -181,6 +183,10 @@ class MushafScreen extends ConsumerStatefulWidget {
   /// Opened by a jump from elsewhere (`jump=1`): a visit, which leaves the
   /// saved reading position alone ([ReadingPlaces]).
   final bool jump;
+
+  /// The visit carried over from another view ([ReadingPlace.visitId]);
+  /// null: a new one.
+  final int? visitId;
 
   /// A hifz test: the unit kind (`page`, `quarter`, `surah`) and its first
   /// and last verse (`surah:ayah`). The page opens with its verses
@@ -359,6 +365,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   bool _visitKnown = false;
   int _visitAsk = 0;
 
+  /// «أغلق», here or in a view opened over this one: the page takes the
+  /// bar's room.
+  void _barClosed() => setState(() {});
+
   /// Going back to the saved position: that page's turn does not save it
   /// again (it may be a verse in the middle of the page).
   int? _returningTo;
@@ -416,7 +426,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// move): the saved position stays where it is, unless nothing is saved
   /// yet (then the new page is saved, as any page turned to) or the jump
   /// lands on the saved page itself.
-  Future<void> _startVisit(int landing) async {
+  Future<void> _startVisit(int landing, {int? visitId}) async {
     final ask = ++_visitAsk;
     _detached = ref.read(recitationProvider).active;
     // Read here without a page turned (the khatma's «متابعة»): this page is
@@ -425,10 +435,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         ? null
         : _hereHafs;
     final fromPage = _page;
-    if (!_place.visiting) {
-      _place.visiting = true;
-      _visitKnown = false;
-    }
+    if (!_place.visiting) _visitKnown = false;
+    _place.startVisit(visitId);
     final edition = ref.read(editionProvider);
     final saved = await savedPlace(_container);
     if (!mounted || ask != _visitAsk) return;
@@ -542,6 +550,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// How far the page is lifted so the verse services do not cover the
   /// verse they are open on.
   final _lift = ValueNotifier<double>(0);
+
+  /// The height of the khatma's lines at the foot (the portion's end, the
+  /// «ask» line), as laid out; 0 without one. The page and its tools are
+  /// kept above it: it never lies over the Quran's text.
+  final _foot = ValueNotifier<double>(0);
   final _pagesKey = GlobalKey();
   final _selectionMark = GlobalKey();
   final _servicesKey = GlobalKey();
@@ -596,7 +609,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _place = ReadingPlace(
       ref.read(readingPlacesProvider),
       visiting: widget.jump,
-    );
+      visitId: widget.visitId,
+    )..changes.addListener(_barClosed);
     if (_testing) _muteSajdah(true);
     _container; // read now: ref is not usable in dispose
     final service = ref.read(khatmaServiceProvider);
@@ -691,7 +705,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         : editionKeyOf(_riwaya, named.surah, named.ayah);
     if (_glow != null) _showWhole(start);
     if (widget.jump) {
-      unawaited(_startVisit(start));
+      unawaited(_startVisit(start, visitId: widget.visitId));
     } else {
       // Read on from there, by the reader's plan.
       _visitAsk++;
@@ -1260,8 +1274,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       WakelockPlus.disable();
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
+    _place.changes.removeListener(_barClosed);
     _place.dispose();
     _lift.dispose();
+    _foot.dispose();
     _ticker?.dispose();
     _vertical?.dispose();
     _controller?.dispose();
@@ -1321,6 +1337,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     return MushafPageZoom(
       resetToken: (_zoomMemory, _whole[page]),
       controls: ref.read(settingsProvider).zoomControls,
+      layout: (edition, ref.read(settingsProvider).focusMode, page <= 2),
       isCurrent: () => index == _pagerIndex,
       spread: spread,
       fitWidthHeight: fitWidthHeight,
@@ -2072,12 +2089,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
     // A visit: the way back, and «تابع من هنا», under the page. Not during
     // a hifz test, memorizing or auto-scroll, which have bars of their own.
-    final visitBar =
+    final onVisit =
         _place.visiting &&
         _visitKnown &&
         !_testing &&
         _memo == null &&
         !_autoScroll;
+    final visitBar = onVisit && !_place.barClosed;
     final scrubbing = _scrubPage ?? _page;
     final range = _range();
     final shownPages = _pagesAt(_barHold ?? _indexOf(_page));
@@ -2141,19 +2159,32 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                             onLongPress: menu
                                 ? () => unawaited(_openFocusMenu(_page, null))
                                 : null,
-                            child: SafeArea(
-                              // Focus mode's bar stands in the room above the page.
-                              top: !focus,
-                              // While listening, the page sits above the player bar so the
-                              // catchword and the reading tools stay visible. The
-                              // floating players stay over the page instead.
-                              minimum: EdgeInsets.only(
-                                bottom:
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _foot,
+                              builder: (context, foot, page) => SafeArea(
+                                // Focus mode's bar stands in the room above the page.
+                                top: !focus,
+                                // While listening, the page sits above the player bar so the
+                                // catchword and the reading tools stay visible. The
+                                // floating players stay over the page instead.
+                                minimum: EdgeInsets.only(
+                                  bottom: math.max(
                                     reciting.active &&
-                                        !_autoScroll &&
-                                        playerStyle == PlayerStyle.normal
-                                    ? MediaQuery.paddingOf(context).bottom + 80
-                                    : 0,
+                                            !_autoScroll &&
+                                            playerStyle == PlayerStyle.normal
+                                        ? MediaQuery.paddingOf(context).bottom +
+                                              12 +
+                                              PlayerBar.roomFor(
+                                                context,
+                                                MediaQuery.sizeOf(context)
+                                                        .width -
+                                                    24,
+                                              )
+                                        : 0,
+                                    foot == 0 ? 0 : 12 + foot + 8,
+                                  ),
+                                ),
+                                child: page!,
                               ),
                               child: _lifted(
                                 Column(
@@ -2396,6 +2427,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                       VisitBar(
                                         onReturn: _goToSaved,
                                         onContinue: _continueHere,
+                                        onClose: _place.closeBar,
                                       ),
                                   ],
                                 ),
@@ -2680,38 +2712,52 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       left: 12,
                       right: 12,
                       bottom: 12,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          WirdCompletionBanner(
-                            shownPages: shownPages,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
+                      // Seen once its room has been made (the next frame).
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: _foot,
+                        builder: (_, foot, child) => Opacity(
+                          key: const ValueKey('khatma-foot'),
+                          opacity: foot == 0 ? 0 : 1,
+                          child: child,
+                        ),
+                        child: SizeReporter(
+                          onSize: (size) {
+                            if (mounted) _foot.value = size.height;
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              WirdCompletionBanner(
+                                shownPages: shownPages,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !onVisit &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                              AskCreditLine(
+                                currentSession: () => _tracker.session,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !onVisit &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                            ],
                           ),
-                          AskCreditLine(
-                            currentSession: () => _tracker.session,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     const SajdahCardLayer(),
@@ -3244,6 +3290,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       } on Object {
         // No word boxes: from the verse's start.
       }
+      if (!mounted) return;
     }
     final result = await ref
         .read(recitationProvider.notifier)
@@ -3882,6 +3929,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     if (voice == null || !(_memo?.scope.wholePage ?? false)) return;
     _voice = null;
     await voice.close();
+    if (!mounted) return;
     // The new page's verses must be known first.
     await ref.read(pageAyahsProvider(_page).future);
     if (mounted && _memo != null) await _startVoice();
@@ -4152,7 +4200,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// visit stays one there.
   String? _otherViewQuery() {
     final landed = _landed;
-    final visit = _place.visiting ? '&jump=1' : '';
+    final visit = _place.visitQuery;
     if (landed != null && _onScreen(landed.page)) {
       final (:surah, :ayah) = landed.hafs;
       return 's=$surah&a=$ayah$visit${_glowsOnArrival ? '&glow=1' : ''}';

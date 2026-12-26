@@ -981,8 +981,8 @@ class _EditionPicker extends ConsumerWidget {
       onChanged: (v) async {
         if (v == null) return;
         await ref.read(settingsProvider.notifier).setEdition(v);
-        if (!ref.read(installedEditionsProvider).contains(v) &&
-            context.mounted) {
+        if (context.mounted &&
+            !ref.read(installedEditionsProvider).contains(v)) {
           unawaited(context.push('/mushaf/download'));
         }
       },

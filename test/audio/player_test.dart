@@ -11,6 +11,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/contrast.dart';
@@ -71,9 +72,12 @@ class FakeAudio implements RecitationAudio {
     _emit();
   }
 
+  /// During a call the system refuses to play: the player stays paused.
+  bool refuses = false;
+
   @override
   Future<void> play() async {
-    playing = true;
+    playing = !refuses;
     _emit();
   }
 
@@ -215,6 +219,8 @@ Future<(ProviderContainer, FakeAudio)> recitation({
   Map<String, Object> prefs = const {'settings.versePause': 0},
   http.Client? client,
   Directory? root,
+  MushafRepository? repo,
+  Set<MushafEdition>? installed,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
@@ -225,7 +231,9 @@ Future<(ProviderContainer, FakeAudio)> recitation({
       keepAliveProvider.overrideWithValue(keepAlive),
       themeRegistryProvider.overrideWithValue(registry),
       sharedPreferencesProvider.overrideWithValue(sp),
-      mushafRepositoryProvider.overrideWithValue(FakeRepo()),
+      mushafRepositoryProvider.overrideWithValue(repo ?? FakeRepo()),
+      if (installed != null)
+        installedEditionsProvider.overrideWithValue(installed),
       packRootProvider.overrideWithValue(
         root ?? Directory.systemTemp.createTempSync('audio'),
       ),

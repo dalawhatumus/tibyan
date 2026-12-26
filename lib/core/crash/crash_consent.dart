@@ -44,15 +44,12 @@ void maybeAskCrashConsent(BuildContext context, WidgetRef ref) {
   prefs.setBool(CrashConsent.askedKey, true);
   SchedulerBinding.instance.addPostFrameCallback((_) async {
     if (!context.mounted) return;
+    final settings = ref.read(settingsProvider.notifier);
     final agree = await showCrashConsent(
       context,
       suggestAgree: CrashReporting.isPrerelease,
     );
-    await CrashConsent.answer(
-      prefs,
-      ref.read(settingsProvider.notifier),
-      agree: agree ?? false,
-    );
+    await CrashConsent.answer(prefs, settings, agree: agree ?? false);
   });
 }
 

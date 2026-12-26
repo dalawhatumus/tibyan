@@ -896,6 +896,18 @@ abstract class AppLocalizations {
   /// **'اجعل هذه الصفحة موضع «تابع القراءة»'**
   String get visitContinueHint;
 
+  /// No description provided for @visitClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلق'**
+  String get visitClose;
+
+  /// No description provided for @visitCloseHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا'**
+  String get visitCloseHint;
+
   /// No description provided for @markReading.
   ///
   /// In ar, this message translates to:
@@ -2558,17 +2570,141 @@ abstract class AppLocalizations {
   /// **'ابدأ الختمة'**
   String get khatmaStart;
 
-  /// No description provided for @khatmaReplaceTitle.
+  /// No description provided for @khatmaPrimaryHint.
   ///
   /// In ar, this message translates to:
-  /// **'ختمة مفتوحة'**
-  String get khatmaReplaceTitle;
+  /// **'تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.'**
+  String get khatmaPrimaryHint;
 
-  /// No description provided for @khatmaReplaceBody.
+  /// No description provided for @khatmaSwitch.
   ///
   /// In ar, this message translates to:
-  /// **'تُحذف الختمة الحالية وسجلها عند بدء ختمة جديدة.'**
-  String get khatmaReplaceBody;
+  /// **'تبديل الختمة'**
+  String get khatmaSwitch;
+
+  /// No description provided for @khatmaCardOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة {n} من {total}'**
+  String khatmaCardOf(String n, String total);
+
+  /// No description provided for @khatmaCardNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة التالية'**
+  String get khatmaCardNext;
+
+  /// No description provided for @khatmaCardPrevious.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة السابقة'**
+  String get khatmaCardPrevious;
+
+  /// No description provided for @khatmaSwitched.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت «{name}» ختمتك الأساسية'**
+  String khatmaSwitched(String name);
+
+  /// No description provided for @khatmaMushafLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف الختمة'**
+  String get khatmaMushafLabel;
+
+  /// No description provided for @khatmaMushafOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف المفتوح'**
+  String get khatmaMushafOpen;
+
+  /// No description provided for @khatmaMushafHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر صفحات الختمة بهذا المصحف، ومتابعتها تفتحه. وما قرأته محفوظ بالآيات، فلا يتغير بتغيير المصحف.'**
+  String get khatmaMushafHint;
+
+  /// No description provided for @khatmaDeleteNamed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُحذف «{name}» وسجل قراءتها، ولا تتأثر ختماتك الأخرى.'**
+  String khatmaDeleteNamed(String name);
+
+  /// No description provided for @khatmaNumberedName.
+  ///
+  /// In ar, this message translates to:
+  /// **'ختمتي {number}'**
+  String khatmaNumberedName(String number);
+
+  /// No description provided for @repeatPattern.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة التكرار'**
+  String get repeatPattern;
+
+  /// No description provided for @repeatPatternUsual.
+  ///
+  /// In ar, this message translates to:
+  /// **'معتاد'**
+  String get repeatPatternUsual;
+
+  /// No description provided for @repeatPatternCumulative.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراكمي'**
+  String get repeatPatternCumulative;
+
+  /// No description provided for @repeatCumulativeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية الأولى، ثم الثانية وحدها، ثم الأولى والثانية معًا، ثم الثالثة وحدها، ثم من الأولى إلى الثالثة، وهكذا إلى آخر المقطع.'**
+  String get repeatCumulativeHint;
+
+  /// No description provided for @repeatToSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى سورة'**
+  String get repeatToSurah;
+
+  /// No description provided for @repeatNewVerse.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار الآية الجديدة وحدها'**
+  String get repeatNewVerse;
+
+  /// No description provided for @repeatGathered.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار ما سبق مجموعًا معها'**
+  String get repeatGathered;
+
+  /// No description provided for @repeatGatheredForeverHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'«بلا توقف» للمقطع كاملًا في آخره، وما قبله يُقرأ مرة واحدة.'**
+  String get repeatGatheredForeverHint;
+
+  /// No description provided for @repeatProgressCumulative.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراكمي {step} من {steps} · التكرار {done}/{total}'**
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  );
+
+  /// No description provided for @repeatProgressCumulativeShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة {step}/{steps} · المرة {done}/{total}'**
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  );
 
   /// No description provided for @khatmaToday.
   ///
@@ -4834,7 +4970,7 @@ abstract class AppLocalizations {
   /// No description provided for @askCreditLine.
   ///
   /// In ar, this message translates to:
-  /// **'قراءتك الأخيرة تدخل في «{plan}». أتُحتسب لها؟'**
+  /// **'قراءة سابقة لك تدخل في «{plan}». أتُحتسب لها؟'**
   String askCreditLine(String plan);
 
   /// No description provided for @askCreditCount.

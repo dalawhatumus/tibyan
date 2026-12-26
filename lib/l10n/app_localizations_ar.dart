@@ -483,6 +483,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get visitContinueHint => 'اجعل هذه الصفحة موضع «تابع القراءة»';
 
   @override
+  String get visitClose => 'أغلق';
+
+  @override
+  String get visitCloseHint =>
+      'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا';
+
+  @override
   String get markReading => 'قراءة';
 
   @override
@@ -1523,11 +1530,93 @@ class AppLocalizationsAr extends AppLocalizations {
   String get khatmaStart => 'ابدأ الختمة';
 
   @override
-  String get khatmaReplaceTitle => 'ختمة مفتوحة';
+  String get khatmaPrimaryHint =>
+      'تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.';
 
   @override
-  String get khatmaReplaceBody =>
-      'تُحذف الختمة الحالية وسجلها عند بدء ختمة جديدة.';
+  String get khatmaSwitch => 'تبديل الختمة';
+
+  @override
+  String khatmaCardOf(String n, String total) {
+    return 'الختمة $n من $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'الختمة التالية';
+
+  @override
+  String get khatmaCardPrevious => 'الختمة السابقة';
+
+  @override
+  String khatmaSwitched(String name) {
+    return 'صارت «$name» ختمتك الأساسية';
+  }
+
+  @override
+  String get khatmaMushafLabel => 'مصحف الختمة';
+
+  @override
+  String get khatmaMushafOpen => 'المصحف المفتوح';
+
+  @override
+  String get khatmaMushafHint =>
+      'تظهر صفحات الختمة بهذا المصحف، ومتابعتها تفتحه. وما قرأته محفوظ بالآيات، فلا يتغير بتغيير المصحف.';
+
+  @override
+  String khatmaDeleteNamed(String name) {
+    return 'تُحذف «$name» وسجل قراءتها، ولا تتأثر ختماتك الأخرى.';
+  }
+
+  @override
+  String khatmaNumberedName(String number) {
+    return 'ختمتي $number';
+  }
+
+  @override
+  String get repeatPattern => 'طريقة التكرار';
+
+  @override
+  String get repeatPatternUsual => 'معتاد';
+
+  @override
+  String get repeatPatternCumulative => 'تراكمي';
+
+  @override
+  String get repeatCumulativeHint =>
+      'الآية الأولى، ثم الثانية وحدها، ثم الأولى والثانية معًا، ثم الثالثة وحدها، ثم من الأولى إلى الثالثة، وهكذا إلى آخر المقطع.';
+
+  @override
+  String get repeatToSurah => 'إلى سورة';
+
+  @override
+  String get repeatNewVerse => 'تكرار الآية الجديدة وحدها';
+
+  @override
+  String get repeatGathered => 'تكرار ما سبق مجموعًا معها';
+
+  @override
+  String get repeatGatheredForeverHint =>
+      '«بلا توقف» للمقطع كاملًا في آخره، وما قبله يُقرأ مرة واحدة.';
+
+  @override
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'تراكمي $step من $steps · التكرار $done/$total';
+  }
+
+  @override
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'الخطوة $step/$steps · المرة $done/$total';
+  }
 
   @override
   String get khatmaToday => 'ورد اليوم';
@@ -2894,7 +2983,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'قراءتك الأخيرة تدخل في «$plan». أتُحتسب لها؟';
+    return 'قراءة سابقة لك تدخل في «$plan». أتُحتسب لها؟';
   }
 
   @override

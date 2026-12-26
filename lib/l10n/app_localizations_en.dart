@@ -477,6 +477,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Make this page the place «Continue reading» opens';
 
   @override
+  String get visitClose => 'Close';
+
+  @override
+  String get visitCloseHint =>
+      'Hide this bar and stay on this page; your place stays kept';
+
+  @override
   String get markReading => 'Reading';
 
   @override
@@ -1496,11 +1503,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String get khatmaStart => 'Start the khatma';
 
   @override
-  String get khatmaReplaceTitle => 'A khatma is open';
+  String get khatmaPrimaryHint =>
+      'The home page, the widgets and the reader\'s portion indicator follow your main khatma. Continuing another one makes it the main one; each keeps its own plan and progress.';
 
   @override
-  String get khatmaReplaceBody =>
-      'The current khatma and its log are removed when a new one starts.';
+  String get khatmaSwitch => 'Switch khatma';
+
+  @override
+  String khatmaCardOf(String n, String total) {
+    return 'Khatma $n of $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'Next khatma';
+
+  @override
+  String get khatmaCardPrevious => 'Previous khatma';
+
+  @override
+  String khatmaSwitched(String name) {
+    return '“$name” is now your main khatma';
+  }
+
+  @override
+  String get khatmaMushafLabel => 'Khatma mushaf';
+
+  @override
+  String get khatmaMushafOpen => 'The mushaf open';
+
+  @override
+  String get khatmaMushafHint =>
+      'The khatma\'s pages are shown in this mushaf, and continuing opens it. What you read is kept by verse, so changing the mushaf loses nothing.';
+
+  @override
+  String khatmaDeleteNamed(String name) {
+    return '“$name” and its reading record are deleted. Your other khatmas are not affected.';
+  }
+
+  @override
+  String khatmaNumberedName(String number) {
+    return 'My khatma $number';
+  }
+
+  @override
+  String get repeatPattern => 'Repeat pattern';
+
+  @override
+  String get repeatPatternUsual => 'Usual';
+
+  @override
+  String get repeatPatternCumulative => 'Cumulative';
+
+  @override
+  String get repeatCumulativeHint =>
+      'Verse one, then two alone, then one and two together, then three alone, then one to three, and so on to the end of the range.';
+
+  @override
+  String get repeatToSurah => 'To surah';
+
+  @override
+  String get repeatNewVerse => 'Repeat each new verse alone';
+
+  @override
+  String get repeatGathered => 'Repeat the verses gathered so far';
+
+  @override
+  String get repeatGatheredForeverHint =>
+      '“Until stopped” is for the whole range at the end; the steps before it play once.';
+
+  @override
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'Cumulative $step of $steps · Repeat $done/$total';
+  }
+
+  @override
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'Step $step/$steps · Rep $done/$total';
+  }
 
   @override
   String get khatmaToday => 'Today\'s portion';
@@ -2860,7 +2949,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'Your last reading is part of “$plan”. Count it?';
+    return 'An earlier reading of yours is part of “$plan”. Count it?';
   }
 
   @override

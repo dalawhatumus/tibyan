@@ -106,6 +106,8 @@ void main() {
       'settings.onboardingDone': true,
       'settings.language': 'ar',
       whatsNewSeenKey: whatsNewId,
+      // They may take room under the page (zoom_buttons_place_test.dart).
+      'settings.zoomControls': false,
       ...prefs,
     });
     final registry = (await tester.runAsync(

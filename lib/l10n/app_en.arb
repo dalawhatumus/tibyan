@@ -157,6 +157,8 @@
   "visitBackHint": "Return to your saved reading place",
   "visitContinue": "Continue from here",
   "visitContinueHint": "Make this page the place «Continue reading» opens",
+  "visitClose": "Close",
+  "visitCloseHint": "Hide this bar and stay on this page; your place stays kept",
   "markReading": "Reading",
   "markReview": "Review",
   "markHifz": "Memorizing",
@@ -804,8 +806,80 @@
   "khatmaReminder": "Daily reminder",
   "khatmaReminderOff": "No reminder",
   "khatmaStart": "Start the khatma",
-  "khatmaReplaceTitle": "A khatma is open",
-  "khatmaReplaceBody": "The current khatma and its log are removed when a new one starts.",
+  "khatmaPrimaryHint": "The home page, the widgets and the reader's portion indicator follow your main khatma. Continuing another one makes it the main one; each keeps its own plan and progress.",
+  "khatmaSwitch": "Switch khatma",
+  "khatmaCardOf": "Khatma {n} of {total}",
+  "khatmaCardNext": "Next khatma",
+  "khatmaCardPrevious": "Previous khatma",
+  "khatmaSwitched": "“{name}” is now your main khatma",
+  "@khatmaSwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatmaMushafLabel": "Khatma mushaf",
+  "khatmaMushafOpen": "The mushaf open",
+  "khatmaMushafHint": "The khatma's pages are shown in this mushaf, and continuing opens it. What you read is kept by verse, so changing the mushaf loses nothing.",
+  "khatmaDeleteNamed": "“{name}” and its reading record are deleted. Your other khatmas are not affected.",
+  "@khatmaDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatmaNumberedName": "My khatma {number}",
+  "@khatmaNumberedName": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatPattern": "Repeat pattern",
+  "repeatPatternUsual": "Usual",
+  "repeatPatternCumulative": "Cumulative",
+  "repeatCumulativeHint": "Verse one, then two alone, then one and two together, then three alone, then one to three, and so on to the end of the range.",
+  "repeatToSurah": "To surah",
+  "repeatNewVerse": "Repeat each new verse alone",
+  "repeatGathered": "Repeat the verses gathered so far",
+  "repeatGatheredForeverHint": "“Until stopped” is for the whole range at the end; the steps before it play once.",
+  "repeatProgressCumulative": "Cumulative {step} of {steps} · Repeat {done}/{total}",
+  "@repeatProgressCumulative": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatProgressCumulativeShort": "Step {step}/{steps} · Rep {done}/{total}",
+  "@repeatProgressCumulativeShort": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaToday": "Today's portion",
   "khatmaPagesRange": "Pages {from} to {to}",
   "khatmaPagesCount": "{count} pages",
@@ -1270,7 +1344,7 @@
   "moreLabel": "More",
   "wirdIndicator": "Today's portion: {read} of {total}",
   "khatmaContinueMine": "Continue my khatma",
-  "askCreditLine": "Your last reading is part of “{plan}”. Count it?",
+  "askCreditLine": "An earlier reading of yours is part of “{plan}”. Count it?",
   "askCreditCount": "Count it",
   "askCreditNo": "No",
   "khatmaPendingTitle": "Readings waiting to be counted",

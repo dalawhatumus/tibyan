@@ -208,8 +208,11 @@ class SuggestionCardBody extends ConsumerWidget {
                   key: const ValueKey('suggestion-later'),
                   style: OutlinedButton.styleFrom(foregroundColor: look.ink),
                   onPressed: () async {
+                    final refresh = ref.read(
+                      suggestionsRefreshProvider.notifier,
+                    );
                     await ref.read(suggestionStoreProvider).snooze(s);
-                    ref.read(suggestionsRefreshProvider.notifier).bump();
+                    refresh.bump();
                   },
                   child: Text(l.sgLater),
                 ),
@@ -322,10 +325,11 @@ class WhySheet extends ConsumerWidget {
                 onPressed: () async {
                   final messenger = ScaffoldMessenger.maybeOf(context);
                   final done = l.sgKindOffDone;
+                  final refresh = ref.read(suggestionsRefreshProvider.notifier);
                   await ref
                       .read(suggestionStoreProvider)
                       .setKindEnabled(suggestion.kind, false);
-                  ref.read(suggestionsRefreshProvider.notifier).bump();
+                  refresh.bump();
                   if (context.mounted) Navigator.of(context).pop();
                   messenger?.showSnackBar(appToast(content: Text(done)));
                 },
