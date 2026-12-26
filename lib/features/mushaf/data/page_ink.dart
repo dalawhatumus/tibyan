@@ -52,6 +52,11 @@ class InkLines {
     return all[all.length ~/ 2];
   }
 
+  /// Whether ink with these [bounds] is the thin line printed over the words
+  /// of a prostration: no letter, though it goes with one of the words.
+  bool isOverline(Rect bounds) =>
+      bounds.width > height * 0.5 && bounds.height < height * 0.1;
+
   int lineOf(double y) {
     var j = 0;
     while (j < bottoms.length - 1 && y > bottoms[j]) {

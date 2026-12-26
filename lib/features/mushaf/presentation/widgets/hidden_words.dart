@@ -314,12 +314,13 @@ class HiddenWordsMask {
   /// The letters of unit [i] in [ink], without its marks: on the line of its
   /// biggest one, for its box can lie on another. A short letter that it
   /// begins with, no bigger than a mark, is known by its place: right of the
-  /// others and as low as they are; a ۞ printed there is none.
+  /// others and as low as they are; a ۞ printed there is none, nor is the
+  /// line over a prostration's words.
   static List<Rect> lettersOf(int i, InkLines lines, PageInk? ink) {
     var size = lines.height / 4;
     final all = [
       for (final p in ink?.parts ?? const <InkPart>[])
-        if (p.unit == i && !_isStar(p, size)) p,
+        if (p.unit == i && !_isStar(p, size) && !lines.isOverline(p.bounds)) p,
     ];
     if (all.isEmpty) return const [];
     final big = all.reduce(

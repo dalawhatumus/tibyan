@@ -721,11 +721,39 @@ int _distance(PageShot s, int i, int r, int g, int b) =>
     (s.bytes.getUint8(i + 1) - g).abs() +
     (s.bytes.getUint8(i + 2) - b).abs();
 
+/// Those of the first words in [cues] of which more than three quarters are
+/// in their cue, by the boxes of their ink. It does not ask the app which ink
+/// is a letter: all counts that is a tenth of a line high. No word is let
+/// pass: of one joined shape, or of one letter, the cue shows a part too. The
+/// most that a cue shows of a word is 0.68 of it (1405, «وإذ» of 2:126).
+List<int> wholeCues(PageInk ink, InkLines lines, Map<int, Rect> cues) => [
+  for (final MapEntry(key: i, value: cue) in cues.entries)
+    if (_shareRightOf(cue.left, [
+          for (final p in ink.parts)
+            if (p.unit == i && p.bounds.height >= lines.height * 0.1) p.bounds,
+        ]) >
+        0.75)
+      i,
+];
+
+double _shareRightOf(double x, List<Rect> boxes) {
+  var all = 0.0, right = 0.0;
+  for (final b in boxes) {
+    all += b.width * b.height;
+    right += (b.right - math.max(b.left, x)).clamp(0, b.width) * b.height;
+  }
+  return all == 0 ? 0 : right / all;
+}
+
 /// A page as [memo] hides it (null: all of it) against what must be on it,
 /// piece of ink by piece of ink: [left], ink of [shot] that is none of the
 /// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot]
-/// not; [noCue], the first words with no letter in the cue left of them.
-Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
+/// not; [noCue], the first words with no letter in the cue left of them;
+/// [wholeCue], those that the cue shows (nearly) all of.
+Future<
+  ({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue, int wholeCue})
+>
+exactly(
   WidgetTester tester,
   PageShot whole,
   PageShot shot,
@@ -941,5 +969,6 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
     leftAt: leftAt,
     lostAt: lostAt,
     noCue: cues.length - begun.length,
+    wholeCue: wholeCues(ink, lines, cues).length,
   );
 }
