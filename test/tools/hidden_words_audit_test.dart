@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
-import 'package:tibyan/features/hifz/domain/memorize_session.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 
@@ -23,8 +22,8 @@ import '../testing/hidden_pages.dart';
 ///   HIDE_PACK=folder      its unpacked pack; or HIDE_PACKS, a folder with
 ///                         every pack as installed (`packs/<pack id>/`)
 ///   HIDE_PAGES=3-60       the pages
-///   HIDE_MODES=memorize,recite,test,tasmee   (default); also alternate:
-///                         every other word hidden. Each is held against
+///   HIDE_MODES=memorize,recite,test,tasmee   (default), or any others of
+///                         [HideMode]. Each is held against
 ///                         the whole page: ink left (`pixels`) that is no
 ///                         kept piece's, and kept ink gone (`lost`)
 ///   HIDE_SIZE=412x860     the page's room, logical
@@ -111,17 +110,12 @@ void main() {
             }
             continue;
           }
-          final alternate = mode == HideMode.alternate
-              ? MemorizeSession(style: MaskStyle.alternate)
-              : null;
           final e = await exactly(
             tester,
             whole!,
             shot,
             data,
-            hidden: alternate?.hiddenOn(data.boxes),
-            verses:
-                alternate?.wholeVersesOn(data.verses, data.boxes) ?? const {},
+            memo: mode.memo,
             faint: faint,
           );
           final at = e.leftAt ?? e.lostAt;
@@ -133,6 +127,7 @@ void main() {
               'pixels': e.left,
               if (e.lost > 0) 'lost': e.lost,
               if (kept > 0) 'kept': kept,
+              if (e.noCue > 0) 'nocue': e.noCue,
               if (data.uncertified > 0) 'uncertified': data.uncertified,
               if (!markerInk(shot, data)) 'markers': 'missing',
               if (at case final b?) 'at': [b.center.dx, b.center.dy],

@@ -5,6 +5,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'ink_cuts.dart';
 import 'ink_fixes.dart';
 import 'svg_contours.dart';
 import 'svg_words.dart';
@@ -305,7 +306,12 @@ PageInk imageInk(
   String page = '',
 }) {
   final pieces = [
-    for (final runs in _pieces(rgba, width, alphaInk))
+    for (final runs in _pieces(
+      rgba,
+      width,
+      alphaInk,
+      inkCuts[page] ?? const [],
+    ))
       ..._offFrame(runs, width),
   ];
   final split = <List<_Run>>[];
@@ -333,6 +339,10 @@ PageInk imageInk(
   }
   final bounds = [for (final r in split) _boundsOf(r)];
   final owner = _owners(bounds, units, lines, 3);
+  // The print's quarter mark in the margin, a line along the page's edge.
+  for (final (i, b) in bounds.indexed) {
+    if (atSide(b, width.toDouble())) owner[i] = InkPart.fixed;
+  }
   fixOwners(owner, page);
   if (lines.whole) _underBasmala(owner, bounds, units);
   InkPart part(List<_Run> runs, Rect b, int unit) {
@@ -351,6 +361,11 @@ PageInk imageInk(
     for (final (runs, unit) in markerParts) part(runs, _boundsOf(runs), unit),
   ]);
 }
+
+/// Whether [b], on an image [width] wide, is the page's own ink at its side:
+/// no letter reaches the image's edge (specks there go with the text).
+bool atSide(Rect b, double width) =>
+    (b.left <= 0 || b.right >= width) && b.longestSide >= 8;
 
 /// Puts right the [owner]s that the rules give wrongly on [page]
 /// (edition/page), from [inkFixes]: only where the rules gave the very
@@ -464,6 +479,7 @@ List<int> _owners(
   // The top of each such line's words.
   final wordTops = <int, double>{};
   var top = double.infinity, bottom = double.negativeInfinity;
+  var left = double.infinity, right = double.negativeInfinity;
   for (final u in units) {
     for (final r in u.rects) {
       final j = lines.lineOf(r.center.dy);
@@ -471,8 +487,12 @@ List<int> _owners(
       wordTops[j] = math.min(wordTops[j] ?? r.top, r.top);
       top = math.min(top, r.top);
       bottom = math.max(bottom, r.bottom);
+      left = math.min(left, r.left);
+      right = math.max(right, r.right);
     }
   }
+  // On an opening page the frame stands beside the words too.
+  final aside = (bottom - top) * 0.04;
   final boxes = [
     for (final u in units) [for (final r in u.rects) r.inflate(tolerance)],
   ];
@@ -551,6 +571,9 @@ List<int> _owners(
       continue;
     }
     if (inside.isEmpty) {
+      if (lines.whole && (b.right < left - aside || b.left > right + aside)) {
+        continue;
+      }
       final text = lines.whole
           ? b.center.dy >= top && b.center.dy <= bottom
           // A header's letters can be held with the text's first line.
@@ -677,8 +700,26 @@ Rect _boundsOf(List<_Run> runs) {
   return Rect.fromLTRB(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble());
 }
 
-/// The connected pieces of ink (corners touch too), each as its runs.
-List<List<_Run>> _pieces(Uint8List rgba, int width, bool alphaInk) {
+/// The connected pieces of ink (corners touch too), each as its runs, parted
+/// at [cuts] (as in [inkCuts]).
+List<List<_Run>> _pieces(
+  Uint8List rgba,
+  int width,
+  bool alphaInk,
+  List<(int, int, int, int)> cuts,
+) {
+  final upright = [
+    for (final c in cuts)
+      if (c.$1 == c.$3) c,
+  ];
+  // Whether run [a] and run [b] in the row under it, row [y], are parted.
+  bool parted(_Run a, int b0, int b1, int y) => cuts.any(
+    (c) => c.$2 == c.$4
+        ? y == c.$2 && math.max(a.$2, b0) >= c.$1 && math.min(a.$3, b1) <= c.$3
+        : y >= c.$2 &&
+              y <= c.$4 &&
+              (a.$3 <= c.$1 && b0 >= c.$1 || b1 <= c.$1 && a.$2 >= c.$1),
+  );
   final height = rgba.length ~/ 4 ~/ width;
   final runs = <_Run>[];
   final parent = <int>[];
@@ -705,9 +746,11 @@ List<List<_Run>> _pieces(Uint8List rgba, int width, bool alphaInk) {
         continue;
       }
       final x0 = x;
-      while (x < width && inked((y * width + x) * 4)) {
+      do {
         x++;
-      }
+      } while (x < width &&
+          inked((y * width + x) * 4) &&
+          !upright.any((c) => c.$1 == x && y >= c.$2 && y < c.$4));
       final id = runs.length;
       runs.add((y, x0, x));
       parent.add(id);
@@ -715,6 +758,9 @@ List<List<_Run>> _pieces(Uint8List rgba, int width, bool alphaInk) {
         k++;
       }
       for (var m = k; m < first && runs[m].$2 <= x; m++) {
+        if (cuts.isNotEmpty && parted(runs[m], x0, x, y)) {
+          continue;
+        }
         parent[find(m)] = find(id);
       }
     }

@@ -24,8 +24,15 @@ void main() {
         packRootOf(Directory(env['HIDE_PACK']!), edition),
       );
       final c = await pages.container(tester, edition);
-      final range = env['HIDE_PAGES']!.split('-').map(int.parse).toList();
-      for (var page = range.first; page <= range.last; page++) {
+      for (final page in [
+        for (final r in env['HIDE_PAGES']!.split(','))
+          for (
+            var p = int.parse(r.split('-').first);
+            p <= int.parse(r.split('-').last);
+            p++
+          )
+            p,
+      ]) {
         final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
         if (data.verses.isEmpty) continue;
         debugLastInk = null;

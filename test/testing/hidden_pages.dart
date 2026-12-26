@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -60,8 +61,31 @@ enum HideMode {
   /// An audio tasmee at its start (the 1441 edition only).
   tasmee,
 
-  /// Memorization mode, every other word.
+  /// Memorization mode's other styles: every other word; all but the first
+  /// letter, or the first word, of each verse; more each repetition.
   alternate,
+  firstLetter,
+  firstWord,
+  progressive1,
+  progressive2,
+  progressive3,
+  progressive4;
+
+  /// Memorization mode as it is in this mode; null: another mode of the app.
+  MemorizeSession? get memo => switch (this) {
+    none || recite || test || tasmee => null,
+    memorize => MemorizeSession(),
+    alternate => MemorizeSession(style: MaskStyle.alternate),
+    firstLetter => MemorizeSession(style: MaskStyle.firstLetter),
+    firstWord => MemorizeSession(style: MaskStyle.firstWord),
+    progressive1 => _progressive(1),
+    progressive2 => _progressive(2),
+    progressive3 => _progressive(3),
+    progressive4 => _progressive(4),
+  };
+
+  static MemorizeSession _progressive(int level) =>
+      MemorizeSession(style: MaskStyle.progressive)..level = level;
 }
 
 /// What a page holds, read from the app's own providers.
@@ -74,8 +98,12 @@ class HiddenPageData {
     this.lines, {
     this.markerShapes = const [],
     this.uncertified = 0,
+    this.width,
     required this.atHeader,
   });
+
+  /// How wide a page image is, in its pixels.
+  final double? width;
 
   /// Whether ink with these bounds is where a surah's header or its basmala
   /// is, by the page's lines alone.
@@ -136,6 +164,26 @@ Directory packRootOf(Directory pack, MushafEdition edition) {
   return root;
 }
 
+/// The content database as the app ships it, put together from its parts.
+File _shippedDatabase() {
+  const parts = 'assets/content_db';
+  final manifest =
+      jsonDecode(File('$parts/manifest.json').readAsStringSync()) as Map;
+  final db = File(
+    '${Directory.systemTemp.path}/tibyan-content-${manifest['sha256']}.db',
+  );
+  if (!db.existsSync() || db.lengthSync() != manifest['bytes']) {
+    final own = File('${db.path}.$pid');
+    final sink = own.openSync(mode: FileMode.write);
+    for (final part in manifest['parts'] as List) {
+      sink.writeFromSync(File('$parts/$part').readAsBytesSync());
+    }
+    sink.closeSync();
+    own.renameSync(db.path);
+  }
+  return db;
+}
+
 class HiddenPages {
   HiddenPages._(this.db, this.root);
 
@@ -149,7 +197,7 @@ class HiddenPages {
   static HiddenPages open(Directory packs) => HiddenPages._(
     ContentDatabase(
       NativeDatabase(
-        File('assets/db/content.db'),
+        _shippedDatabase(),
         setup: (raw) => raw.execute('PRAGMA query_only = ON'),
       ),
     ),
@@ -359,6 +407,11 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     lines,
     markerShapes: shapes,
     uncertified: svgText == null ? 0 : known?.wrong.length ?? words.length,
+    width: switch (edition) {
+      MushafEdition.shamarly => 886,
+      MushafEdition.madina1405 => 1024,
+      _ => null,
+    },
     atHeader: atHeader,
   );
 }
@@ -374,11 +427,7 @@ PageInteraction hiddenInteraction(
   MemorizeSession? memo,
   HiddenPlace place = HiddenPlace.blank,
 }) {
-  memo ??= switch (mode) {
-    HideMode.memorize => MemorizeSession(),
-    HideMode.alternate => MemorizeSession(style: MaskStyle.alternate),
-    _ => null,
-  };
+  memo ??= mode.memo;
   final whole = memo?.wholeVersesOn(d.verses, d.boxes);
   final test = mode == HideMode.test ? RecitationTest() : null;
   final covers = test?.covers(d.verses, d.units);
@@ -582,14 +631,28 @@ bool markerInk(PageShot shot, HiddenPageData data) {
 /// The pieces of the page's ink that the app keeps as a header's or a
 /// basmala's though they are not of one: neither on the lines of one, nor
 /// (its name, or a kasra, that reaches past a cut) next to such a piece, as
-/// near as an eighth of a line.
+/// near as an eighth of a line; nor of an opening page's frame.
 List<InkPart> keptInText(HiddenPageData data) {
   final lines = data.lines;
   final reach = (lines.bottoms.last - lines.tops.first) / lines.tops.length / 8;
   final header = <Rect>[];
   var rest = <InkPart>[];
+  // The words of an opening page, and what can be theirs beside them.
+  final words = data.boxes.values
+      .expand((r) => r)
+      .followedBy(data.markers)
+      .fold<Rect?>(null, (a, r) => a?.expandToInclude(r) ?? r)
+      ?.inflate(reach);
   for (final p in debugLastInk!.parts) {
     if (p.unit != InkPart.fixed) continue;
+    // The frame of an opening page, beside its words.
+    if (lines.whole &&
+        words != null &&
+        (p.bounds.right < words.left || p.bounds.left > words.right)) {
+      continue;
+    }
+    // The quarter mark in the margin, a line along the page's edge.
+    if (data.width case final w? when atSide(p.bounds, w)) continue;
     // Beyond the page's edge, where nothing is drawn (Warsh, page 300).
     if (p.bounds.right < -20) continue;
     // A marker's number, printed with the text.
@@ -619,28 +682,36 @@ int _distance(PageShot s, int i, int r, int g, int b) =>
     (s.bytes.getUint8(i + 1) - g).abs() +
     (s.bytes.getUint8(i + 2) - b).abs();
 
-/// A page with [hidden] words and whole [verses] hidden (null: all) against
-/// what must be on it, piece of ink by piece of ink: [left], ink of [shot]
-/// that is none of the kept pieces'; [lost], ink of the kept ones that
-/// [whole] has and [shot] not.
-Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
+/// A page as [memo] hides it (null: all of it) against what must be on it,
+/// piece of ink by piece of ink: [left], ink of [shot] that is none of the
+/// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot]
+/// not; [noCue], the first words with no letter in the cue left of them.
+Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
   WidgetTester tester,
   PageShot whole,
   PageShot shot,
   HiddenPageData data, {
-  Set<MemoWord>? hidden,
-  Set<VerseKey> verses = const {},
+  MemorizeSession? memo,
   required int faint,
 }) async {
   final ink = debugLastInk!, lines = data.lines;
   final w = shot.width, h = shot.height;
+  final hidden = memo?.hiddenOn(data.boxes);
+  final verses = memo?.wholeVersesOn(data.verses, data.boxes);
+  final cueWords = memo?.cuesOn(data.boxes) ?? const <MemoWord>{};
+  final cues = <int, Rect>{
+    for (final (i, u) in ink.units.indexed)
+      if (cueWords.contains((u.surah, u.ayah, u.word)))
+        i: HiddenWordsMask.cueOf(i, u, lines, ink),
+  };
   bool kept(InkPart p) {
     if (p.unit < 0) return true;
     final u = ink.units[p.unit];
     return hidden != null &&
         (u.word != 0
-            ? !hidden.contains((u.surah, u.ayah, u.word))
-            : !verses.contains((surah: u.surah, ayah: u.ayah)));
+            ? !hidden.contains((u.surah, u.ayah, u.word)) ||
+                  p.bounds.right > (cues[p.unit]?.left ?? double.infinity)
+            : !verses!.contains((surah: u.surah, ayah: u.ayah)));
   }
 
   Path shape(InkPart p) {
@@ -666,15 +737,33 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
     );
   }
 
+  // Of a letter that begins in the cue and goes on past it, the part in it.
+  final cut = <(int, Rect, Path, Rect)>[];
+  final begun = <int>{};
+  final letter =
+      (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
   for (final p in ink.parts) {
-    if (kept(p)) add(p.line, p.unit, p.bounds, shape(p));
+    if (!kept(p)) continue;
+    final cue = cues[p.unit];
+    if (cue != null && p.bounds.longestSide >= letter) begun.add(p.unit);
+    if (cue == null || p.bounds.left >= cue.left) {
+      add(p.line, p.unit, p.bounds, shape(p));
+    } else {
+      cut.add((
+        p.line,
+        p.bounds,
+        shape(p),
+        Rect.fromLTRB(cue.left, -5000, 5000, 5000),
+      ));
+    }
   }
   for (final c in data.markerShapes) {
     add(lines.lineOfMark(c.bounds), InkPart.marker, c.bounds, c.toPath());
   }
   final parts = [
     for (final MapEntry(key: (line, _), value: (b, path)) in together.entries)
-      (line, b, path),
+      (line, b, path, null),
+    ...cut,
   ];
   // Red: where kept ink may be, with its rim; green: where it must be.
   final bytes = (await tester.runAsync(() async {
@@ -691,19 +780,33 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
     final must = Paint()
       ..color = const Color(0xFF00FF00)
       ..blendMode = BlendMode.plus;
-    for (final (own, b, path) in parts) {
+    for (final (own, b, path, share) in parts) {
       void at(int line, {Rect? clip}) {
         final to = data.drawnAt(shot, line, b);
         if (b.width <= 0 || b.height <= 0) return;
         canvas.save();
         if (clip != null) canvas.clipRect(data.drawnAt(shot, line, clip));
+        // Of a letter cut at the cue's edge; the pixel that the edge runs
+        // through is half drawn.
+        final edge = share == null
+            ? null
+            : to.left + (share.left - b.left) * to.width / b.width;
+        if (edge != null) {
+          canvas.clipRect(Rect.fromLTRB(edge - 1, -1, w + 1.0, h + 1.0));
+        }
         canvas
           ..translate(to.left, to.top)
           ..scale(to.width / b.width, to.height / b.height)
           ..translate(-b.left, -b.top)
           ..drawPath(path, may)
           ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height);
-        if (clip == null) canvas.drawPath(path, must);
+        if (clip == null) {
+          if (edge != null) {
+            final after = b.left + (edge + 1 - to.left) * b.width / to.width;
+            canvas.clipRect(Rect.fromLTRB(after, -5000, 5000, 5000));
+          }
+          canvas.drawPath(path, must);
+        }
         canvas.restore();
       }
 
@@ -773,5 +876,11 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt})> exactly(
       }
     }
   }
-  return (left: left, lost: lost, leftAt: leftAt, lostAt: lostAt);
+  return (
+    left: left,
+    lost: lost,
+    leftAt: leftAt,
+    lostAt: lostAt,
+    noCue: cues.length - begun.length,
+  );
 }

@@ -62,6 +62,7 @@ import build_line_cuts
 import build_mutashabih
 import build_tajweed
 import build_word_boxes
+import correct_word_boxes
 import build_word_study
 import riwaya_reciters
 import timing_files
@@ -740,6 +741,7 @@ def main():
         for (s, a), (exact, words) in word_boxes.items()
         for n, page, x0, y0, x1, y1 in words
     ])
+    correct_word_boxes.apply(db)
     # Tajweed colouring (cpfair/quran-tajweed, CC BY 4.0, machine-generated).
     build_tajweed.write(db, today)
     for page, cuts, overflow in build_line_cuts.new_edition():
