@@ -228,7 +228,7 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
         bottom: false,
         child: Column(
           children: [
-            LookTopBar(title: l.adhanLibraryTitle),
+            LookTopBar(title: l.adhanLibraryTitle, wrapTitle: true),
             Expanded(
               child: ListenableBuilder(
                 listenable: Listenable.merge([adhan.changes, native.playing]),
@@ -362,6 +362,32 @@ class AdhanLibraryRow extends ConsumerWidget {
         icon: const Icon(Icons.download),
       ),
     };
+    final stackControls =
+        MediaQuery.sizeOf(context).width <= 440 &&
+        MediaQuery.textScalerOf(context).scale(15) > 20;
+    final selection = selected
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Chip(
+              label: Text(l.adhanSelected),
+              visualDensity: VisualDensity.compact,
+            ),
+          )
+        : TextButton(
+            key: ValueKey('adhan-select-$id'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () async {
+              if (onSelect != null) {
+                await onSelect!();
+              } else {
+                await ref
+                    .read(prayerSettingsProvider.notifier)
+                    .update((s) => s.copyWith(muezzin: muezzin.slug));
+              }
+              if (!adhan.isInstalled(id)) await download();
+            },
+            child: Text(l.adhanSelect),
+          );
     return Card(
       color: selected ? t.goldText.withValues(alpha: .08) : null,
       margin: const EdgeInsets.only(bottom: 8),
@@ -373,97 +399,84 @@ class AdhanLibraryRow extends ConsumerWidget {
           adhan,
           id,
           name,
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ?playButton,
-              if (playButton == null)
-                IconButton(
-                  key: ValueKey('adhan-play-${muezzin.slug}'),
-                  tooltip: waiting
-                      ? l.downloadCancelItem(name)
-                      : l.adhanPreview(name),
-                  onPressed: onPreview,
-                  icon: waiting
-                      ? Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            SizedBox.square(
-                              dimension: 28,
-                              child: CircularProgressIndicator(
-                                value:
-                                    state.phase == AdhanPhase.downloading &&
-                                        state.progress > 0
-                                    ? state.progress
-                                    : null,
-                                strokeWidth: 2.5,
-                              ),
+              Row(
+                children: [
+                  ?playButton,
+                  if (playButton == null)
+                    IconButton(
+                      key: ValueKey('adhan-play-${muezzin.slug}'),
+                      tooltip: waiting
+                          ? l.downloadCancelItem(name)
+                          : l.adhanPreview(name),
+                      onPressed: onPreview,
+                      icon: waiting
+                          ? Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox.square(
+                                  dimension: 28,
+                                  child: CircularProgressIndicator(
+                                    value:
+                                        state.phase == AdhanPhase.downloading &&
+                                            state.progress > 0
+                                        ? state.progress
+                                        : null,
+                                    strokeWidth: 2.5,
+                                  ),
+                                ),
+                                const Icon(Icons.close, size: 16),
+                              ],
+                            )
+                          : Icon(previewing ? Icons.stop : Icons.play_arrow),
+                    ),
+                  MuezzinAvatar(muezzin: muezzin),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              color: selected ? t.goldText : null,
                             ),
-                            const Icon(Icons.close, size: 16),
+                          ),
+                          Text(
+                            status,
+                            style: TextStyle(color: t.muted, fontSize: 12),
+                          ),
+                          Text(
+                            l.adhanLicense(adhanLicense),
+                            style: TextStyle(color: t.muted, fontSize: 11),
+                          ),
+                          if (state.phase == AdhanPhase.downloading ||
+                              state.phase == AdhanPhase.paused) ...[
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: state.progress,
+                              minHeight: 4,
+                            ),
                           ],
-                        )
-                      : Icon(previewing ? Icons.stop : Icons.play_arrow),
-                ),
-              MuezzinAvatar(muezzin: muezzin),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: selected ? t.goldText : null,
-                        ),
+                        ],
                       ),
-                      Text(
-                        status,
-                        style: TextStyle(color: t.muted, fontSize: 12),
-                      ),
-                      Text(
-                        l.adhanLicense(adhanLicense),
-                        style: TextStyle(color: t.muted, fontSize: 11),
-                      ),
-                      if (state.phase == AdhanPhase.downloading ||
-                          state.phase == AdhanPhase.paused) ...[
-                        const SizedBox(height: 4),
-                        LinearProgressIndicator(
-                          value: state.progress,
-                          minHeight: 4,
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
+                  if (!stackControls) ...[selection, action],
+                ],
               ),
-              if (selected)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Chip(
-                    label: Text(l.adhanSelected),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                )
-              else
-                TextButton(
-                  key: ValueKey('adhan-select-$id'),
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                  onPressed: () async {
-                    if (onSelect != null) {
-                      await onSelect!();
-                    } else {
-                      await ref
-                          .read(prayerSettingsProvider.notifier)
-                          .update((s) => s.copyWith(muezzin: muezzin.slug));
-                    }
-                    if (!adhan.isInstalled(id)) await download();
-                  },
-                  child: Text(l.adhanSelect),
+              if (stackControls)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [selection, action],
                 ),
-              action,
             ],
           ),
         ),

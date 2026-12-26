@@ -9953,7 +9953,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanShort.
   ///
   /// In ar, this message translates to:
-  /// **'حتى «حي على الصلاة»'**
+  /// **'أذان مختصر (أقل من 30 ثانية)'**
   String get adhanShort;
 
   /// No description provided for @adhanAppleNote.
@@ -10421,7 +10421,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanInUseShort.
   ///
   /// In ar, this message translates to:
-  /// **'«حي على الصلاة» فقط'**
+  /// **'الأذان المختصر فقط'**
   String get adhanInUseShort;
 
   /// No description provided for @adhanInUseFull.

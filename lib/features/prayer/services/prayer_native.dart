@@ -36,7 +36,7 @@ class NativeAdhan {
   /// The prayer's own time: the alert's identity (it fires once).
   final DateTime prayerAt;
 
-  /// The short cut («حي على الصلاة»), for the phone in use.
+  /// The short adhan (under 30 seconds), for the phone in use.
   final List<String> shortFiles;
 
   /// Pairs a before-adhan recording with the adhan it belongs to.

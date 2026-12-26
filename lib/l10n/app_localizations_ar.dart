@@ -5968,7 +5968,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanFull => 'الأذان كاملًا';
 
   @override
-  String get adhanShort => 'حتى «حي على الصلاة»';
+  String get adhanShort => 'أذان مختصر (أقل من 30 ثانية)';
 
   @override
   String get adhanAppleNote =>
@@ -6241,7 +6241,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanInUseNotify => 'إشعار فقط';
 
   @override
-  String get adhanInUseShort => '«حي على الصلاة» فقط';
+  String get adhanInUseShort => 'الأذان المختصر فقط';
 
   @override
   String get adhanInUseFull => 'الأذان كاملًا';

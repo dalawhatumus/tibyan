@@ -6,6 +6,9 @@ All notable changes to Tibyan are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- يظهر عنوان مكتبة الأذان كاملًا عند تكبير النص، ويصف خيار الأذان المختصر مدته بما يشمل أذان الفجر.
+
 ## [2.0.5] - 2026-12-23
 
 ### Added

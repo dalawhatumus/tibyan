@@ -900,6 +900,7 @@ class LookTopBar extends StatelessWidget {
     super.key,
     this.title = '',
     this.titleWidget,
+    this.wrapTitle = false,
     this.leading,
     this.actions = const [],
     this.back = true,
@@ -909,6 +910,9 @@ class LookTopBar extends StatelessWidget {
 
   /// In place of [title], for a title that is more than words.
   final Widget? titleWidget;
+
+  /// Allow the bar to grow when the title wraps at larger text sizes.
+  final bool wrapTitle;
 
   /// In place of the back button (a wizard's previous step).
   final Widget? leading;
@@ -921,8 +925,11 @@ class LookTopBar extends StatelessWidget {
     final canPop = back && (Navigator.of(context).canPop());
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-      child: SizedBox(
-        height: 56,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: 56,
+          maxHeight: wrapTitle ? double.infinity : 56,
+        ),
         child: Row(
           children: [
             if (leading != null)
@@ -943,8 +950,10 @@ class LookTopBar extends StatelessWidget {
                 child: DefaultTextStyle.merge(
                   style: lookTitleStyle(context),
                   textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: wrapTitle ? null : 1,
+                  overflow: wrapTitle
+                      ? TextOverflow.clip
+                      : TextOverflow.ellipsis,
                   child: Center(child: titleWidget ?? Text(title)),
                 ),
               ),

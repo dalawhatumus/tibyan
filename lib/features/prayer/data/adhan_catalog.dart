@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// Where the adhan recordings are kept: one folder per muezzin with
-/// `full.m4a`, `short.m4a` (up to «حي على الصلاة», under 30 s),
+/// `full.m4a`, `short.m4a` (under 30 s),
 /// `short.caf` (the same cut as PCM, the Apple notification sound) and
 /// `photo.jpg`; a muezzin with a Fajr recording ([Muezzin.hasFajr]) has
 /// the same three sounds again as `fajr_…`; `extras/` holds the

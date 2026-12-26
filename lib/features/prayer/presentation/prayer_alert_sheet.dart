@@ -220,29 +220,55 @@ class PrayerAlertSheet extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(l.adhanLength, style: label),
                 const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final len in <AdhanLength?>[
-                      null,
-                      ...AdhanLength.values,
-                    ])
-                      ChoiceChip(
-                        key: ValueKey(
-                          'prayer-own-length-${len?.name ?? 'general'}',
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final len in <AdhanLength?>[
+                        null,
+                        ...AdhanLength.values,
+                      ])
+                        ChoiceChip(
+                          key: ValueKey(
+                            'prayer-own-length-${len?.name ?? 'general'}',
+                          ),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          // Reserve a predictable width during the chip's
+                          // initial height measurement for its wrapping label.
+                          showCheckmark: len == AdhanLength.short
+                              ? false
+                              : null,
+                          padding: len == AdhanLength.short
+                              ? const EdgeInsets.symmetric(horizontal: 8)
+                              : null,
+                          labelPadding: len == AdhanLength.short
+                              ? EdgeInsets.zero
+                              : null,
+                          label: len == AdhanLength.short
+                              ? Builder(
+                                  builder: (context) => DefaultTextStyle(
+                                    style: DefaultTextStyle.of(context).style,
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: (constraints.maxWidth - 16)
+                                            .clamp(0.0, double.infinity),
+                                      ),
+                                      child: Text(l.adhanShort),
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  len == null
+                                      ? l.prayerSameAsGeneral
+                                      : l.adhanFull,
+                                ),
+                          selected: own.length == len,
+                          onSelected: (_) =>
+                              setOwn(own.copyWith(length: () => len)),
                         ),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        label: Text(switch (len) {
-                          null => l.prayerSameAsGeneral,
-                          AdhanLength.full => l.adhanFull,
-                          AdhanLength.short => l.adhanShort,
-                        }),
-                        selected: own.length == len,
-                        onSelected: (_) =>
-                            setOwn(own.copyWith(length: () => len)),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 // Android only: Apple and the desktops use one level.
                 if (android) ...[
