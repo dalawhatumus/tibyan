@@ -412,31 +412,44 @@ Ink keptOf(Ink all, Ink faint, double strength) {
 }
 
 /// The page [lines] without its writing lines: where it has more than [kept],
-/// that.
-Ink withoutLines(Ink lines, Ink kept) => Ink(
-  Uint8List.fromList([
-    for (final (i, v) in lines.at.indexed) v > kept.at[i] + 12 ? kept.at[i] : v,
-  ]),
-  lines.width,
-);
+/// that. In the [places] of what is kept there is no line, and what is there
+/// is its own but for the ends of one; anywhere else even the light rim of a
+/// stroke is the line's.
+Ink withoutLines(Ink lines, Ink kept, Iterable<Rect> places) {
+  final own = _inside(lines, places);
+  return Ink(
+    Uint8List.fromList([
+      for (final (i, v) in lines.at.indexed)
+        v > kept.at[i] + (own[i] == 1 ? 12 : 0) ? kept.at[i] : v,
+    ]),
+    lines.width,
+  );
+}
 
-/// The ink of [kept] outside [places] (headers, basmala, markers), beyond
-/// a pixel or two of rim: letters that should have been hidden.
-Faults checkKeptPlaces(Ink kept, List<Rect> places) {
-  final w = kept.width;
-  final in_ = Uint8List(kept.at.length);
+/// 1 for each pixel of [ink] in one of [places], or a pixel or two beside it.
+Uint8List _inside(Ink ink, Iterable<Rect> places) {
+  final w = ink.width;
+  final out = Uint8List(ink.at.length);
   for (final r in places) {
     final x0 = math.max(0, (r.left - 2).floor());
     final x1 = math.min(w, (r.right + 2).ceil());
     if (x1 <= x0) continue;
     for (
       var y = math.max(0, (r.top - 2).floor());
-      y < math.min(kept.height, (r.bottom + 2).ceil());
+      y < math.min(ink.height, (r.bottom + 2).ceil());
       y++
     ) {
-      in_.fillRange(y * w + x0, y * w + x1, 1);
+      out.fillRange(y * w + x0, y * w + x1, 1);
     }
   }
+  return out;
+}
+
+/// The ink of [kept] outside [places] (headers, basmala, markers), beyond
+/// a pixel or two of rim: letters that should have been hidden.
+Faults checkKeptPlaces(Ink kept, List<Rect> places) {
+  final w = kept.width;
+  final in_ = _inside(kept, places);
   var n = 0, at = 0;
   for (var i = 0; i < in_.length; i++) {
     if (in_[i] == 0 && kept.at[i] > 40) {

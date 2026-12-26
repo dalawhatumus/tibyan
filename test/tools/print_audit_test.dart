@@ -265,6 +265,11 @@ void main() {
             (r.right - box.left) * w / box.width,
             (r.bottom - box.top) * h / box.height,
           );
+          final places = [
+            for (final m in data.markers) at(m),
+            for (final p in debugLastInk!.parts)
+              if (p.unit < 0) at(p.bounds),
+          ];
           final opening = data.lines.whole;
           final bands = [
             for (final r in rows) (band: at(r.band), text: r.text),
@@ -286,18 +291,12 @@ void main() {
               checkFaint(
                 all: original,
                 // As the page with lines has it, but for the lines.
-                kept: withoutLines(l, k),
+                kept: withoutLines(l, k, places),
                 faint: f,
                 strength: faintInk,
               ),
             )
-            ..addAll(
-              checkKeptPlaces(k, [
-                for (final m in data.markers) at(m),
-                for (final p in debugLastInk!.parts)
-                  if (p.unit < 0) at(p.bounds),
-              ]),
-            );
+            ..addAll(checkKeptPlaces(k, places));
           if (save) {
             for (final (n, i) in [
               ('p_all', original),

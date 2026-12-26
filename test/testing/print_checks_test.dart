@@ -183,7 +183,11 @@ void main() {
     expect(
       checkFaint(
         all: Ink(p.all, _w),
-        kept: withoutLines(Ink(p.lines, _w), keptOf(Ink(p.all, _w), dark, 0.2)),
+        kept: withoutLines(
+          Ink(p.lines, _w),
+          keptOf(Ink(p.all, _w), dark, 0.2),
+          const [Rect.fromLTRB(100, 30, 300, 70), _marker],
+        ),
         faint: dark,
         strength: 0.2,
       ),
@@ -194,6 +198,17 @@ void main() {
       checkKeptPlaces(k, const [Rect.fromLTRB(100, 30, 300, 70)]),
       isNotEmpty,
     );
+  });
+
+  test('the light rim of a line is no kept ink; a marker\'s is', () {
+    const places = [Rect.fromLTRB(100, 30, 300, 70), _marker];
+    final p = _page();
+    final k = keptOf(Ink(p.all, _w), Ink(p.faint, _w), 0.2);
+    _Page.box(p.lines, const Rect.fromLTRB(20, 165, 380, 166), 12);
+    expect(withoutLines(Ink(p.lines, _w), k, places).at, p.kept);
+    final weak = Uint8List.fromList(k.at);
+    _Page.box(weak, const Rect.fromLTRB(190, 240, 200, 250), 244);
+    expect(withoutLines(Ink(p.lines, _w), Ink(weak, _w), places).at, p.kept);
   });
 
   test('two drawings of one page: a mark moved, gone or added is found; '
