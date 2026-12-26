@@ -447,6 +447,19 @@ void main() {
       });
     }
 
+    test('an id that is a path, with the address that goes with it', () async {
+      await refused(
+        () => publish(
+          6,
+          ['qunbul'],
+          change: first({
+            'id': '../x',
+            'url': 'https://altibyan.app/mirror/packs/pages-../x-v1.zip',
+          }),
+        ),
+      );
+    });
+
     test('the same riwaya twice', () async {
       await refused(() => publish(6, ['qunbul', 'qunbul']));
     });
@@ -563,6 +576,7 @@ void main() {
       await publish(1, ['sousi', 'warsh', 'ruways']);
       final app = await start();
       expect(ServerRiwayat.list?.serial, 1);
+      expect(ServerRiwayat.list!.riwayat, isEmpty);
       await same(app);
     });
 
