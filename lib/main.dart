@@ -469,6 +469,7 @@ void _startKhatma(ProviderContainer container) {
 
   Future<void> open(Uri? link) async {
     if (link == null) return;
+    container.read(linkArrivedProvider).value = DateTime.now();
     // Google Assistant's «open app feature»: the shortcut's own link.
     final uri = assistantFeatureLink(link) ?? link;
     if (uri.queryParameters.containsKey('homeWidget')) {
@@ -593,6 +594,7 @@ void _startKhatma(ProviderContainer container) {
   // A download's notification opens the Downloads screen, which only
   // shows them: it never queues anything.
   container.read(backgroundDownloadsProvider).onNotificationTap = () async {
+    container.read(linkArrivedProvider).value = DateTime.now();
     container.read(launchTargetProvider).value = true;
     await container.read(appRouterReadyProvider).future;
     unawaited(openOverHome(container.read(appRouterProvider), '/downloads'));

@@ -4366,7 +4366,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewDone.
   ///
   /// In ar, this message translates to:
-  /// **'حسنا'**
+  /// **'حسنًا'**
   String get whatsNewDone;
 
   /// No description provided for @newOneVerse.
@@ -8990,173 +8990,257 @@ abstract class AppLocalizations {
   /// **'أخّرها'**
   String get fasilMoveDown;
 
-  /// No description provided for @whatsNewBuild.
-  ///
-  /// In ar, this message translates to:
-  /// **'التحديث {build}'**
-  String whatsNewBuild(String build);
-
   /// No description provided for @whatsNewIntro.
   ///
   /// In ar, this message translates to:
   /// **'ما أضفناه وحسّنّاه في التحديثات الأخيرة.'**
   String get whatsNewIntro;
 
-  /// No description provided for @wn42Fawasil.
+  /// No description provided for @whatsNewTry.
   ///
   /// In ar, this message translates to:
-  /// **'فواصل على ذوقك'**
-  String get wn42Fawasil;
+  /// **'جرّبها'**
+  String get whatsNewTry;
 
-  /// No description provided for @wn42FawasilBody.
+  /// No description provided for @wn210RiwayatTitle.
   ///
   /// In ar, this message translates to:
-  /// **'لكل فاصل شكله وخامته ولونه، وتتسع الصفحة لثمانية فواصل؛ فإن أضفت تاسعًا عرضنا عليك نقل أحدها أو حذفه.'**
-  String get wn42FawasilBody;
+  /// **'{count, plural, one{رواية جديدة} two{روايتان جديدتان} other{روايات جديدة}}'**
+  String wn210RiwayatTitle(int count);
 
-  /// No description provided for @wn42Index.
+  /// No description provided for @wn210RiwayatBody.
   ///
   /// In ar, this message translates to:
-  /// **'الفواصل في الفهرس'**
-  String get wn42Index;
+  /// **'{count, plural, one{مصحف رواية {names} متاح الآن في التطبيق. نزّله واختره من قائمة المصاحف.} two{مصحفا روايتي {names} متاحان الآن في التطبيق. نزّلهما واخترهما من قائمة المصاحف.} other{مصاحف روايات {names} متاحة الآن في التطبيق. نزّل ما تريده منها واختره من قائمة المصاحف.}}'**
+  String wn210RiwayatBody(int count, String names);
 
-  /// No description provided for @wn42IndexBody.
+  /// No description provided for @wn210RiwayaSusi.
   ///
   /// In ar, this message translates to:
-  /// **'انقل أي فاصل إلى سورة وآية أو إلى صفحة، وأعد تسميته أو ترتيبه، واحذفه مع إمكان التراجع.'**
-  String get wn42IndexBody;
+  /// **'السوسي عن أبي عمرو'**
+  String get wn210RiwayaSusi;
 
-  /// No description provided for @wn42Ribbons.
+  /// No description provided for @wn210RiwayaBazzi.
   ///
   /// In ar, this message translates to:
-  /// **'أشرطة في الهامش'**
-  String get wn42Ribbons;
+  /// **'البزي عن ابن كثير'**
+  String get wn210RiwayaBazzi;
 
-  /// No description provided for @wn42RibbonsBody.
+  /// No description provided for @wn210RiwayaQunbul.
   ///
   /// In ar, this message translates to:
-  /// **'تتدلى الأشرطة في هامش الصفحة بجوار النص كشريط المصحف، ولا تغطي سطرًا أبدًا.'**
-  String get wn42RibbonsBody;
+  /// **'قنبل عن ابن كثير'**
+  String get wn210RiwayaQunbul;
 
-  /// No description provided for @wn42Speed.
+  /// No description provided for @wn210RiwayaBazziQunbul.
   ///
   /// In ar, this message translates to:
-  /// **'تقليب أسلس'**
-  String get wn42Speed;
+  /// **'البزي وقنبل عن ابن كثير'**
+  String get wn210RiwayaBazziQunbul;
 
-  /// No description provided for @wn42SpeedBody.
+  /// No description provided for @wn210RiwayaKhalaf.
   ///
   /// In ar, this message translates to:
-  /// **'صار تقليب الصفحات أخف وأسرع، وتنفتح الصفحة من الفهرس ومن الشاشة الرئيسية في الحال.'**
-  String get wn42SpeedBody;
+  /// **'خلف عن حمزة'**
+  String get wn210RiwayaKhalaf;
 
-  /// No description provided for @wn42Crash.
+  /// No description provided for @wn210RiwayaHisham.
   ///
   /// In ar, this message translates to:
-  /// **'تقارير أعطال مجهولة الهوية'**
-  String get wn42Crash;
+  /// **'هشام عن ابن عامر'**
+  String get wn210RiwayaHisham;
 
-  /// No description provided for @wn42CrashBody.
+  /// No description provided for @wn210RecitersTitle.
   ///
   /// In ar, this message translates to:
-  /// **'بإذنك وحده: تقارير لا تحمل اسمك ولا جهازك ولا ما تكتبه، تعيننا على إصلاح الأخطاء أسرع، ويمكنك تغييرها من الإعدادات.'**
-  String get wn42CrashBody;
+  /// **'{count, plural, one{قارئ جديد} two{قارئان جديدان} other{قرّاء جدد}}'**
+  String wn210RecitersTitle(int count);
 
-  /// No description provided for @wn41Hifz.
+  /// No description provided for @wn210RecitersBody.
   ///
   /// In ar, this message translates to:
-  /// **'وضع الحفظ'**
-  String get wn41Hifz;
+  /// **'{count, plural, one{تلاوة مرتلة جديدة برواية حفص عن عاصم.} two{تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.} other{تلاوات مرتلة جديدة برواية حفص عن عاصم.}}'**
+  String wn210RecitersBody(int count);
 
-  /// No description provided for @wn41HifzBody.
+  /// No description provided for @wn210RecitersSheikh.
   ///
   /// In ar, this message translates to:
-  /// **'يخفي المصحف الكلمات لتستظهرها، بخمسة أنماط للإخفاء، وتنكشف الكلمة بلمسة أو مع تلاوتك.'**
-  String get wn41HifzBody;
+  /// **'الشيخ {name}'**
+  String wn210RecitersSheikh(String name);
 
-  /// No description provided for @wn41Group.
+  /// No description provided for @wn210RecitersListen.
   ///
   /// In ar, this message translates to:
-  /// **'الختمة الجماعية'**
-  String get wn41Group;
+  /// **'استمع الآن'**
+  String get wn210RecitersListen;
 
-  /// No description provided for @wn41GroupBody.
+  /// No description provided for @wn210Hidden.
   ///
   /// In ar, this message translates to:
-  /// **'أنشئ ختمة وشارك رابطها، فيختار كل مشارك جزءًا باسمه، بلا حساب ولا بريد.'**
-  String get wn41GroupBody;
+  /// **'إخفاء كامل عند الحفظ'**
+  String get wn210Hidden;
 
-  /// No description provided for @wn41Report.
+  /// No description provided for @wn210HiddenBody.
   ///
   /// In ar, this message translates to:
-  /// **'التقرير الأسبوعي'**
-  String get wn41Report;
+  /// **'عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.'**
+  String get wn210HiddenBody;
 
-  /// No description provided for @wn41ReportBody.
+  /// No description provided for @wn210Writing.
   ///
   /// In ar, this message translates to:
-  /// **'دقائق قراءتك واستماعك وصفحات أسبوعك وتقدّم ختماتك، بملاحظات هادئة لا تقارن بين الأسابيع.'**
-  String get wn41ReportBody;
+  /// **'أسطر للكتابة ونص باهت'**
+  String get wn210Writing;
 
-  /// No description provided for @wn41Sync.
+  /// No description provided for @wn210WritingBody.
   ///
   /// In ar, this message translates to:
-  /// **'المزامنة بين أجهزتك'**
-  String get wn41Sync;
+  /// **'في أوضاع الإخفاء: أسطر مكان الكلمات المخفية، أو نص باهت جدًا تكتب فوقه.'**
+  String get wn210WritingBody;
 
-  /// No description provided for @wn41SyncBody.
+  /// No description provided for @wn210Print.
   ///
   /// In ar, this message translates to:
-  /// **'تنتقل فواصلك وختماتك ومسبحتك وإعداداتك بين أجهزتك عبر iCloud أو Google Drive الخاص بك، دون خادم لتبيان.'**
-  String get wn41SyncBody;
+  /// **'الطباعة وملفات PDF'**
+  String get wn210Print;
 
-  /// No description provided for @wn41Watch.
+  /// No description provided for @wn210PrintBody.
   ///
   /// In ar, this message translates to:
-  /// **'الساعة'**
-  String get wn41Watch;
+  /// **'اطبع صفحة أو سورة أو جزءًا أو حزبًا، أو احفظها في ملف PDF.'**
+  String get wn210PrintBody;
 
-  /// No description provided for @wn41WatchBody.
+  /// No description provided for @wn210Hold.
   ///
   /// In ar, this message translates to:
-  /// **'ورد اليوم والمسبحة على Apple Watch وWear OS، مع إضافات لواجهة الساعة.'**
-  String get wn41WatchBody;
+  /// **'مشاركة السورة والجزء والحزب'**
+  String get wn210Hold;
 
-  /// No description provided for @wn41Video.
+  /// No description provided for @wn210HoldBody.
   ///
   /// In ar, this message translates to:
-  /// **'المشاركة مقطعًا مرئيًا'**
-  String get wn41Video;
+  /// **'اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.'**
+  String get wn210HoldBody;
 
-  /// No description provided for @wn41VideoBody.
+  /// No description provided for @wn210Irab.
   ///
   /// In ar, this message translates to:
-  /// **'شارك آيات بتلاوة القارئ الذي تختاره في مقطع رأسي يُصنع على جهازك، بلا موسيقى ولا مؤثرات.'**
-  String get wn41VideoBody;
+  /// **'الإعراب والصرف'**
+  String get wn210Irab;
 
-  /// No description provided for @wn41A11y.
+  /// No description provided for @wn210IrabBody.
   ///
   /// In ar, this message translates to:
-  /// **'إمكانية الوصول'**
-  String get wn41A11y;
+  /// **'تعرض شاشة الكلمة الآن إعرابها وصرفها.'**
+  String get wn210IrabBody;
 
-  /// No description provided for @wn41A11yBody.
+  /// No description provided for @wn210Khatmas.
   ///
   /// In ar, this message translates to:
-  /// **'تقليل الحركة، وقراءة رقم الآية لقارئ الشاشة، ونص أكبر حتى الضعف دون تداخل.'**
-  String get wn41A11yBody;
+  /// **'أكثر من ختمة معًا'**
+  String get wn210Khatmas;
 
-  /// No description provided for @wn40Tasbih.
+  /// No description provided for @wn210KhatmasBody.
   ///
   /// In ar, this message translates to:
-  /// **'المسبحة'**
-  String get wn40Tasbih;
+  /// **'ابدأ أكثر من ختمة، وتابعها كلها في وقت واحد.'**
+  String get wn210KhatmasBody;
 
-  /// No description provided for @wn40TasbihBody.
+  /// No description provided for @wn210Cumulative.
   ///
   /// In ar, this message translates to:
-  /// **'زر التصفير والضغط المطوّل يستجيبان كما ينبغي، ولكل ذكر من الأذكار المعدّة وصف قصير.'**
-  String get wn40TasbihBody;
+  /// **'تكرار تراكمي للحفظ'**
+  String get wn210Cumulative;
+
+  /// No description provided for @wn210CumulativeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُضاف إلى التكرار آية بعد آية، ويُعاد معها ما سبقها.'**
+  String get wn210CumulativeBody;
+
+  /// No description provided for @wn205Quarter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربع الحزب أعلى الصفحة'**
+  String get wn205Quarter;
+
+  /// No description provided for @wn205QuarterBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر أعلى صفحة المصحف رقم الحزب والربع الذي تقرأ فيه، في كل المصاحف.'**
+  String get wn205QuarterBody;
+
+  /// No description provided for @wn205Place.
+  ///
+  /// In ar, this message translates to:
+  /// **'موضع قراءتك محفوظ'**
+  String get wn205Place;
+
+  /// No description provided for @wn205PlaceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يغيّره البحث ولا الفهرس ولا الروابط. وبعد أي انتقال يظهر شريط فيه «ارجع لموضعي» و«تابع من هنا».'**
+  String get wn205PlaceBody;
+
+  /// No description provided for @wn205Services.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمات الآية أقصر وأوضح'**
+  String get wn205Services;
+
+  /// No description provided for @wn205ServicesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأهم أولًا في أزرار متجاورة، ثم الفواصل، والباقي في «المزيد» و«مشاركة».'**
+  String get wn205ServicesBody;
+
+  /// No description provided for @wn205Glow.
+  ///
+  /// In ar, this message translates to:
+  /// **'إطار ذهبي حول الآية'**
+  String get wn205Glow;
+
+  /// No description provided for @wn205GlowBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية التي تصل إليها من البحث أو من رابط أو فاصل يحيط بها إطار ذهبي، ويزول بأول لمسة.'**
+  String get wn205GlowBody;
+
+  /// No description provided for @wn205Zoom.
+  ///
+  /// In ar, this message translates to:
+  /// **'أزرار تكبير الصفحة'**
+  String get wn205Zoom;
+
+  /// No description provided for @wn205ZoomBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات.'**
+  String get wn205ZoomBody;
+
+  /// No description provided for @wn205ZoomBodyMac.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.'**
+  String get wn205ZoomBodyMac;
+
+  /// No description provided for @wn205ZoomBodyCtrl.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: Ctrl مع + أو − أو 0.'**
+  String get wn205ZoomBodyCtrl;
+
+  /// No description provided for @wn205Fixes.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصلاحات وتحسينات'**
+  String get wn205Fixes;
+
+  /// No description provided for @wn205FixesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.'**
+  String get wn205FixesBody;
 
   /// No description provided for @khatmaPlansLoadFailed.
   ///
@@ -9169,66 +9253,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اللون {n} من {count}'**
   String fasilColorOption(int n, int count);
-
-  /// No description provided for @wn42Night.
-  ///
-  /// In ar, this message translates to:
-  /// **'ليلي وأسود متمايزان'**
-  String get wn42Night;
-
-  /// No description provided for @wn42NightBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'صار الوضعان الليلي والأسود مختلفين بوضوح، والأسود أسود خالص يناسب شاشات OLED.'**
-  String get wn42NightBody;
-
-  /// No description provided for @wn42Kahf.
-  ///
-  /// In ar, this message translates to:
-  /// **'تذكير سورة الكهف'**
-  String get wn42Kahf;
-
-  /// No description provided for @wn42KahfBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'تذكير يوم الجمعة بقراءة سورة الكهف، مفعّل افتراضيًا ويمكنك إيقافه من الإعدادات.'**
-  String get wn42KahfBody;
-
-  /// No description provided for @wn42Voice.
-  ///
-  /// In ar, this message translates to:
-  /// **'اختصارات Siri وGoogle Assistant'**
-  String get wn42Voice;
-
-  /// No description provided for @wn42VoiceBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'افتح المصحف أو ورد اليوم أو المسبحة بصوتك.'**
-  String get wn42VoiceBody;
-
-  /// No description provided for @wn42Live.
-  ///
-  /// In ar, this message translates to:
-  /// **'التلاوة على شاشة القفل'**
-  String get wn42Live;
-
-  /// No description provided for @wn42LiveBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'نشاط مباشر وجزيرة ديناميكية على iPhone يعرضان التلاوة وتقدّم السورة، مع الانتقال إلى الآية السابقة والتالية.'**
-  String get wn42LiveBody;
-
-  /// No description provided for @wn42Desktop.
-  ///
-  /// In ar, this message translates to:
-  /// **'تبيان على Windows وLinux'**
-  String get wn42Desktop;
-
-  /// No description provided for @wn42DesktopBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'تطبيقان لسطح المكتب، يُنزَّلان من موقع تبيان.'**
-  String get wn42DesktopBody;
 
   /// No description provided for @widgetListen.
   ///
