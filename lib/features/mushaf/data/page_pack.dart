@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/settings/app_settings.dart';
 import '../../../core/net/server.dart';
+import 'server_riwayat.dart';
 
 /// How a pack's zip is laid out.
 enum PackFormat {
@@ -232,7 +233,9 @@ class PagePackSpec {
   /// Every pack the app can download. The riwaya packs must be here: the
   /// background downloader drops progress and never installs a finished
   /// download whose id is missing from this list.
-  static final all = [
+  static List<PagePackSpec> get all => [..._builtIn, ...ServerRiwayat.packs];
+
+  static final _builtIn = [
     madina1441,
     madina1405,
     shamarly,
@@ -242,9 +245,11 @@ class PagePackSpec {
     sousi,
     shubah,
     semantic,
-    for (final e in MushafEdition.values) ?of(e).update,
+    for (final r in [warsh, qalun, douri, sousi, shubah]) ?r.update,
   ];
 
+  /// The pack of [edition]. One of the server's that is neither offered nor
+  /// on the device has a name only: nothing shows it or downloads it.
   static PagePackSpec of(MushafEdition edition) => switch (edition) {
     MushafEdition.madina1441 => madina1441,
     MushafEdition.madina1405 => madina1405,
@@ -254,6 +259,18 @@ class PagePackSpec {
     MushafEdition.douri => douri,
     MushafEdition.sousi => sousi,
     MushafEdition.shubah => shubah,
+    MushafEdition.bazzi ||
+    MushafEdition.qunbul ||
+    MushafEdition.khalaf ||
+    MushafEdition.hisham =>
+      ServerRiwayat.of(edition)?.spec ??
+          PagePackSpec(
+            id: 'pages-${edition.name}',
+            url: '',
+            sha256: '',
+            bytes: 0,
+            format: PackFormat.svgXz,
+          ),
   };
 }
 

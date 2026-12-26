@@ -14,8 +14,9 @@ enum ModeSetting { system, light, white, night, black }
 enum LanguageSetting { system, ar, en }
 
 /// Mushaf edition shown in the page view: the two Madina prints and the
-/// Shamarly (Egyptian) print in the riwaya of Hafs, and the KFGQPC Madina
-/// mushafs of five other riwayat.
+/// Shamarly (Egyptian) print in the riwaya of Hafs, the KFGQPC Madina
+/// mushafs of five other riwayat, and the riwayat that come from the server
+/// after a release ([MushafEditionPages.fromServer]).
 enum MushafEdition {
   madina1441,
   madina1405,
@@ -25,12 +26,27 @@ enum MushafEdition {
   douri,
   sousi,
   shubah,
+  bazzi,
+  qunbul,
+  khalaf,
+  hisham,
 }
 
 /// The riwaya an edition is printed in. Verse numbers follow the riwaya's
 /// own count; tafsir, translation and bookmarks use Hafs numbers, reached
 /// through each riwaya's verse map.
-enum Riwaya { hafs, warsh, qalun, douri, sousi, shubah }
+enum Riwaya {
+  hafs,
+  warsh,
+  qalun,
+  douri,
+  sousi,
+  shubah,
+  bazzi,
+  qunbul,
+  khalaf,
+  hisham,
+}
 
 extension MushafEditionPages on MushafEdition {
   /// Pages of the printed mushaf, numbered from 1. Shamarly: page 1 is the
@@ -43,11 +59,26 @@ extension MushafEditionPages on MushafEdition {
     MushafEdition.douri => Riwaya.douri,
     MushafEdition.sousi => Riwaya.sousi,
     MushafEdition.shubah => Riwaya.shubah,
+    MushafEdition.bazzi => Riwaya.bazzi,
+    MushafEdition.qunbul => Riwaya.qunbul,
+    MushafEdition.khalaf => Riwaya.khalaf,
+    MushafEdition.hisham => Riwaya.hisham,
     _ => Riwaya.hafs,
   };
 
   /// A riwaya other than Hafs, numbered by its own count.
   bool get isRiwaya => riwaya != Riwaya.hafs;
+
+  /// Not in this version of the app: shown only when the signed list on our
+  /// server offers it or its pack is on the device (`availableEditionsProvider`).
+  /// Never list [MushafEdition.values] to the reader.
+  bool get fromServer => switch (this) {
+    MushafEdition.bazzi ||
+    MushafEdition.qunbul ||
+    MushafEdition.khalaf ||
+    MushafEdition.hisham => true,
+    _ => false,
+  };
 
   /// Drawn from KFGQPC's SVG page artwork (the new Madina edition and the
   /// riwaya editions).

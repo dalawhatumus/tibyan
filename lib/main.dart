@@ -54,7 +54,6 @@ import 'core/review/review_prompt.dart';
 import 'core/router/app_router.dart';
 import 'core/ui/desktop_window.dart';
 import 'core/update/windows_updater.dart';
-import 'core/settings/app_settings.dart' show MushafEdition;
 import 'core/settings/settings_controller.dart';
 import 'core/theme/theme_registry.dart';
 import 'features/audio/background_recitations.dart';
@@ -197,17 +196,24 @@ Future<void> main([List<String> args = const []]) async {
     ..read(backgroundModelDownloadProvider)
     ..read(backgroundRecitationsProvider)
     ..read(adhanDownloadsProvider);
+  // The riwayat of the last good list, before a finished download of one
+  // of them is looked for.
+  final riwayat = container.read(riwayaListServiceProvider);
+  await riwayat.loadCached();
+  // An older riwaya pack is read until its small update lands.
+  Future<void> updatePacks() =>
+      container.read(backgroundPacksProvider).updateInstalled({
+        for (final e in container.read(availableEditionsProvider))
+          PagePackSpec.of(e): editionName(l, e),
+      });
   unawaited(
     container
         .read(backgroundPacksProvider)
         .start()
         .then((_) async {
           container.read(packInstallsProvider.notifier).changed();
-          // An older riwaya pack is read until its small update lands.
-          await container.read(backgroundPacksProvider).updateInstalled({
-            for (final e in MushafEdition.values)
-              PagePackSpec.of(e): editionName(l, e),
-          });
+          await updatePacks();
+          if (await riwayat.refresh()) await updatePacks();
         })
         .catchError((_) {}),
   );

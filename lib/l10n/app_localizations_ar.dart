@@ -2171,6 +2171,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editionShubah => 'مصحف المدينة برواية شعبة عن عاصم';
 
   @override
+  String get editionBazzi => 'مصحف المدينة برواية البزي عن ابن كثير';
+
+  @override
+  String get editionQunbul => 'مصحف المدينة برواية قنبل عن ابن كثير';
+
+  @override
+  String get editionKhalaf => 'المصحف برواية خلف عن حمزة';
+
+  @override
+  String get editionHisham => 'المصحف برواية هشام عن ابن عامر';
+
+  @override
   String get riwayaWarsh => 'رواية ورش عن نافع';
 
   @override
@@ -2184,6 +2196,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get riwayaShubah => 'رواية شعبة عن عاصم';
+
+  @override
+  String get riwayaBazzi => 'رواية البزي عن ابن كثير';
+
+  @override
+  String get riwayaQunbul => 'رواية قنبل عن ابن كثير';
+
+  @override
+  String get riwayaKhalaf => 'رواية خلف عن حمزة';
+
+  @override
+  String get riwayaHisham => 'رواية هشام عن ابن عامر';
+
+  @override
+  String get newBadge => 'جديد';
 
   @override
   String get riwayatTitle => 'مصاحف الروايات';

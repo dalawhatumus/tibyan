@@ -2131,6 +2131,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editionShubah => 'Madina Mushaf: Shu\'bah from Asim';
 
   @override
+  String get editionBazzi => 'Madina Mushaf: al-Bazzi from Ibn Kathir';
+
+  @override
+  String get editionQunbul => 'Madina Mushaf: Qunbul from Ibn Kathir';
+
+  @override
+  String get editionKhalaf => 'Mushaf: Khalaf from Hamza';
+
+  @override
+  String get editionHisham => 'Mushaf: Hisham from Ibn Amir';
+
+  @override
   String get riwayaWarsh => 'Warsh from Nafi';
 
   @override
@@ -2144,6 +2156,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get riwayaShubah => 'Shu\'bah from Asim';
+
+  @override
+  String get riwayaBazzi => 'al-Bazzi from Ibn Kathir';
+
+  @override
+  String get riwayaQunbul => 'Qunbul from Ibn Kathir';
+
+  @override
+  String get riwayaKhalaf => 'Khalaf from Hamza';
+
+  @override
+  String get riwayaHisham => 'Hisham from Ibn Amir';
+
+  @override
+  String get newBadge => 'New';
 
   @override
   String get riwayatTitle => 'Other riwayat';

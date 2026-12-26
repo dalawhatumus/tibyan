@@ -3620,6 +3620,30 @@ abstract class AppLocalizations {
   /// **'مصحف المدينة برواية شعبة عن عاصم'**
   String get editionShubah;
 
+  /// No description provided for @editionBazzi.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية البزي عن ابن كثير'**
+  String get editionBazzi;
+
+  /// No description provided for @editionQunbul.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية قنبل عن ابن كثير'**
+  String get editionQunbul;
+
+  /// No description provided for @editionKhalaf.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف برواية خلف عن حمزة'**
+  String get editionKhalaf;
+
+  /// No description provided for @editionHisham.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف برواية هشام عن ابن عامر'**
+  String get editionHisham;
+
   /// No description provided for @riwayaWarsh.
   ///
   /// In ar, this message translates to:
@@ -3649,6 +3673,36 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'رواية شعبة عن عاصم'**
   String get riwayaShubah;
+
+  /// No description provided for @riwayaBazzi.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية البزي عن ابن كثير'**
+  String get riwayaBazzi;
+
+  /// No description provided for @riwayaQunbul.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية قنبل عن ابن كثير'**
+  String get riwayaQunbul;
+
+  /// No description provided for @riwayaKhalaf.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية خلف عن حمزة'**
+  String get riwayaKhalaf;
+
+  /// No description provided for @riwayaHisham.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية هشام عن ابن عامر'**
+  String get riwayaHisham;
+
+  /// No description provided for @newBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get newBadge;
 
   /// No description provided for @riwayatTitle.
   ///

@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../core/db/content_database.dart';
+import 'pack_ink_fixes.dart';
 import 'riwaya_quarters.dart';
 
 /// A verse identified by surah and number, in some riwaya's count.
@@ -97,8 +98,11 @@ class RiwayaData {
     required this.polygonsByPage,
     required this.linesByPage,
     this.wordBoxesByPage = const {},
+    this.packQuarterStarts = const [],
+    this.inkFixes = const {},
   }) {
-    final quarterStarts = riwayaQuarterStarts(id) ?? const <(int, int)>[];
+    // A riwaya built into the app keeps the app's own table.
+    final quarterStarts = riwayaQuarterStarts(id) ?? packQuarterStarts;
     var quarter = 0;
     for (var i = 0; i < verses.length; i++) {
       final v = verses[i];
@@ -152,6 +156,13 @@ class RiwayaData {
   /// tools/build_riwaya_word_boxes.py). Empty for a pack built before the
   /// word boxes (v1).
   final Map<int, Map<(int, int, int), Rect>> wordBoxesByPage;
+
+  /// First verse of each hizb quarter as the pack gives it (`quarters`):
+  /// used for a riwaya the app has no table of ([riwayaQuarterStarts]).
+  final List<(int, int)> packQuarterStarts;
+
+  /// The pack's ink fixes (`ink_fixes.json.xz`), by page (edition/page).
+  final Map<String, String> inkFixes;
   final _index = <RiwayaKey, int>{};
 
   /// The hizb quarter of each verse, as [verses]; 0 when not known.
@@ -391,9 +402,13 @@ class RiwayaData {
     (v[3] as num).toDouble(),
   );
 
-  /// Parses the pack's `riwaya.json`, and its `words.json` when the pack
-  /// has one.
-  static RiwayaData parse(String json, [String? wordsJson]) {
+  /// Parses the pack's `riwaya.json`, and its `words.json` and
+  /// `ink_fixes.json` when the pack has them.
+  static RiwayaData parse(
+    String json, [
+    String? wordsJson,
+    String? inkFixesJson,
+  ]) {
     final d = jsonDecode(json) as Map<String, dynamic>;
     final grid = d['grid'] as List<dynamic>;
     final opening = d['opening'] as List<dynamic>;
@@ -451,6 +466,13 @@ class RiwayaData {
       ],
       polygonsByPage: polygons,
       linesByPage: lines,
+      packQuarterStarts: [
+        for (final q in (d['quarters'] as List<dynamic>?) ?? const [])
+          ((q as List<dynamic>)[0] as int, q[1] as int),
+      ],
+      inkFixes: inkFixesJson == null
+          ? const {}
+          : parsePackInkFixes(jsonDecode(inkFixesJson), d['id'] as String),
     );
     if (wordsJson == null) return data;
     return RiwayaData(
@@ -469,6 +491,8 @@ class RiwayaData {
       polygonsByPage: data.polygonsByPage,
       linesByPage: data.linesByPage,
       wordBoxesByPage: parseWordBoxes(wordsJson, data),
+      packQuarterStarts: data.packQuarterStarts,
+      inkFixes: data.inkFixes,
     );
   }
 
@@ -502,16 +526,19 @@ class RiwayaData {
     return out;
   }
 
-  /// Reads and parses `riwaya.json.xz`, and `words.json.xz` when the pack
-  /// has it (packs v2), from an installed pack, off the UI thread.
+  /// Reads and parses `riwaya.json.xz`, and `words.json.xz` (packs v2) and
+  /// `ink_fixes.json.xz` when the pack has them, from an installed pack,
+  /// off the UI thread.
   static Future<RiwayaData> load(Directory packDir) {
     final path = p.join(packDir.path, 'riwaya.json.xz');
     final wordsPath = p.join(packDir.path, 'words.json.xz');
+    final fixesPath = p.join(packDir.path, 'ink_fixes.json.xz');
     return Isolate.run(() {
       String read(String path) =>
           utf8.decode(XZDecoder().decodeBytes(File(path).readAsBytesSync()));
-      final words = File(wordsPath).existsSync() ? read(wordsPath) : null;
-      return parse(read(path), words);
+      String? ifThere(String path) =>
+          File(path).existsSync() ? read(path) : null;
+      return parse(read(path), ifThere(wordsPath), ifThere(fixesPath));
     });
   }
 }
