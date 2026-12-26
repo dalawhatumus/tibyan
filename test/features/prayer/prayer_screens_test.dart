@@ -12,6 +12,7 @@ import 'package:tibyan/features/prayer/data/adhan_downloads.dart';
 import 'package:tibyan/features/prayer/domain/prayer_settings.dart';
 import 'package:tibyan/features/prayer/presentation/adhan_library_screen.dart';
 import 'package:tibyan/features/prayer/presentation/adhan_screen.dart';
+import 'package:tibyan/features/prayer/presentation/prayer_alert_sheet.dart';
 import 'package:tibyan/features/prayer/presentation/prayer_settings_screen.dart';
 import 'package:tibyan/features/prayer/presentation/prayer_times_screen.dart';
 import 'package:tibyan/features/prayer/prayer_providers.dart';
@@ -134,6 +135,82 @@ void main() {
         expectCompleteText(tester, find.text(l.adhanLibraryTitle), log: true);
         expect(tester.takeException(), isNull);
       });
+    }
+  }
+
+  for (final lang in ['ar', 'en']) {
+    for (final scale in [1.0, 2.0]) {
+      for (final width in [360.0, 412.0]) {
+        testWidgets(
+          'adhan length checkmarks and labels: $lang, $width, $scale',
+          (tester) async {
+            await setUpScreen(
+              tester,
+              Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () =>
+                        showPrayerAlertSheet(context, PrayerKind.fajr),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+              lang: lang,
+              textScale: scale,
+              width: width,
+            );
+            await tester.tap(find.text('Open'));
+            await settle(tester);
+            await tester.tap(find.byKey(const ValueKey('prayer-mode-custom')));
+            await settle(tester);
+            final sheet = find.byType(PrayerAlertSheet);
+            final l = AppLocalizations.of(tester.element(sheet));
+            for (final (id, label) in [
+              ('short', l.adhanShort),
+              ('full', l.adhanFull),
+              ('general', l.prayerSameAsGeneral),
+            ]) {
+              final chip = find.byKey(ValueKey('prayer-own-length-$id'));
+              await tester.ensureVisible(chip);
+              await tester.pumpAndSettle();
+              await tester.tap(chip);
+              await tester.pumpAndSettle();
+              final mark = find.descendant(
+                of: chip,
+                matching: find.byIcon(Icons.check),
+              );
+              expect(
+                mark,
+                findsOneWidget,
+                reason: '$id must show its checkmark',
+              );
+              expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+              expect(
+                tester.getRect(chip).contains(tester.getCenter(mark)),
+                isTrue,
+              );
+              expectCompleteText(
+                tester,
+                find.descendant(of: chip, matching: find.text(label)),
+              );
+              for (final other in [
+                'short',
+                'full',
+                'general',
+              ].where((v) => v != id)) {
+                expect(
+                  find.descendant(
+                    of: find.byKey(ValueKey('prayer-own-length-$other')),
+                    matching: find.byIcon(Icons.check),
+                  ),
+                  findsNothing,
+                );
+              }
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
     }
   }
 

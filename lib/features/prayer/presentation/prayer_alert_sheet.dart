@@ -234,35 +234,47 @@ class PrayerAlertSheet extends ConsumerWidget {
                             'prayer-own-length-${len?.name ?? 'general'}',
                           ),
                           materialTapTargetSize: MaterialTapTargetSize.padded,
-                          // Reserve a predictable width during the chip's
-                          // initial height measurement for its wrapping label.
-                          showCheckmark: len == AdhanLength.short
-                              ? false
-                              : null,
-                          padding: len == AdhanLength.short
-                              ? const EdgeInsets.symmetric(horizontal: 8)
-                              : null,
-                          labelPadding: len == AdhanLength.short
-                              ? EdgeInsets.zero
-                              : null,
-                          label: len == AdhanLength.short
-                              ? Builder(
-                                  builder: (context) => DefaultTextStyle(
-                                    style: DefaultTextStyle.of(context).style,
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        maxWidth: (constraints.maxWidth - 16)
-                                            .clamp(0.0, double.infinity),
-                                      ),
-                                      child: Text(l.adhanShort),
-                                    ),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          labelPadding: EdgeInsets.zero,
+                          // Measure the checkmark with the label so it cannot
+                          // take width away after the chip measures its height.
+                          showCheckmark: false,
+                          label: Builder(
+                            builder: (context) {
+                              final style = DefaultTextStyle.of(context).style;
+                              return ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: (constraints.maxWidth - 16).clamp(
+                                    0.0,
+                                    double.infinity,
                                   ),
-                                )
-                              : Text(
-                                  len == null
-                                      ? l.prayerSameAsGeneral
-                                      : l.adhanFull,
                                 ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (own.length == len) ...[
+                                      Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color: style.color,
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Flexible(
+                                      child: DefaultTextStyle(
+                                        style: style,
+                                        child: Text(switch (len) {
+                                          null => l.prayerSameAsGeneral,
+                                          AdhanLength.full => l.adhanFull,
+                                          AdhanLength.short => l.adhanShort,
+                                        }),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                           selected: own.length == len,
                           onSelected: (_) =>
                               setOwn(own.copyWith(length: () => len)),
