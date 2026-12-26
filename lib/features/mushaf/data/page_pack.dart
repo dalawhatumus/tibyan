@@ -206,8 +206,8 @@ class PagePackSpec {
   /// (tools/trace_print_pages.py), which holds pictures and no vectors.
   static final sousi = _riwaya(
     'sousi',
-    'd9e4ad01d83684aa9965172dafa5a4aaf1c0ba348e3299b26d900303328761ff',
-    87545641,
+    'bdf3eee84bf2f1b44d48c63461d453c0e4de3fea1053f7425f015d69d7823a4d',
+    87545593,
   );
   static final shubah = _riwaya(
     'shubah',
