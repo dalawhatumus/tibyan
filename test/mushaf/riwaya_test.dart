@@ -169,7 +169,7 @@ void main() {
     test('five riwayat, each its own pack on the mirror', () {
       final riwayat = [
         for (final e in MushafEdition.values)
-          if (e.isRiwaya) e,
+          if (e.isRiwaya && !e.fromServer) e,
       ];
       expect(riwayat.map((e) => e.riwaya.name), [
         'warsh',

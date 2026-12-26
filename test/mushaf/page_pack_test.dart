@@ -225,7 +225,7 @@ void main() {
   // The four riwaya packs were missing from PagePackSpec.all, so their
   // downloads showed no progress and were never installed.
   test('every edition\'s pack is known to the background downloader', () {
-    for (final e in MushafEdition.values) {
+    for (final e in MushafEdition.values.where((e) => !e.fromServer)) {
       final spec = PagePackSpec.of(e);
       expect(downloadablePackSpec(spec.id), same(spec), reason: e.name);
     }
@@ -367,7 +367,7 @@ void main() {
       // Al-Susi was first published as version 3: no older pack to update.
       expect(PagePackSpec.sousi.update, isNull);
       for (final e in MushafEdition.values.where(
-        (e) => e.isRiwaya && e != MushafEdition.sousi,
+        (e) => e.isRiwaya && !e.fromServer && e != MushafEdition.sousi,
       )) {
         final spec = PagePackSpec.of(e);
         final update = spec.update!;
