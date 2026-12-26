@@ -451,11 +451,14 @@ PageInteraction hiddenInteraction(
 
 /// One picture of a page, as raw RGBA.
 class PageShot {
-  PageShot(this.bytes, this.width, this.height, this.toScreen);
+  PageShot(this.bytes, this.width, this.height, this.ratio, this.toScreen);
 
   final ByteData bytes;
   final int width;
   final int height;
+
+  /// Pixels of the picture to one logical one.
+  final double ratio;
 
   /// A box in edition units to picture pixels.
   final Rect Function(Rect box) toScreen;
@@ -566,7 +569,7 @@ Future<PageShot> shootHidden(
     _places[place] = f;
   }
   final f = toScreen ?? _places[place];
-  return PageShot(bytes, w, h, (r) {
+  return PageShot(bytes, w, h, ratio, (r) {
     if (f == null) return Rect.zero;
     final s = f(r).shift(const Offset(6, 4));
     return Rect.fromLTRB(
@@ -791,7 +794,9 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
           ..scale(to.width / b.width, to.height / b.height)
           ..translate(-b.left, -b.top)
           ..drawPath(path, may)
-          ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height);
+          ..drawPath(path, rim..strokeWidth = 2.6 * b.height / to.height)
+          // The engine leaves a pixel out of a stroke here and there.
+          ..drawPath(path, rim..strokeWidth = 1.3 * b.height / to.height);
         if (clip == null) {
           if (edge != null) {
             final after = b.left + (edge + 1 - to.left) * b.width / to.width;
@@ -828,10 +833,22 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
     return d!;
   }))!;
   final line = Uint8List(w * h);
+  final k = shot.ratio;
   for (final rs in data.boxes.values) {
-    for (final r in rs) {
-      final (a, b) = maskLine(maskBox(shot.toScreen(r)));
-      final on = Rect.fromPoints(a, b).inflate(3);
+    for (final r in [...rs, ...cueMasks(rs)]) {
+      final word = shot.toScreen(r);
+      final (a, b) = maskLine(
+        maskBox(
+          Rect.fromLTRB(
+            word.left / k,
+            word.top / k,
+            word.right / k,
+            word.bottom / k,
+          ),
+        ),
+      );
+      // As thick as a logical pixel, its ends round.
+      final on = Rect.fromPoints(a * k, b * k).inflate(k / 2 + 1);
       for (
         var y = math.max(0, on.top.floor());
         y < math.min(h, on.bottom);
