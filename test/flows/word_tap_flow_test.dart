@@ -52,16 +52,6 @@ void main() {
   late Directory root;
   final riwayat = <MushafEdition, RiwayaData>{};
 
-  PagePackSpec specOf(MushafEdition e) => switch (e) {
-    MushafEdition.madina1441 => PagePackSpec.madina1441,
-    MushafEdition.madina1405 => PagePackSpec.madina1405,
-    MushafEdition.shamarly => PagePackSpec.shamarly,
-    MushafEdition.warsh => PagePackSpec.warsh,
-    MushafEdition.qalun => PagePackSpec.qalun,
-    MushafEdition.douri => PagePackSpec.douri,
-    MushafEdition.shubah => PagePackSpec.shubah,
-  };
-
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     db = ContentDatabase(
@@ -84,7 +74,7 @@ void main() {
     }
     root = Directory.systemTemp.createTempSync('taps');
     Directory pack(MushafEdition e) {
-      final dir = Directory(p.join(root.path, 'packs', specOf(e).id))
+      final dir = Directory(p.join(root.path, 'packs', PagePackSpec.of(e).id))
         ..createSync(recursive: true);
       File(p.join(dir.path, '.installed')).writeAsStringSync('test');
       return dir;
@@ -93,7 +83,9 @@ void main() {
     if (packs != null) {
       // Links and a copy of the glyph database: the packs are not touched.
       for (final e in MushafEdition.values) {
-        final from = Directory(p.join(packs, 'packs', specOf(e).id));
+        final from = Directory(p.join(packs, 'packs', PagePackSpec.of(e).id));
+        // A riwaya that only the server has.
+        if (!from.existsSync()) continue;
         final to = pack(e);
         for (final f in from.listSync().whereType<File>()) {
           final name = p.basename(f.path);
@@ -158,7 +150,12 @@ void main() {
         : AyahInfoDatabase(
             NativeDatabase(
               File(
-                p.join(root.path, 'packs', specOf(edition).id, 'ayahinfo.db'),
+                p.join(
+                  root.path,
+                  'packs',
+                  PagePackSpec.of(edition).id,
+                  'ayahinfo.db',
+                ),
               ),
             ),
           );
@@ -369,6 +366,7 @@ void main() {
           MushafEdition.warsh: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
           MushafEdition.qalun: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
           MushafEdition.douri: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
+          MushafEdition.sousi: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
           MushafEdition.shubah: [1, 2, 4, 27, 106, 235, 305, 377, 440, 604],
         };
 
