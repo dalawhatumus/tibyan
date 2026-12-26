@@ -81,9 +81,7 @@ List<WritingLine> writingLines({
   final amount = <(int, int), double>{};
   if (ink != null && !lines.whole) {
     for (final p in ink.parts) {
-      if (p.contour == null ||
-          p.unit < 0 ||
-          p.bounds.longestSide < pitch * 0.2) {
+      if (p.contour == null || p.unit < 0 || !_isLetter(p.bounds, pitch)) {
         continue;
       }
       final at = (p.unit, p.line);
@@ -104,12 +102,13 @@ List<WritingLine> writingLines({
     });
   }
   final inked = {for (final (unit, _) in letters.keys) unit};
-  final all = <({int row, Rect at, bool hidden})>[
+  final all = <({int unit, int row, Rect at, bool hidden})>[
     for (final MapEntry(key: (unit, row), value: r) in letters.entries)
-      (row: row, at: r, hidden: hidden(unit)),
+      (unit: unit, row: row, at: r, hidden: hidden(unit)),
     for (final (i, u) in units.indexed)
       if (!inked.contains(i))
-        for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
+        for (final r in u.rects)
+          (unit: i, row: rowOf(r), at: r, hidden: hidden(i)),
   ];
 
   // Beside a word shown a line ends at its letters, on an image too: a few
@@ -118,7 +117,11 @@ List<WritingLine> writingLines({
   if (ink != null && letters.isEmpty) {
     final biggest = <int, InkPart>{};
     for (final p in ink.parts) {
-      if (p.unit < 0 || units[p.unit].word == 0) continue;
+      if (p.unit < 0 ||
+          units[p.unit].word == 0 ||
+          !_isLetter(p.bounds, pitch)) {
+        continue;
+      }
       final b = biggest[p.unit];
       if (b == null || p.bounds.longestSide > b.bounds.longestSide) {
         biggest[p.unit] = p;
@@ -126,16 +129,22 @@ List<WritingLine> writingLines({
     }
     final on = {
       for (final MapEntry(key: unit, value: p) in biggest.entries)
-        unit: (row: rowOf(p.bounds), at: p.bounds, hidden: hidden(unit)),
+        unit: (
+          unit: unit,
+          row: rowOf(p.bounds),
+          at: p.bounds,
+          hidden: hidden(unit),
+        ),
     };
     for (final p in ink.parts) {
       final w = on[p.unit];
       if (w == null ||
-          p.bounds.longestSide < pitch * 0.2 ||
+          !_isLetter(p.bounds, pitch) ||
           rowOf(p.bounds) != w.row) {
         continue;
       }
       on[p.unit] = (
+        unit: p.unit,
         row: w.row,
         at: w.at.expandToInclude(p.bounds),
         hidden: w.hidden,
@@ -145,7 +154,8 @@ List<WritingLine> writingLines({
       ...on.values,
       for (final (i, u) in units.indexed)
         if (!on.containsKey(i))
-          for (final r in u.rects) (row: rowOf(r), at: r, hidden: hidden(i)),
+          for (final r in u.rects)
+            (unit: i, row: rowOf(r), at: r, hidden: hidden(i)),
     ];
   }
 
@@ -209,13 +219,41 @@ List<WritingLine> writingLines({
     final extent = rows[row]!;
     final y = rowMiddles[row] + offset(row) + apart * _drop;
     final first = out.length;
+    // What of each word's ink is at the line's height: small letters as well,
+    // which its extent above does not have.
+    final crossing = <int, List<(double, double)>>{};
+    for (final p in ink?.parts ?? const <InkPart>[]) {
+      if (p.unit < 0 || p.bounds.longestSide < pitch * 0.1) continue;
+      if (p.across(y - apart * 0.1, y + apart * 0.1) case final ends?) {
+        (crossing[p.unit] ??= []).add(ends);
+      }
+    }
+    final here = [
+      for (final w in words)
+        if (w.row == row)
+          (
+            at: [if (units[w.unit].word > 0) ...?crossing[w.unit]]
+                .fold(w.at, (r, e) {
+                  return Rect.fromLTRB(
+                    math.min(r.left, e.$1),
+                    r.top,
+                    math.max(r.right, e.$2),
+                    r.bottom,
+                  );
+                }),
+            hidden: w.hidden,
+          ),
+    ];
     final gaps = <(double, double)>[
       for (final m in markers)
         if (rowOf(m) == row)
           if (ringed(m) case final r)
             (r.left - pitch * 0.1, r.right + pitch * 0.1),
-      for (final w in words)
-        if (!w.hidden && w.row == row) (w.at.left, w.at.right),
+      for (final w in here)
+        if (!w.hidden) (w.at.left, w.at.right),
+      for (final MapEntry(key: unit, value: ends) in crossing.entries)
+        if (!hidden(unit))
+          for (final (l, r) in ends) (l - pitch * 0.03, r + pitch * 0.03),
       for (final r in cues)
         if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
       // What stays beside the text: a scan's quarter mark, half of it in the
@@ -234,10 +272,9 @@ List<WritingLine> writingLines({
       // As short as a small word beside a marker (1405, page 596).
       if (from - to < pitch * 0.15) return;
       // Between two words shown there is nothing to write.
-      final writes = words.any(
+      final writes = here.any(
         (w) =>
             w.hidden &&
-            w.row == row &&
             math.min(w.at.right, from) - math.max(w.at.left, to) > pitch * 0.1,
       );
       if (writes) out.add((row: row, from: Offset(from, y), to: Offset(to, y)));
@@ -254,8 +291,8 @@ List<WritingLine> writingLines({
     // A small word between two shown whose letters reach over it, as «ما»
     // after a long tail: its line goes as far as their ink at its height.
     final top = y - apart * 0.2, bottom = y + apart * 0.12;
-    for (final w in words) {
-      if (!w.hidden || w.row != row) continue;
+    for (final w in here) {
+      if (!w.hidden) continue;
       if (out
           .skip(first)
           .any(
@@ -294,6 +331,12 @@ List<WritingLine> writingLines({
   }
   return out;
 }
+
+/// Whether ink of this size is a letter's: not a speck, nor the thin line over
+/// the words of a prostration, which goes with one word and is over others.
+bool _isLetter(Rect b, double pitch) =>
+    b.longestSide >= pitch * 0.2 &&
+    !(b.width > pitch * 0.5 && b.height < pitch * 0.1);
 
 /// The middles of the rows of [rects] on a page without a line grid, top to
 /// bottom. They are printed evenly, while the middle of a row's words moves

@@ -381,4 +381,49 @@ void main() {
     );
     expect(_spans(out), [(1, 900.0, 125.0)]);
   });
+
+  test('the thin line over a prostration\'s words does not break the line '
+      'under them', () {
+    // It goes with the first word and is over the second (27:25).
+    final out = _write(
+      [_word(1, 1, 600, 900, 1), _word(1, 2, 100, 590, 1)],
+      hidden: (i) => i == 1,
+      ink: [
+        _letter(0, 1, const Rect.fromLTRB(600, 120, 900, 180)),
+        _letter(0, 1, const Rect.fromLTRB(200, 104, 900, 107)),
+        _letter(1, 1, const Rect.fromLTRB(100, 120, 590, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 600.0, 100.0)]);
+  });
+
+  test('no line through a short letter of a word shown; one for a hidden word '
+      'of short letters', () {
+    // «إذ», whose second letter is no bigger than a mark, beside a hidden
+    // word; and «ذا», hidden, whose first is (1405, page 454).
+    InkPart piece(int unit, Rect r) => InkPart(
+      unit,
+      1,
+      r,
+      runs: Float32List.fromList([r.left, r.top, r.right, r.bottom]),
+    );
+    final units = [
+      _word(1, 1, 700, 900, 1),
+      _word(1, 2, 640, 690, 1),
+      _word(1, 3, 100, 630, 1),
+    ];
+    final ink = [
+      piece(0, const Rect.fromLTRB(890, 120, 900, 180)),
+      piece(0, const Rect.fromLTRB(700, 162, 718, 180)),
+      piece(1, const Rect.fromLTRB(672, 162, 690, 180)),
+      piece(1, const Rect.fromLTRB(660, 120, 667, 180)),
+      piece(2, const Rect.fromLTRB(100, 120, 630, 180)),
+    ];
+    final shown = _write(units, hidden: (i) => i == 1, ink: ink);
+    expect(_spans(shown), [(1, 697.0, 633.0)]);
+    final other = _write(units, hidden: (i) => i != 0, ink: ink);
+    expect(_spans(other), [(1, 697.0, 100.0)]);
+    final beside = _write(units, hidden: (i) => i == 2, ink: ink);
+    expect(_spans(beside), [(1, 657.0, 100.0)]);
+  });
 }

@@ -411,11 +411,13 @@ Faults _partly(HideMode mode, HiddenPageData data) {
     markers: data.markers,
     ink: ink,
   );
+  // Of each its biggest letter, not the thin line over a sajda's words.
+  double area(InkPart p) => p.bounds.width * p.bounds.height;
   final biggest = <int, InkPart>{};
   for (final p in ink.parts) {
     if (p.unit < 0) continue;
     final b = biggest[p.unit];
-    if (b == null || p.bounds.longestSide > b.bounds.longestSide) {
+    if (b == null || area(p) > area(b)) {
       biggest[p.unit] = p;
     }
   }
@@ -450,6 +452,19 @@ Faults _partly(HideMode mode, HiddenPageData data) {
         '${u.surah}:${u.ayah}:${u.word}, x ${at(r.left)}-${at(r.right)} '
         'y ${at(r.center.dy)}, by ${[for (final s in spans)
           if ((s.from.dy - r.center.dy).abs() < pitch) '${at(s.to.dx)}-${at(s.from.dx)} y ${at(s.from.dy)}'].join(' ')}';
+    // Nor may a line cross a letter shown, small ones at its height too.
+    if (states[i] == UnitState.shown) {
+      for (final o in ink.parts) {
+        if (o.unit != i || o.bounds.longestSide < pitch * 0.12) continue;
+        for (final s in spans) {
+          final y = s.from.dy;
+          if (o.across(y - 0.5, y + 0.5) case (final a, final b)
+              when math.min(s.from.dx, b) - math.max(s.to.dx, a) > 0) {
+            faults.add('a line through $where: ${o.bounds}');
+          }
+        }
+      }
+    }
     if (states[i] == UnitState.hidden && !under) {
       faults.add('no line for $where');
     } else if (states[i] == UnitState.shown && under) {
