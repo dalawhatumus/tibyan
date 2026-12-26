@@ -60,6 +60,10 @@ void main() {
         ),
       );
       final out = Directory(env['PRINT_OUT']!)..createSync(recursive: true);
+      // The pictures compared: Ubuntu lets Ghostscript write in few folders
+      // but the system's temporary one.
+      final work = Directory.systemTemp.createTempSync('print_sheets');
+      addTearDown(() => work.deleteSync(recursive: true));
       final pages = [
         for (final p in env['PRINT_PAGES']!.split(',')) int.parse(p),
       ];
@@ -140,7 +144,7 @@ void main() {
         // too full: less so the larger).
         final fine = edition.isSvg ? 6 : 2;
         final printed = (await tester.runAsync(() async {
-          final base = '${out.path}/tmp_$name';
+          final base = '${work.path}/${i + 1}';
           // Page images by Ghostscript: poppler moves some of a picture.
           final [file] = await drawPdf(
             edition.isSvg ? 'pdftoppm' : 'gs',
