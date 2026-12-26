@@ -601,22 +601,32 @@ void main() {
       'a cut-off stream leaves only a partial file, resumed later',
       () async {
         final root = Directory.systemTemp.createTempSync('audio');
+        const over = AudioFiles.resumeOverlap;
+        final whole = [
+          for (var i = 0; i < over * 3; i++) (i * 7 + i ~/ 256) % 256,
+        ];
+        const cut = over * 2;
         var calls = 0;
         final client = MockClient.streaming((r, _) async {
           calls++;
           if (calls == 1) {
-            // Promises 10 bytes, sends 4.
+            // Promises the whole file, sends two thirds.
             return http.StreamedResponse(
-              Stream.value([1, 2, 3, 4]),
+              Stream.value(whole.sublist(0, cut)),
               200,
-              contentLength: 10,
+              contentLength: whole.length,
             );
           }
-          expect(r.headers['Range'], 'bytes=4-');
+          // A little of what arrived again, to know it is the same file.
+          expect(r.headers['Range'], 'bytes=${cut - over}-');
           return http.StreamedResponse(
-            Stream.value([5, 6, 7, 8, 9, 10]),
+            Stream.value(whole.sublist(cut - over)),
             206,
-            contentLength: 6,
+            contentLength: whole.length - (cut - over),
+            headers: {
+              'content-range':
+                  'bytes ${cut - over}-${whole.length - 1}/${whole.length}',
+            },
           );
         });
         final files = AudioFiles(root);
@@ -633,18 +643,7 @@ void main() {
           files.download(reciter, 2, client: client),
         ]);
         expect(calls, 2);
-        expect(files.file(1, 2).readAsBytesSync(), [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-        ]);
+        expect(files.file(1, 2).readAsBytesSync(), whole);
       },
     );
   });
