@@ -336,6 +336,10 @@ void main() {
     expect(downloadablePackSpec('pages-bazzi-v1-to-v2'), isNotNull);
   });
 
+  test('the key in the app is a public key, or not there yet', () {
+    expect(base64.decode(riwayaListPublicKey), hasLength(anyOf(0, 32)));
+  });
+
   group('refused, and the last good list stays:', () {
     /// Publishes a good list, then [bad], and looks at what the app holds.
     Future<void> refused(Future<void> Function() bad) async {

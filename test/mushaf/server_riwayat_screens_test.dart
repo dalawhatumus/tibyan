@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:tibyan/core/downloads/background_downloads.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/core/theme/contrast.dart';
 import 'package:tibyan/core/theme/interface_style.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/core/ui/look_kit.dart';
@@ -123,6 +124,31 @@ void main() {
               find.descendant(of: badge, matching: find.text(tag)),
               findsOneWidget,
             );
+            // Read against its own tint, on the page's ground and on a card.
+            final text = tester.widget<Text>(
+              find.descendant(of: badge, matching: find.byType(Text)),
+            );
+            final tint =
+                (tester
+                            .widget<Container>(
+                              find.descendant(
+                                of: badge,
+                                matching: find.byType(Container),
+                              ),
+                            )
+                            .decoration!
+                        as BoxDecoration)
+                    .color!;
+            final ui = tester.element(badge).look;
+            for (final ground in [ui.bg, ui.surface]) {
+              expect(
+                contrastRatio(
+                  text.style!.color!,
+                  Color.alphaBlend(tint, ground),
+                ),
+                greaterThanOrEqualTo(4.5),
+              );
+            }
             expect(find.textContaining('قنبل'), findsNothing);
             expect(find.textContaining('Qunbul'), findsNothing);
             expect(find.textContaining('قريب'), findsNothing);
