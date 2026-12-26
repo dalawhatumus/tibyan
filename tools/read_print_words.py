@@ -14,7 +14,8 @@ read alike is listed for a person to look at.
    put side by side with the runs its text has, in order. A run is read by
    its nearest look-alikes among all runs of the mushaf.
 3. The marks of a page are matched one to one with the marks its text has, by
-   kind and place.
+   kind and place. Those wrongly given, seen in the print, are put right by
+   tools/riwaya_word_fixes.json.
 4. A word's box holds its runs and its marks.
 
 Left over, for a person: runs that look like other letters or too rare to
@@ -26,6 +27,7 @@ Output: tools/.cache/riwayat/<riwaya>-read.pkl (build_riwaya_packs.py takes
 the word boxes from it for a traced print) and the counts.
 """
 import collections
+import json
 import pickle
 import re
 import sys
@@ -44,6 +46,7 @@ import build_word_boxes as B
 import riwayat as R
 
 MARKS = Path(__file__).with_name('print_marks.npz')
+FIXES = Path(__file__).with_name('riwaya_word_fixes.json')   # see reviewed()
 
 # ---------------------------------------------------------------- the text
 
@@ -251,6 +254,18 @@ def nearest(x, c):
     return np.concatenate(lab), np.concatenate(dist)
 
 
+def apart(a, b):
+    return max(a[0] - b[2], b[0] - a[2], 0) + max(a[1] - b[3], b[1] - a[3], 0)
+
+
+def is_part(box, sign):
+    """The dot of a ج lies in its bowl, the two of a قلى on its head; both
+    are smaller than a letter's (3.4 at most against 4 for two dots, and 1.8
+    against 2 for one)."""
+    size, off = max(box[2] - box[0], box[3] - box[1]), apart(box, sign['box'])
+    return size < 1.8 and off < .5 if sign['kind'] == 'jeem' else size < 3.4 and off < 2.6
+
+
 def name_marks(rows):
     """Gives each small shape its kind ('' for a small letter)."""
     d = np.load(MARKS)
@@ -281,9 +296,9 @@ def name_marks(rows):
         # The dots of the waqf signs ج and قلى belong to the sign.
         signs = [s for s in ss if s['kind'] in ('jeem', 'qala')]
         for s in ss:
-            if s['kind'] in ('dot', 'two dots') and any(
-                    abs(s['c'][0] - t['c'][0]) < 9 and abs(s['c'][1] - t['c'][1]) < 8 for t in signs):
-                s['kind'] = 'part of a sign'
+            if s['kind'] in ('dot', 'two dots'):
+                if any(is_part(s['box'], t) for t in signs):
+                    s['kind'] = 'part of a sign'
 
 # ----------------------------------------------------- letters, in order
 
@@ -463,6 +478,41 @@ def touching(steps):
     return left
 
 
+def reviewed(riwaya, rows, text, cores, pages):
+    """tools/riwaya_word_fixes.json: marks looked at one by one in the print,
+    [middle x, middle y, verse, place of the word in the verse's text]. A verse
+    of null is a line drawn over the words of a sajdah, which is no word's. A
+    mark the verse outlines leave out is added from the page."""
+    done = 0
+    for page, marks in json.loads(FIXES.read_text()).get(riwaya, {}).items():
+        page = int(page)
+        if page not in pages:
+            continue
+        here, more = [s for s in rows if s['page'] == page], None
+        for x, y, verse, w in marks:
+            at = lambda b: abs((b[0] + b[2]) / 2 - x) < .2 and abs((b[1] + b[3]) / 2 - y) < .2  # noqa: E731
+            hit = [s for s in here if at(s['box'])]
+            if not hit:
+                if more is None:
+                    with zipfile.ZipFile(R.RCACHE / f'{R.RIWAYAT[riwaya][0]}-kfqc-svg.zip') as z:
+                        more = [b for b, _ in curves(z.read(f'svg/{page:03d}.svg').decode()).values()]
+                hit = [dict(page=page, box=b, kind='outside the verse', small=True) for b in more if at(b)]
+                rows.extend(hit)
+            if len(hit) != 1:
+                sys.exit(f'{riwaya} page {page}: {len(hit)} marks at {x}, {y}')
+            s = hit[0]
+            s.pop('word', None)
+            if verse is not None:
+                k = (tuple(map(int, verse.split(':'))), w)
+                if k not in cores or cores[k][0] != page or text[k[0]][w] == B.HIZB:
+                    sys.exit(f'{riwaya} page {page}: no word {w} of {verse}')
+                s['word'] = k
+                s.setdefault('verse', k[0])
+                s.setdefault('mid', cores[k][2])
+            done += 1
+    return done
+
+
 def read(riwaya, pages=range(1, 605)):
     text = {k: W.verse_tokens(t) for k, t in R.kfgqpc_text(riwaya).items()}
     rows = shapes(riwaya, pages)
@@ -500,6 +550,14 @@ def read(riwaya, pages=range(1, 605)):
                 s['parts'] = {w: tuple(t / OPENING for t in b) for w, b in s['parts'].items()}
     cores = {k: (p, tuple(t / OPENING for t in b), m / OPENING) if p < 3 else (p, b, m)
              for k, (p, b, m) in cores.items()}
+    print('marks looked at one by one:', reviewed(riwaya, rows, text, cores, pages))
+    signs = collections.defaultdict(list)
+    for s in rows:
+        if s['kind'] in ('jeem', 'qala'):
+            signs[s['page']].append(s)
+    for s in rows:                    # the dots of a waqf sign go with it
+        if s['kind'] == 'part of a sign':
+            s['word'] = min(signs[s['page']], key=lambda t: apart(s['box'], t['box']))['word']
     return dict(text=text, rows=rows, steps=steps, cores=cores, pairs=pairs,
                 text_only=text_only, print_only=print_only, unlike=unlike, alone=alone)
 
@@ -509,7 +567,7 @@ def word_boxes(d):
     is exact when its runs stand one to one with its text's."""
     box = {}
     for s in d['rows']:
-        if s['kind'] != 'part of a sign' and 'word' in s:
+        if 'word' in s:
             for w, b in s.get('parts', {s['word'][1]: s['box']}).items():
                 w = (s['word'][0], w)
                 box[w] = join(box.get(w), b)
@@ -528,7 +586,7 @@ def main(argv):
         pages = W.parse_pages(argv[argv.index('--pages') + 1])
     d = read(riwaya, pages)
     for s in d['rows']:
-        s.pop('pic'), s.pop('run')
+        s.pop('pic', None), s.pop('run', None)
     count = collections.Counter(r for *_, r in d['steps'])
     alone = [x for x in d['steps'] if x[1] is None]
     extra = [x for x in d['steps'] if x[3] is None]
