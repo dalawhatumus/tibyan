@@ -25,9 +25,10 @@ import 'package:tibyan/features/hifz/hifz_providers.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/data/page_pack.dart';
 import 'package:tibyan/features/mushaf/data/svg_contours.dart';
-import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/data/svg_words.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/fasil_bookmarks.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
@@ -472,6 +473,9 @@ Widget _pageWidget(MushafEdition e, int page, PageInteraction x) => switch (e) {
 
 final _places = <String, Rect Function(Rect)>{};
 
+/// The page last drawn.
+String? _shown;
+
 /// Draws [page] in [mode] at [size] (logical), with [ratio] pixels each.
 Future<PageShot> shootHidden(
   WidgetTester tester,
@@ -485,7 +489,7 @@ Future<PageShot> shootHidden(
   ThemeModeId theme = ThemeModeId.light,
   String style = 'zakhrafa',
   MemorizeSession? memo,
-  int rounds = 40,
+  Duration patience = const Duration(minutes: 1),
 }) async {
   final edition = container.read(editionProvider);
   final look = tasmeeTheme(container, mode: theme, style: style);
@@ -532,23 +536,29 @@ Future<PageShot> shootHidden(
   tester.view.devicePixelRatio = ratio;
   tester.view.physicalSize = size * ratio;
   addTearDown(tester.view.reset);
-  final bakes = MushafPage.debugBakes;
+  // Another page is not drawn over the one before it.
+  final shown = '${edition.name}/$page/${mode == HideMode.tasmee}';
+  if (_shown != shown) await tester.pumpWidget(const SizedBox());
+  _shown = shown;
   await tester.pumpWidget(
     tasmeeApp(container, body, theme: look, boundary: boundary),
   );
-  // Until the page is loaded, baked and still.
-  final picture =
-      edition == MushafEdition.madina1405 || edition == MushafEdition.shamarly;
-  var after = 0;
-  for (var i = 0; i < rounds * 4 && after < 4; i++) {
+  // Until the page is loaded (a bare ground stands in its place until then)
+  // and still: its words' boxes in, and its ink, read on another isolate.
+  final clock = Stopwatch()..start();
+  for (var after = 0; after < 4;) {
+    if (clock.elapsed > patience) {
+      fail('${edition.name} page $page, ${mode.name}: never drawn');
+    }
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 8)),
     );
     await tester.pump(const Duration(milliseconds: 20));
-    final ready = mode == HideMode.tasmee
-        ? i > 12
-        : toScreen != null && (picture || MushafPage.debugBakes >= bakes);
-    // The page's ink is read on another isolate.
+    final ready =
+        find.byType(FasilTextBlock).evaluate().isNotEmpty &&
+        (mode == HideMode.tasmee || toScreen != null) &&
+        (mode == HideMode.none ||
+            container.read(pageWordBoxesProvider(page)).hasValue);
     after = ready && debugInkReads == 0 ? after + 1 : 0;
   }
   final object =
@@ -599,8 +609,43 @@ int faintOf(
   return far(line.r, t.bg.r) + far(line.g, t.bg.g) + far(line.b, t.bg.b) + 6;
 }
 
+/// The words that [whole], the page with nothing hidden, does not show: on a
+/// page that was not drawn, nothing would be left of them when hidden.
+List<InkUnit> undrawn(PageShot whole, HiddenPageData data) {
+  final ink = debugLastInk!;
+  final biggest = <int, InkPart>{};
+  for (final p in ink.parts) {
+    if (p.unit < 0) continue;
+    final b = biggest[p.unit];
+    if (b == null || b.bounds.longestSide < p.bounds.longestSide) {
+      biggest[p.unit] = p;
+    }
+  }
+  final r0 = whole.bytes.getUint8(0),
+      g0 = whole.bytes.getUint8(1),
+      b0 = whole.bytes.getUint8(2);
+  bool dark(InkPart p) {
+    final r = data.drawnAt(whole, p.line, p.bounds);
+    for (var y = math.max(0, r.top.floor()); y < r.bottom; y++) {
+      for (var x = math.max(0, r.left.floor()); x < r.right; x++) {
+        if (x >= whole.width || y >= whole.height) continue;
+        if (_distance(whole, (y * whole.width + x) * 4, r0, g0, b0) > 200) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  return [
+    for (final (i, u) in ink.units.indexed)
+      if (biggest[i] case final p? when !dark(p)) u,
+  ];
+}
+
 /// Whether every verse-end marker of [shot] is drawn.
 bool markerInk(PageShot shot, HiddenPageData data) {
+  if (data.markers.isEmpty) return false;
   int at(int x, int y) => (y * shot.width + x) * 4;
   final r0 = shot.bytes.getUint8(0),
       g0 = shot.bytes.getUint8(1),
@@ -732,8 +777,7 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
   final cut = <(int, Rect, Path, Rect)>[];
   final begun = <int>{};
   final letters = <int, List<Rect>>{
-    for (final i in cues.keys)
-      i: HiddenWordsMask.lettersOf(i, ink.units[i], lines, ink),
+    for (final i in cues.keys) i: HiddenWordsMask.lettersOf(i, lines, ink),
   };
   for (final p in ink.parts) {
     if (!kept(p)) continue;

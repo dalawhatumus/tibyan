@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -189,10 +190,10 @@ int debugInkReads = 0;
 @visibleForTesting
 PageInk? debugLastInk;
 
-Future<PageInk> _read(PageInk Function() work) async {
+Future<PageInk> _read(FutureOr<PageInk Function()> work) async {
   debugInkReads++;
   try {
-    final ink = await Isolate.run(work, debugName: 'page ink');
+    final ink = await Isolate.run(await work, debugName: 'page ink');
     assert(() {
       debugLastInk = ink;
       return true;
@@ -206,11 +207,20 @@ Future<PageInk> _read(PageInk Function() work) async {
 /// Reads the ink of an SVG page from its text, on a worker isolate.
 /// [page] is its name, edition/page.
 Future<PageInk> readSvgInk(
-  String svg,
+  Future<String> svg,
   List<InkUnit> units,
   InkLines lines, {
   required String page,
-}) => _read(() => svgInk(svg, units, lines, page: page));
+}) => _read(svg.then((text) => _svgWork(text, units, lines, page)));
+
+/// Apart, so that nothing but these goes to the isolate.
+PageInk Function() _svgWork(
+  String svg,
+  List<InkUnit> units,
+  InkLines lines,
+  String page,
+) =>
+    () => svgInk(svg, units, lines, page: page);
 
 PageInk svgInk(
   String svg,

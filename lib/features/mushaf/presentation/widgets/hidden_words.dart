@@ -305,40 +305,47 @@ class HiddenWordsMask {
   /// stays with it.)
   static Rect cueOf(int i, InkUnit u, InkLines lines, PageInk? ink) {
     final first = u.rects.reduce((a, b) => a.right >= b.right ? a : b);
-    final letters = lettersOf(i, u, lines, ink);
+    final letters = lettersOf(i, lines, ink);
     return cueRect([
       letters.isEmpty ? first : letters.reduce((a, b) => a.expandToInclude(b)),
     ]);
   }
 
-  /// The letters of unit [i], [u], in [ink], without its marks: on the line
-  /// it begins on. A short letter that it begins with, no bigger than a mark,
-  /// is known by its place: right of the others and as low as they are; a ۞
-  /// printed there is none.
-  static List<Rect> lettersOf(int i, InkUnit u, InkLines lines, PageInk? ink) {
-    final first = u.rects.reduce((a, b) => a.right >= b.right ? a : b);
-    final line = lines.lineOf(first.center.dy);
-    final size = lines.height / 4;
-    final own = [
+  /// The letters of unit [i] in [ink], without its marks: on the line of its
+  /// biggest one, for its box can lie on another. A short letter that it
+  /// begins with, no bigger than a mark, is known by its place: right of the
+  /// others and as low as they are; a ۞ printed there is none.
+  static List<Rect> lettersOf(int i, InkLines lines, PageInk? ink) {
+    var size = lines.height / 4;
+    final all = [
       for (final p in ink?.parts ?? const <InkPart>[])
-        if (p.unit == i && (lines.whole || p.line == line) && !_isStar(p, size))
-          p.bounds,
+        if (p.unit == i && !_isStar(p, size)) p,
+    ];
+    if (all.isEmpty) return const [];
+    final big = all.reduce(
+      (a, b) => a.bounds.longestSide >= b.bounds.longestSide ? a : b,
+    );
+    // A word of short letters only, as «ذُو».
+    if (big.bounds.longestSide < size) size *= 0.7;
+    final own = [
+      for (final p in all)
+        if (lines.whole || p.line == big.line) p.bounds,
     ];
     final letters = [
       for (final b in own)
         if (b.longestSide >= size) b,
     ];
     if (letters.isEmpty) return letters;
-    final all = letters.reduce((a, b) => a.expandToInclude(b));
+    final word = letters.reduce((a, b) => a.expandToInclude(b));
     return [
       ...letters,
       for (final b in own)
         if (b.longestSide < size &&
             b.width >= size * 0.5 &&
             b.height >= size * 0.6 &&
-            b.right > all.right &&
-            b.center.dy > all.center.dy &&
-            b.center.dy < all.bottom)
+            b.right > word.right &&
+            b.center.dy > word.center.dy &&
+            b.center.dy < word.bottom)
           b,
     ];
   }

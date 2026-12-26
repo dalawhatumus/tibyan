@@ -89,6 +89,7 @@ void main() {
         final at = '${edition.name} page $page, ${mode.name}';
         expect(found.left, 0, reason: '$at: left at ${found.leftAt}');
         expect(found.lost, 0, reason: '$at: gone at ${found.lostAt}');
+        expect(undrawn(whole, data), isEmpty, reason: '$at: not drawn');
         expect(found.noCue, 0, reason: '$at: first letters not in their cue');
         expect(keptInText(data), isEmpty, reason: '$at: text kept');
         expect(markerInk(shot, data), isTrue, reason: '$at: the markers stay');
@@ -256,9 +257,20 @@ void main() {
         for (final b in const [lam, first, mark]) InkPart(0, 1, b),
       ],
     );
-    expect(HiddenWordsMask.lettersOf(0, word, lines, ink), [lam, first]);
+    expect(HiddenWordsMask.lettersOf(0, lines, ink), [lam, first]);
     expect(
       HiddenWordsMask.cueOf(0, word, lines, ink),
+      cueRect([lam.expandToInclude(first)]),
+    );
+    // Its box is on another line than its ink.
+    const astray = (
+      surah: 2,
+      ayah: 2,
+      word: 1,
+      rects: [Rect.fromLTRB(300, 510, 400, 590)],
+    );
+    expect(
+      HiddenWordsMask.cueOf(0, astray, lines, ink),
       cueRect([lam.expandToInclude(first)]),
     );
     // A ۞ in its place is no letter; as big a letter, open in the middle, is.
@@ -267,7 +279,6 @@ void main() {
         InkPart(0, 1, box, runs: Float32List.fromList(runs));
     List<Rect> lettersWith(InkPart p) => HiddenWordsMask.lettersOf(
       0,
-      word,
       lines,
       PageInk(const [word], [InkPart(0, 1, lam), p]),
     );
