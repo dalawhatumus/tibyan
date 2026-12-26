@@ -399,7 +399,7 @@ List<WritingLine> writingLinesOn({
   markers: markers,
   cues: [
     for (final (i, u) in units.indexed)
-      if (states[i] == UnitState.cue) cueRect(u.rects),
+      if (states[i] == UnitState.cue) HiddenWordsMask.cueOf(i, u, lines, ink),
   ],
 );
 

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/data/svg_contours.dart';
 import 'package:tibyan/features/mushaf/data/writing_lines.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
 
 /// Lines 100 apart, the first centred at 50; words 80 high.
 const _pitch = 100.0;
@@ -270,5 +271,26 @@ void main() {
       expect(ys[i] - ys[i - 1], closeTo(80, 0.001));
     }
     expect(ys.first, closeTo(60 + 80 * 0.195, 0.001));
+  });
+
+  test('the line stops at the cue\'s letters, not at its box', () {
+    // The first word's box misses its first letter (to 900).
+    final units = [_word(1, 1, 500, 800, 1), _word(1, 2, 100, 480, 1)];
+    List<WritingLine> on(PageInk? ink) => writingLinesOn(
+      units: units,
+      states: [UnitState.cue, UnitState.hidden],
+      lines: _lines,
+      centres: _centres,
+      pitch: _pitch,
+      markers: const [],
+      ink: ink,
+    );
+    final ink = PageInk(units, [
+      _letter(0, 1, const Rect.fromLTRB(500, 120, 900, 180)),
+      _letter(1, 1, const Rect.fromLTRB(100, 120, 480, 180)),
+    ]);
+    final cue = HiddenWordsMask.cueOf(0, units[0], _lines, ink);
+    expect(cue.right, 900);
+    expect(_spans(on(ink)), [(1, cue.left - 5, 100.0)]);
   });
 }

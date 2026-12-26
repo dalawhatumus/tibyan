@@ -459,6 +459,30 @@ Faults checkKeptPlaces(Ink kept, List<Rect> places) {
   return [if (n > 0) 'text left: $n px at ${_at(at % w, at ~/ w)}'];
 }
 
+/// The verse-end [markers] of [all] are in [kept], full and in full strength:
+/// what is inside each one's ring, clear of a letter that touches it.
+Faults checkMarkers(Ink all, Ink kept, Iterable<Rect> markers) {
+  final faults = <String>[];
+  for (final m in markers) {
+    final rx = m.width * 0.4, ry = m.height * 0.4;
+    var ink = 0, weak = 0;
+    for (var y = (m.center.dy - ry).ceil(); y < m.center.dy + ry; y++) {
+      for (var x = (m.center.dx - rx).ceil(); x < m.center.dx + rx; x++) {
+        final dx = (x + 0.5 - m.center.dx) / rx;
+        final dy = (y + 0.5 - m.center.dy) / ry;
+        if (dx * dx + dy * dy > 1) continue;
+        final i = y * all.width + x;
+        if (all.at[i] > 60) ink++;
+        if (all.at[i] - kept.at[i] > 24) weak++;
+      }
+    }
+    final at = _at(m.center.dx, m.center.dy);
+    if (ink == 0) faults.add('no marker at $at');
+    if (weak > 0) faults.add('marker weak at $at: $weak px');
+  }
+  return faults;
+}
+
 /// Two pictures of one page drawn by two programs, whose edges are smoothed
 /// each in its own way: every pixel of each is within [off] of the darkest
 /// and the lightest that the other has there or right beside it.

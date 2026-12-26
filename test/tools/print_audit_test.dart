@@ -258,7 +258,6 @@ void main() {
           }
         } else {
           final [_, _, l, f] = made;
-          final k = keptOf(original, f, faintInk);
           Rect at(Rect r) => Rect.fromLTRB(
             (r.left - box.left) * w / box.width,
             (r.top - box.top) * h / box.height,
@@ -274,9 +273,10 @@ void main() {
           final bands = [
             for (final r in rows) (band: at(r.band), text: r.text),
           ];
-          print
-            ..addAll(
-              checkWritingLines(
+          Faults judge(Ink l, Ink f) {
+            final k = keptOf(original, f, faintInk);
+            return [
+              ...checkWritingLines(
                 all: original,
                 kept: k,
                 lines: l,
@@ -286,23 +286,54 @@ void main() {
                 opening: opening,
                 signs: [for (final r in signs) at(r)],
               ),
-            )
-            ..addAll(
-              checkFaint(
+              ...checkFaint(
                 all: original,
                 // As the page with lines has it, but for the lines.
                 kept: withoutLines(l, k, places),
                 faint: f,
                 strength: faintInk,
               ),
-            )
-            ..addAll(checkKeptPlaces(k, places));
+              ...checkKeptPlaces(k, places),
+              ...checkMarkers(original, k, [
+                for (final m in data.markers) at(m),
+              ]),
+            ];
+          }
+
+          print.addAll(judge(l, f));
+          if (env['PRINT_PLANT'] == '1') {
+            expect(print, isEmpty);
+            final found = _planted(
+              original,
+              l,
+              f,
+              marker: data.markers.isEmpty ? null : at(data.markers.first),
+              letter: at(
+                debugLastInk!.parts
+                    .where((p) => p.unit >= 0)
+                    .reduce(
+                      (a, b) =>
+                          a.bounds.longestSide > b.bounds.longestSide ? a : b,
+                    )
+                    .bounds,
+              ),
+              judge: judge,
+            );
+            for (final MapEntry(:key, :value) in found.entries) {
+              printOnFailure('$key: $value');
+              File('${out.path}/planted.txt').writeAsStringSync(
+                '$name $page | $key | ${value.join('; ')}\n',
+                mode: FileMode.append,
+              );
+              expect(value, isNotEmpty, reason: '$name $page: $key');
+            }
+          }
           if (save) {
             for (final (n, i) in [
               ('p_all', original),
               ('p_lines', l),
               ('p_faint', f),
-              ('p_kept', k),
+              ('p_kept', keptOf(original, f, faintInk)),
               ('p_art', art),
             ]) {
               _savePgm(File('${out.path}/${name}_p${page}_$n.pgm'), i);
@@ -320,6 +351,76 @@ void main() {
     skip: name == null,
     timeout: const Timeout(Duration(hours: 2)),
   );
+}
+
+/// A page judged right, with one real fault at a time put in its pictures:
+/// what [judge] says of each.
+Map<String, Faults> _planted(
+  Ink all,
+  Ink lines,
+  Ink faint, {
+  required Rect? marker,
+  required Rect letter,
+  required Faults Function(Ink lines, Ink faint) judge,
+}) {
+  Ink change(Ink p, Rect r, double Function(int all, int now) to) {
+    final out = Uint8List.fromList(p.at);
+    for (var y = r.top.round(); y < r.bottom; y++) {
+      for (var x = r.left.round(); x < r.right; x++) {
+        final i = y * p.width + x;
+        if (x < p.width && i < out.length) {
+          out[i] = to(all.at[i], out[i]).round().clamp(0, 255);
+        }
+      }
+    }
+    return Ink(out, p.width);
+  }
+
+  double gone(int a, int v) => 0;
+  double asText(int a, int v) => a * faintInk;
+  return {
+    if (marker != null) ...{
+      'marker lost, page with lines': judge(change(lines, marker, gone), faint),
+      'marker lost, faint page': judge(lines, change(faint, marker, gone)),
+      'marker lost, both': judge(
+        change(lines, marker, gone),
+        change(faint, marker, gone),
+      ),
+      'marker as faint as the text, faint page': judge(
+        lines,
+        change(faint, marker, asText),
+      ),
+      'marker taken for text, both': judge(
+        change(lines, marker, gone),
+        change(faint, marker, asText),
+      ),
+      'marker a fifth weaker, faint page': judge(
+        lines,
+        change(faint, marker, (a, v) => v * 0.8),
+      ),
+      'marker a fifth weaker, both': judge(
+        change(lines, marker, (a, v) => v * 0.8),
+        change(faint, marker, (a, v) => v * 0.8),
+      ),
+    },
+    'letter lost, faint page': judge(lines, change(faint, letter, gone)),
+    'letter too dark, faint page': judge(
+      lines,
+      change(faint, letter, (a, v) => a * 0.3),
+    ),
+    'letter in full, faint page': judge(
+      lines,
+      change(faint, letter, (a, v) => a * 1.0),
+    ),
+    'letter left, page with lines': judge(
+      change(lines, letter, (a, v) => a * 1.0),
+      faint,
+    ),
+    'letter left, both': judge(
+      change(lines, letter, (a, v) => a * 1.0),
+      change(faint, letter, (a, v) => a * 1.0),
+    ),
+  };
 }
 
 typedef _Row = ({Rect band, bool text});

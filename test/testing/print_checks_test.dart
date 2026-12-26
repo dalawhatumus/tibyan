@@ -211,6 +211,16 @@ void main() {
     expect(withoutLines(Ink(p.lines, _w), Ink(weak, _w), places).at, p.kept);
   });
 
+  test('found: a marker taken for text on both pages, or weak on both', () {
+    final all = Ink(_page().all, _w);
+    expect(checkMarkers(all, Ink(_page().kept, _w), const [_marker]), isEmpty);
+    for (final v in const [0, 200]) {
+      final p = _page();
+      _Page.box(p.kept, _marker, v);
+      expect(checkMarkers(all, Ink(p.kept, _w), const [_marker]), isNotEmpty);
+    }
+  });
+
   test('two drawings of one page: a mark moved, gone or added is found; '
       'softer edges are not', () {
     final a = Ink(_page().all, _w);
