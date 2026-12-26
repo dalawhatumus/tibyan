@@ -1,14 +1,19 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/core/router/app_router.dart';
 import 'package:tibyan/core/ui/look_kit.dart';
 import 'package:tibyan/features/audio/recitation.dart';
 import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/mushaf_screen.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/verse_services.dart';
 import 'package:tibyan/features/search/search_engine.dart';
 import 'package:tibyan/features/search/search_screen.dart';
@@ -43,12 +48,11 @@ class _RecordingRecitation extends RecitationController {
 
 void main() {
   late TasmeeTestData data;
-  setUpAll(() => data = TasmeeTestData.open());
+  setUpAll(() => data = TasmeeTestData.open(pages: [1, 2, 3]));
   tearDownAll(() => data.close());
 
   final field = find.byType(TextField);
   final panel = find.byType(VerseServicesPanel);
-  const readerKey = ValueKey('test-reader-route');
   final first = find.byKey(const ValueKey('search-result-1:4'));
 
   Future<GoRouter> open(
@@ -56,17 +60,29 @@ void main() {
     bool warsh = false,
     double scale = 1,
     bool many = false,
+    bool reader = false,
   }) async {
     tester.view
-      ..physicalSize = const Size(360, 800)
+      ..physicalSize = Size(reader ? 600 : 360, 800)
       ..devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (reader) {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      const channel =
+          'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle';
+      messenger.setMockMessageHandler(
+        channel,
+        (_) async => const StandardMessageCodec().encodeMessage([null]),
+      );
+      addTearDown(() => messenger.setMockMessageHandler(channel, null));
+    }
     final audio = _RecordingRecitation();
     final container = await tasmeeContainer(
       tester,
       data,
+      prefs: const {'settings.keepScreenOn': false},
       overrides: [
         searchVersesProvider.overrideWith(
           (ref) async => [
@@ -110,19 +126,17 @@ void main() {
         ],
       ],
     );
-    final router = GoRouter(
-      initialLocation: '/search',
-      routes: [
-        GoRoute(
-          path: '/search',
-          builder: (_, _) => const LookTheme(child: SearchScreen()),
-        ),
-        GoRoute(
-          path: '/mushaf',
-          builder: (_, _) => const Scaffold(key: readerKey),
-        ),
-      ],
-    );
+    final router = reader
+        ? (container.read(appRouterProvider)..go('/search'))
+        : GoRouter(
+            initialLocation: '/search',
+            routes: [
+              GoRoute(
+                path: '/search',
+                builder: (_, _) => const LookTheme(child: SearchScreen()),
+              ),
+            ],
+          );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -188,11 +202,10 @@ void main() {
   testWidgets(
     'tap opens the reader and each reader service returns to search',
     (tester) async {
-      final router = await open(tester);
+      final router = await open(tester, reader: true);
+      final mushaf = find.byType(MushafScreen);
       Map<String, String> params() =>
-          GoRouterState.of(tester.element(find.byKey(readerKey)))
-              .uri
-              .queryParameters;
+          GoRouterState.of(tester.element(mushaf)).uri.queryParameters;
       await tester.tap(first);
       await settle(tester);
       expect(params(), containsPair('a', '4'));
@@ -204,24 +217,48 @@ void main() {
       for (final action in ['wordStudy', 'multiSelect', 'memorize']) {
         await tester.longPress(first);
         await settle(tester);
-        final services = tester.widget<VerseServicesPanel>(panel);
-        switch (action) {
-          case 'wordStudy':
-            services.onWordStudy!();
-          case 'multiSelect':
-            services.onMultiSelect();
-          case 'memorize':
-            services.onMemorize!();
+        final labels = AppLocalizations.of(tester.element(panel));
+        if (action != 'multiSelect') {
+          await tester.tap(find.text(labels.servicesMore));
+          await settle(tester);
         }
+        final control = find.text(switch (action) {
+          'wordStudy' => labels.wordStudy,
+          'multiSelect' => labels.multiSelect,
+          _ => labels.servicesMemorize,
+        });
+        await tester.ensureVisible(control);
+        await tester.tap(control);
         await settle(tester);
         expect(params(), containsPair('page', page));
         expect(params(), containsPair('a', '4'));
+        final currentPage = tester.widget<MushafPage>(
+          find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is MushafPage && widget.page.toString() == page,
+              )
+              .hitTestable(),
+        );
+        final l = AppLocalizations.of(tester.element(mushaf));
         if (action == 'memorize') {
           expect(params(), containsPair('memorize', '1'));
           expect(params(), containsPair('from', '1:4'));
           expect(params(), containsPair('to', '1:4'));
+          expect(currentPage.interaction.wordMasks, isNotEmpty);
+          expect(
+            find.text(l.memorizeRevealVerse).hitTestable(),
+            findsOneWidget,
+          );
         } else {
           expect(params(), containsPair('verseAction', action));
+          if (action == 'wordStudy') {
+            expect(find.text(l.wordPickHint).hitTestable(), findsOneWidget);
+            expect(currentPage.interaction.onPick, isNotNull);
+          } else {
+            expect(currentPage.interaction.showHandles, isTrue);
+            expect(currentPage.interaction.selection, {(surah: 1, ayah: 4)});
+          }
         }
         router.pop();
         await settle(tester);
@@ -230,6 +267,37 @@ void main() {
       }
     },
   );
+
+  testWidgets('screen readers can find and invoke the named verse action', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await open(tester);
+      final l = AppLocalizations.of(tester.element(first));
+      final node = tester.getSemantics(first);
+      final data = node.getSemanticsData();
+      expect(data.hasAction(SemanticsAction.longPress), isTrue);
+      final actions = data.customSemanticsActionIds!.map(
+        CustomSemanticsAction.getAction,
+      );
+      expect(
+        actions.where(
+          (action) =>
+              action?.action == SemanticsAction.longPress &&
+              action?.hint == l.searchOpenVerseServices,
+        ),
+        hasLength(1),
+      );
+      node.owner!.performAction(node.id, SemanticsAction.longPress);
+      await settle(tester);
+      expect(tester.widget<VerseServicesPanel>(panel).verses, [
+        (surah: 1, ayah: 4),
+      ]);
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets('right click opens the same panel at 200% on width 360', (
     tester,
