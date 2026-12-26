@@ -22,6 +22,7 @@ import 'package:tibyan/features/print/pdf_file.dart';
 import 'package:tibyan/features/print/print_page.dart';
 
 import '../testing/hidden_pages.dart';
+import '../testing/pdf_pictures.dart';
 import '../testing/print_checks.dart';
 
 /// Not a test of the suite: the audit of the writing lines, the faint text
@@ -185,7 +186,7 @@ void main() {
 
         // -- printed ------------------------------------------------------
         await tester.pumpWidget(finder);
-        final (written, box) = (await tester.runAsync(() async {
+        final (written, box, count) = (await tester.runAsync(() async {
           final lines = await printedPage(
             ref,
             page,
@@ -219,7 +220,7 @@ void main() {
             );
           }
           await pdf.finish();
-          return (file, box);
+          return (file, box, arts.nonNulls.length);
         }))!;
         // Three pixels to a unit of an outlined page; an image's own pixels.
         final scale = edition.isSvg ? 3.0 : 1.0;
@@ -238,25 +239,23 @@ void main() {
           // file does. An outlined page is drawn by poppler, whose edges are
           // the finer.
           Future<List<Ink>> drawn(int times, {bool first = false}) async {
-            final run = await Process.run('nice', [
-              '-n',
-              '15',
-              if (edition.isSvg) ...[
-                ...['pdftoppm', '-gray', if (first) '-l', if (first) '1'],
-                ...['-scale-to-x', '${w * times}'],
-                ...['-scale-to-y', '${h * times}'],
-                ...[written.path, base],
-              ] else ...[
-                ...['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER'],
-                ...['-sDEVICE=pgmraw', '-r${72 * times}'],
-                ...['-dGraphicsAlphaBits=4', '-o', '$base-%d.pgm'],
-                written.path,
+            final n = first && edition.isSvg ? 1 : count;
+            final files = await drawPdf(
+              edition.isSvg ? 'pdftoppm' : 'gs',
+              [
+                if (edition.isSvg) ...[
+                  ...['-gray', if (first) '-l', if (first) '1'],
+                  ...['-scale-to-x', '${w * times}'],
+                  ...['-scale-to-y', '${h * times}'],
+                  ...[written.path, base],
+                ] else ...[
+                  ...ghostscript,
+                  ...['-r${72 * times}', '-o', '$base-%d.pgm', written.path],
+                ],
               ],
-            ]);
-            if (run.exitCode != 0) throw StateError('${run.stderr}');
-            final files = [for (var i = 1; i <= 3; i++) File('$base-$i.pgm')]
-                .where((f) => f.existsSync())
-                .toList();
+              [for (var i = 1; i <= n; i++) File('$base-$i.pgm')],
+              pdf: written,
+            );
             final out = [
               for (final f in files)
                 Ink.ofPgm(f.readAsBytesSync()).smaller(times),

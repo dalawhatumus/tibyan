@@ -52,8 +52,8 @@ for ((a = first; a <= last; a += 100)); do
     test/tools/print_audit_test.dart >>"$PRINT_OUT/$edition.log" 2>&1 || {
     broken=1
     echo "$edition $a-$b failed: see $PRINT_OUT/$edition.log"
-    grep -aE "never drawn|Error:|Exception:|Expected:|Actual:" \
-      "$PRINT_OUT/$edition.log" | tail -5
+    grep -aE "never drawn|pictures, exit|Error:|Exception:|Expected:|Actual:" \
+      "$PRINT_OUT/$edition.log" | tail -12
   }
 done
 python3 - "$PRINT_OUT/$edition.jsonl" "$edition" "$first" "$last" <<'PY'

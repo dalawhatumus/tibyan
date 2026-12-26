@@ -34,7 +34,7 @@ run() { # <what> <marks expected in its log>
   ${PRINT_RUN:-nice -n 15} flutter test --no-pub -j 1 \
     "test/tools/print_$1_audit_test.dart" >"$log" 2>&1
   local code=$?
-  grep -aE "^(SHEET|SCOPES) |never drawn|Error:|Exception:|Expected:|Actual:" "$log"
+  grep -aE "^(SHEET|SCOPES) |never drawn|pictures, exit|Error:|Exception:|Expected:|Actual:" "$log"
   if [ $code -ne 0 ] || ! grep -aqE "^(SHEET|SCOPES) " "$log"; then
     bad=1
     echo "$edition $1 failed: see $log"

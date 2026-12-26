@@ -15,6 +15,7 @@ import 'package:tibyan/features/print/print_page.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
 
 import '../testing/hidden_pages.dart';
+import '../testing/pdf_pictures.dart';
 import '../testing/pdf_reader.dart';
 import '../testing/print_checks.dart';
 
@@ -140,27 +141,24 @@ void main() {
         final fine = edition.isSvg ? 6 : 2;
         final printed = (await tester.runAsync(() async {
           final base = '${out.path}/tmp_$name';
-          final run = await Process.run('nice', [
-            '-n',
-            '15',
-            // Page images by Ghostscript: poppler moves some of a picture.
-            if (edition.isSvg) ...[
-              ...['pdftoppm', '-gray', '-r', '${px * 72 * fine}'],
-              ...['-f', '${i + 1}', '-l', '${i + 1}', '-singlefile'],
-              ...[asIs.path, base],
-            ] else ...[
-              ...['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER'],
-              ...[
-                '-sDEVICE=pgmraw',
-                '-r${px * 72 * fine}',
-                '-dGraphicsAlphaBits=4',
+          // Page images by Ghostscript: poppler moves some of a picture.
+          final [file] = await drawPdf(
+            edition.isSvg ? 'pdftoppm' : 'gs',
+            [
+              if (edition.isSvg) ...[
+                ...['-gray', '-r', '${px * 72 * fine}'],
+                ...['-f', '${i + 1}', '-l', '${i + 1}', '-singlefile'],
+                ...[asIs.path, base],
+              ] else ...[
+                ...ghostscript,
+                ...['-r${px * 72 * fine}', '-dInterpolateControl=-1'],
+                ...['-dFirstPage=${i + 1}', '-dLastPage=${i + 1}'],
+                ...['-o', '$base.pgm', asIs.path],
               ],
-              ...['-dFirstPage=${i + 1}', '-dLastPage=${i + 1}'],
-              ...['-dInterpolateControl=-1', '-o', '$base.pgm', asIs.path],
             ],
-          ]);
-          if (run.exitCode != 0) throw StateError('${run.stderr}');
-          final file = File('$base.pgm');
+            [File('$base.pgm')],
+            pdf: asIs,
+          );
           final ink = Ink.ofPgm(file.readAsBytesSync());
           file.deleteSync();
           return ink;
