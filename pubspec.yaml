@@ -62,6 +62,9 @@ dependencies:
   home_widget: ^0.10.0
   http: ^1.6.0
   crypto: ^3.0.7
+  # Ed25519, for the signed list of riwayat on our server (pure Dart; `crypto`
+  # has hashes only).
+  cryptography: ^2.9.0
   wakelock_plus: ^1.8.0
   just_audio: ^0.10.6
   audio_session: ^0.2.4

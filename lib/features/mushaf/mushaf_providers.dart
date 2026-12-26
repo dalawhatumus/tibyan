@@ -18,8 +18,10 @@ import '../audio/word_timing_packs.dart';
 import 'data/background_packs.dart';
 import 'data/divine_names.dart';
 import 'data/mushaf_repository.dart';
+import 'data/pack_ink_fixes.dart';
 import 'data/page_pack.dart';
 import 'data/riwaya_data.dart';
+import 'data/server_riwayat.dart';
 import 'data/tajweed_index.dart';
 import 'presentation/widgets/illuminated_frame.dart';
 import 'presentation/widgets/mushaf_page.dart' show VerseKey, outlineRects;
@@ -77,21 +79,95 @@ final packInstallsProvider = NotifierProvider<PackInstalls, int>(
   PackInstalls.new,
 );
 
+/// Bumped when a list of the server's riwayat is applied, and tells
+/// [ServerRiwayat] where the packs are.
+class ServerRiwayatList extends Notifier<int> {
+  @override
+  int build() {
+    ServerRiwayat.root = ref.watch(packsDirProvider);
+    return 0;
+  }
+
+  void changed() => state++;
+}
+
+final serverRiwayatProvider = NotifierProvider<ServerRiwayatList, int>(
+  ServerRiwayatList.new,
+);
+
+final riwayaListServiceProvider = Provider<RiwayaListService>(
+  (ref) => RiwayaListService(
+    directory: Directory(p.join(ref.watch(packRootProvider).path, 'riwayat')),
+    onChanged: () => ref.read(serverRiwayatProvider.notifier).changed(),
+  ),
+);
+
+/// The editions the reader is shown: those built into the app, and the
+/// server's riwayat that the verified list offers or that are on the device.
+final availableEditionsProvider = Provider<List<MushafEdition>>((ref) {
+  ref
+    ..watch(serverRiwayatProvider)
+    ..watch(packInstallsProvider);
+  return [
+    for (final e in MushafEdition.values)
+      if (!e.fromServer || ServerRiwayat.of(e) != null) e,
+  ];
+});
+
+/// The server's riwayat the reader has seen offered; the others are marked
+/// «جديد» in the mushaf picker and the downloads centre.
+class SeenRiwayat extends Notifier<Set<String>> {
+  static const key = 'riwayat.seen';
+
+  @override
+  Set<String> build() => {
+    ...?ref.watch(sharedPreferencesProvider).getStringList(key),
+  };
+
+  void see(Iterable<MushafEdition> editions) {
+    if (!ref.mounted) return;
+    final all = {...state, for (final e in editions) e.name};
+    if (all.length == state.length) return;
+    state = all;
+    unawaited(ref.read(sharedPreferencesProvider).setStringList(key, [...all]));
+  }
+}
+
+final seenRiwayatProvider = NotifierProvider<SeenRiwayat, Set<String>>(
+  SeenRiwayat.new,
+);
+
+/// The riwayat that came since the reader last looked.
+final newRiwayatProvider = Provider<Set<MushafEdition>>((ref) {
+  final seen = ref.watch(seenRiwayatProvider);
+  final here = ref.watch(installedEditionsProvider);
+  return {
+    for (final e in ref.watch(availableEditionsProvider))
+      if (e.fromServer && !here.contains(e) && !seen.contains(e.name)) e,
+  };
+});
+
 /// Editions whose pages are on this device.
 final installedEditionsProvider = Provider<Set<MushafEdition>>((ref) {
   ref.watch(packInstallsProvider);
   final root = ref.watch(packsDirProvider);
   return {
-    for (final e in MushafEdition.values)
+    for (final e in ref.watch(availableEditionsProvider))
       if (PagePackInstaller(root: root, spec: PagePackSpec.of(e)).isInstalled)
         e,
   };
 });
 
-/// The mushaf edition the reader chose (it may still be downloading).
-final chosenEditionProvider = Provider<MushafEdition>(
-  (ref) => ref.watch(settingsProvider.select((s) => s.edition)),
-);
+/// The mushaf edition the reader chose (it may still be downloading). One
+/// of the server's that is not to be had here (a backup from another device)
+/// counts once it is; until then, the new Madina edition.
+final chosenEditionProvider = Provider<MushafEdition>((ref) {
+  final chosen = ref.watch(settingsProvider.select((s) => s.edition));
+  return !chosen.fromServer ||
+          ref.watch(availableEditionsProvider).contains(chosen)
+      ? chosen
+      : MushafEdition.madina1441;
+});
 
 /// The edition the pages are read in: the chosen one once its pages are
 /// on the device, until then the new Madina edition, which ships with the
@@ -103,12 +179,15 @@ final editionProvider = Provider<MushafEdition>((ref) {
       : MushafEdition.madina1441;
 });
 
-final pageInstallerProvider = Provider<PagePackInstaller>(
-  (ref) => PagePackInstaller(
+final pageInstallerProvider = Provider<PagePackInstaller>((ref) {
+  final edition = ref.watch(editionProvider);
+  // A new list may offer the pack being read an update.
+  if (edition.fromServer) ref.watch(serverRiwayatProvider);
+  return PagePackInstaller(
     root: ref.watch(packsDirProvider),
-    spec: PagePackSpec.of(ref.watch(editionProvider)),
-  ),
-);
+    spec: PagePackSpec.of(edition),
+  );
+});
 
 /// Glyph boxes of the old edition, once its pack is installed.
 final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>((ref) {
@@ -124,10 +203,19 @@ final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>((ref) {
   return db;
 });
 
-final pageStoreProvider = Provider<PageStore>((ref) {
-  final installer = ref.watch(pageInstallerProvider);
-  return PageStore(installer.dir, assetDir: installer.spec.assetDir);
+/// The folder of the pages being read; it changes when an update of the
+/// pack lands ([PagePackSpec.update]).
+final _pagesDirProvider = Provider<String>((ref) {
+  ref.watch(packInstallsProvider);
+  return ref.watch(pageInstallerProvider).dir.path;
 });
+
+final pageStoreProvider = Provider<PageStore>(
+  (ref) => PageStore(
+    Directory(ref.watch(_pagesDirProvider)),
+    assetDir: ref.watch(pageInstallerProvider).spec.assetDir,
+  ),
+);
 
 /// Font family of a riwaya's KFGQPC font, once loaded from its pack.
 String riwayaFontFamily(Riwaya r) => 'KFGQPC_${r.name}';
@@ -143,8 +231,9 @@ bool riwayaFontLoaded(Riwaya r) => _loadedRiwayaFonts.contains(r);
 final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
   final edition = ref.watch(editionProvider);
   if (!edition.isRiwaya || !ref.watch(pagesInstalledProvider)) return null;
-  final dir = ref.watch(pageInstallerProvider).dir;
+  final dir = Directory(ref.watch(_pagesDirProvider));
   final data = await RiwayaData.load(dir);
+  if (edition.fromServer) setPackInkFixes(edition.name, data.inkFixes);
   final r = edition.riwaya;
   if (_loadedRiwayaFonts.add(r)) {
     try {
@@ -265,12 +354,21 @@ final pagesInstalledProvider = Provider<bool>((ref) {
 });
 
 /// System-managed pack downloads (they go on in the background).
-final backgroundPacksProvider = Provider<BackgroundPacks>(
-  (ref) => BackgroundPacks(
+final backgroundPacksProvider = Provider<BackgroundPacks>((ref) {
+  final packs = BackgroundPacks(
     root: ref.watch(packsDirProvider),
     downloads: ref.watch(backgroundDownloadsProvider),
-  ),
-);
+  );
+  // Whichever pack lands, and whatever screen is open: an update moves the
+  // folder the pages are read from.
+  final sub = packs.progress.listen((e) {
+    if (e.$2.phase == PackPhase.installed) {
+      ref.read(packInstallsProvider.notifier).changed();
+    }
+  });
+  ref.onDispose(sub.cancel);
+  return packs;
+});
 
 /// An edition's name in the interface language, for notifications.
 String editionName(AppLocalizations l, MushafEdition e) => switch (e) {
@@ -280,7 +378,12 @@ String editionName(AppLocalizations l, MushafEdition e) => switch (e) {
   MushafEdition.warsh => l.editionWarsh,
   MushafEdition.qalun => l.editionQalun,
   MushafEdition.douri => l.editionDouri,
+  MushafEdition.sousi => l.editionSousi,
   MushafEdition.shubah => l.editionShubah,
+  MushafEdition.bazzi => l.editionBazzi,
+  MushafEdition.qunbul => l.editionQunbul,
+  MushafEdition.khalaf => l.editionKhalaf,
+  MushafEdition.hisham => l.editionHisham,
 };
 
 /// A riwaya's name in the interface language.
@@ -289,7 +392,12 @@ String riwayaName(AppLocalizations l, Riwaya r) => switch (r) {
   Riwaya.warsh => l.riwayaWarsh,
   Riwaya.qalun => l.riwayaQalun,
   Riwaya.douri => l.riwayaDouri,
+  Riwaya.sousi => l.riwayaSousi,
   Riwaya.shubah => l.riwayaShubah,
+  Riwaya.bazzi => l.riwayaBazzi,
+  Riwaya.qunbul => l.riwayaQunbul,
+  Riwaya.khalaf => l.riwayaKhalaf,
+  Riwaya.hisham => l.riwayaHisham,
 };
 
 /// The current edition's page download. The system runs it, so it goes on
@@ -345,7 +453,7 @@ class PageDownloadController extends Notifier<PackProgress> {
   /// Queues every edition that is not on the device yet.
   Future<void> startAll() async {
     final packs = ref.read(backgroundPacksProvider);
-    for (final e in MushafEdition.values) {
+    for (final e in ref.read(availableEditionsProvider)) {
       await packs.enqueue(PagePackSpec.of(e), editionName(_l, e));
     }
   }
@@ -681,10 +789,7 @@ Future<FrameInfo?> _riwayaFrameInfo(Ref ref, RiwayaData data, int page) async {
   final quarter = data.quarterOf(last.surah, last.ayah);
   return FrameInfo(
     page: page,
-    // By the same division, so that the two never disagree (the text's juz
-    // numbers change a few verses before the printed mark in Qalun's juz 20
-    // and 22 and al-Duri's 11 and 26).
-    juz: quarter == null ? last.juz : (quarter - 1) ~/ 8 + 1,
+    juz: last.juz,
     hizb: quarter == null ? null : (quarter - 1) ~/ 4 + 1,
     quarter: quarter,
     quarters: [

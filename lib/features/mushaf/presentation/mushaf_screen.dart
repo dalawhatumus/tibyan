@@ -1548,6 +1548,20 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final pageCount = edition.pageCount;
     // Page numbers differ between editions: reopen at the same verse.
     ref.listen(editionProvider, (_, _) => _open(again: true));
+    ref.listen(noRecitationProvider, (_, _) {
+      final l = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          appToast(
+            content: Text(
+              l.riwayaNoRecitation(
+                riwayaName(l, ref.read(editionProvider).riwaya),
+              ),
+            ),
+          ),
+        );
+    });
     // Focus mode turned on or off (here, or in the settings), or the
     // reader asking the system's own bar to stay: the bars follow.
     ref.listen(

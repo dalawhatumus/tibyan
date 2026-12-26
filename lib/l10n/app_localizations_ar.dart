@@ -2228,7 +2228,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tajweedNoDataRiwaya =>
-      'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.';
+      'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري والسوسي وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.';
 
   @override
   String get tajweedHamzatWasl => 'همزة الوصل';
@@ -2294,7 +2294,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editionDouri => 'مصحف المدينة برواية الدوري عن أبي عمرو';
 
   @override
+  String get editionSousi => 'مصحف المدينة برواية السوسي عن أبي عمرو';
+
+  @override
   String get editionShubah => 'مصحف المدينة برواية شعبة عن عاصم';
+
+  @override
+  String get editionBazzi => 'مصحف المدينة برواية البزي عن ابن كثير';
+
+  @override
+  String get editionQunbul => 'مصحف المدينة برواية قنبل عن ابن كثير';
+
+  @override
+  String get editionKhalaf => 'المصحف برواية خلف عن حمزة';
+
+  @override
+  String get editionHisham => 'المصحف برواية هشام عن ابن عامر';
 
   @override
   String get riwayaWarsh => 'رواية ورش عن نافع';
@@ -2306,7 +2321,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get riwayaDouri => 'رواية الدوري عن أبي عمرو';
 
   @override
+  String get riwayaSousi => 'رواية السوسي عن أبي عمرو';
+
+  @override
   String get riwayaShubah => 'رواية شعبة عن عاصم';
+
+  @override
+  String get riwayaBazzi => 'رواية البزي عن ابن كثير';
+
+  @override
+  String get riwayaQunbul => 'رواية قنبل عن ابن كثير';
+
+  @override
+  String get riwayaKhalaf => 'رواية خلف عن حمزة';
+
+  @override
+  String get riwayaHisham => 'رواية هشام عن ابن عامر';
+
+  @override
+  String get newBadge => 'جديد';
 
   @override
   String get riwayatTitle => 'مصاحف الروايات';
@@ -2353,6 +2386,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String riwayaVerseText(String riwaya) {
     return 'نص الآية في $riwaya';
+  }
+
+  @override
+  String riwayaNoRecitation(String riwaya) {
+    return 'لا توجد في التطبيق بعد تلاوة لهذه الرواية: $riwaya.';
   }
 
   @override

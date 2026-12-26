@@ -74,6 +74,7 @@ import 'features/khatma/services/kahf_reminder.dart';
 import 'features/khatma/services/weekly_reminder.dart';
 import 'features/mushaf/data/background_packs.dart';
 import 'features/mushaf/data/bundled_pack.dart';
+import 'features/mushaf/data/page_pack.dart';
 import 'features/mushaf/mushaf_providers.dart';
 import 'features/mushaf/presentation/navigation.dart';
 import 'features/mushaf/presentation/widgets/illuminated_frame.dart'
@@ -195,11 +196,26 @@ Future<void> main([List<String> args = const []]) async {
     ..read(backgroundModelDownloadProvider)
     ..read(backgroundRecitationsProvider)
     ..read(adhanDownloadsProvider);
+  // The riwayat of the last good list, before a finished download of one
+  // of them is looked for.
+  final riwayat = container.read(riwayaListServiceProvider);
+  await riwayat.loadCached();
+  // An older riwaya pack is read until its small update lands.
+  Future<void> updatePacks() =>
+      container.read(backgroundPacksProvider).updateInstalled({
+        for (final e in container.read(availableEditionsProvider))
+          PagePackSpec.of(e): editionName(l, e),
+      });
   unawaited(
     container
         .read(backgroundPacksProvider)
         .start()
-        .then((_) => container.read(packInstallsProvider.notifier).changed()),
+        .then((_) async {
+          container.read(packInstallsProvider.notifier).changed();
+          await updatePacks();
+          if (await riwayat.refresh()) await updatePacks();
+        })
+        .catchError((_) {}),
   );
   // Library packs dropped from the library leave no folder behind.
   unawaited(

@@ -14,7 +14,6 @@ import '../audio/recitation.dart';
 import '../books/books_providers.dart';
 import '../content_extras/english_tafsir.dart';
 import '../books/presentation/book_section.dart' show bookKindTitle;
-import '../../core/settings/app_settings.dart';
 import '../mushaf/data/page_pack.dart';
 import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
@@ -64,8 +63,8 @@ class StorageScreen extends ConsumerWidget {
           for (final b in ref.read(englishTafsirSpecsProvider)) {
             if (b.id == e.id) return l.storageBook(b.title);
           }
-          for (final ed in MushafEdition.values) {
-            if (PagePackSpec.of(ed).id == e.id) return editionName(l, ed);
+          for (final ed in ref.read(availableEditionsProvider)) {
+            if (PagePackSpec.of(ed).isNamed(e.id)) return editionName(l, ed);
           }
           return e.id;
         case StorageKind.audio:

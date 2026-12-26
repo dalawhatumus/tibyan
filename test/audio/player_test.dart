@@ -556,7 +556,9 @@ void main() {
       final (c, _) = await recitation(
         client: MockClient((r) async {
           await Future<void>.delayed(
-            Duration(milliseconds: r.url.host == 'altibyan.app' ? 100 : 5),
+            Duration(
+              milliseconds: r.url.host == 'files.altibyan.app' ? 100 : 5,
+            ),
           );
           return http.Response.bytes(List.filled(32768, 0), 206);
         }),
@@ -564,14 +566,15 @@ void main() {
       final reciter = (await FakeRepo().reciters()).first;
       final hosts = c.read(audioHostsProvider.notifier);
       // Not measured yet: the mirror first, as before.
-      expect(hosts.urls(reciter, 2).first.host, 'altibyan.app');
+      expect(hosts.urls(reciter, 2).first.host, 'files.altibyan.app');
       await hosts.measure(reciter);
       expect(c.read(audioHostsProvider), {
         'server1.mp3quran.net': AudioHost.source,
       });
       expect(hosts.urls(reciter, 2).map((u) => u.host), [
         'server1.mp3quran.net',
-        'altibyan.app',
+        'files.altibyan.app',
+        'tibyan.ahmedhelal.dev',
       ]);
     });
   });
@@ -606,22 +609,32 @@ void main() {
       'a cut-off stream leaves only a partial file, resumed later',
       () async {
         final root = Directory.systemTemp.createTempSync('audio');
+        const over = AudioFiles.resumeOverlap;
+        final whole = [
+          for (var i = 0; i < over * 3; i++) (i * 7 + i ~/ 256) % 256,
+        ];
+        const cut = over * 2;
         var calls = 0;
         final client = MockClient.streaming((r, _) async {
           calls++;
           if (calls == 1) {
-            // Promises 10 bytes, sends 4.
+            // Promises the whole file, sends two thirds.
             return http.StreamedResponse(
-              Stream.value([1, 2, 3, 4]),
+              Stream.value(whole.sublist(0, cut)),
               200,
-              contentLength: 10,
+              contentLength: whole.length,
             );
           }
-          expect(r.headers['Range'], 'bytes=4-');
+          // A little of what arrived again, to know it is the same file.
+          expect(r.headers['Range'], 'bytes=${cut - over}-');
           return http.StreamedResponse(
-            Stream.value([5, 6, 7, 8, 9, 10]),
+            Stream.value(whole.sublist(cut - over)),
             206,
-            contentLength: 6,
+            contentLength: whole.length - (cut - over),
+            headers: {
+              'content-range':
+                  'bytes ${cut - over}-${whole.length - 1}/${whole.length}',
+            },
           );
         });
         final files = AudioFiles(root);
@@ -638,18 +651,7 @@ void main() {
           files.download(reciter, 2, client: client),
         ]);
         expect(calls, 2);
-        expect(files.file(1, 2).readAsBytesSync(), [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-        ]);
+        expect(files.file(1, 2).readAsBytesSync(), whole);
       },
     );
   });

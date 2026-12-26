@@ -316,7 +316,10 @@ void main() {
               );
             }
             calls++;
-            expect(r.url.toString(), '${creditsBaseUrl}logos/new.png');
+            expect(
+              r.url.toString(),
+              'https://files.altibyan.app/mirror/credits/v1/logos/new.png',
+            );
             return http.Response.bytes(png, 200);
           }),
         );
@@ -346,7 +349,11 @@ void main() {
         }),
       );
       expect(await s.refresh(), isTrue);
-      expect(urls, [creditsApiUrl, '${creditsBaseUrl}credits.json']);
+      // Written again in place: the server's own before the storage's.
+      expect(urls, [
+        creditsApiUrl,
+        'https://tibyan.ahmedhelal.dev/mirror/credits/v1/credits.json',
+      ]);
       expect(sourceText('brand-new', 'ar')!.credit, 'مصدر جديد');
     });
 
