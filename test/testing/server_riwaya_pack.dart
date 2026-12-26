@@ -31,8 +31,13 @@ List<int> madeUpPack(
   String fix = madeUpInkFix,
 }) {
   final verses = [for (var i = 0; i < madeUpVerses; i++) madeUpVerse(i)];
-  List<int> xz(Object json) =>
-      XZEncoder().encode(utf8.encode(json is String ? json : jsonEncode(json)));
+  List<int> xz(Object json) {
+    final bytes = utf8.encode(json is String ? json : jsonEncode(json));
+    // `XZEncoder` writes one block of at most 64 KB, and cuts the rest off.
+    if (bytes.length > 65536) throw StateError('${bytes.length} bytes');
+    return XZEncoder().encode(bytes);
+  }
+
   const outline = 'M20 60 L220 60 L220 90 L20 90 Z';
   final files = <String, List<int>>{
     for (final p in [1, 2, 3, 604])
@@ -67,7 +72,7 @@ List<int> madeUpPack(
           [madeUpPage(i), s, a, outline, 30, 75],
       ],
       'cuts': {
-        for (var p = 3; p <= 604; p++)
+        for (final p in [3, 604])
           '$p': [for (var l = 1; l < 15; l++) 8 + l * 35.75],
       },
       'overflow': <String, Object>{},
@@ -97,8 +102,8 @@ List<int> madeUpPack(
       'format': 1,
       'pages': {'$id/3': fix, 'warsh/3': fix, '$id/4': 'not a fix'},
     }),
-    // Any real font: the engine never answers for bytes that are not one.
-    'f.ttf': File('').readAsBytesSync(),
+    'f.ttf': File('assets/fonts/ofl/tibyandigits/TibyanDigits-Regular.ttf')
+        .readAsBytesSync(),
   };
   final manifest = jsonEncode({
     'id': 'pages-$id-v$version',
