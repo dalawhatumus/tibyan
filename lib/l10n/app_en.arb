@@ -1980,34 +1980,69 @@
   "fasilCount": "{count} of {max}",
   "fasilMoveUp": "Move earlier",
   "fasilMoveDown": "Move later",
-  "whatsNewBuild": "Build {build}",
   "whatsNewIntro": "What we added and improved in the latest updates.",
-  "wn42Fawasil": "Fawasil your way",
-  "wn42FawasilBody": "Each fasil keeps its own look, cloth and colour, up to eight in all; adding a ninth offers to move or delete one.",
-  "wn42Index": "Fawasil in the Index",
-  "wn42IndexBody": "Move any fasil to a surah and verse or a page, rename or reorder it, and delete it with undo.",
-  "wn42Ribbons": "Ribbons in the margin",
-  "wn42RibbonsBody": "Ribbons hang in the page margin beside the text, like a mushaf's ribbon, never over a line.",
-  "wn42Speed": "Smoother page turns",
-  "wn42SpeedBody": "Pages turn lighter and faster, and a page opens at once from the Index or the home screen.",
-  "wn42Crash": "Anonymous crash reports",
-  "wn42CrashBody": "Only if you agree: reports without your name, device or anything you type help us fix errors faster. Change it any time in Settings.",
-  "wn41Hifz": "Memorization mode",
-  "wn41HifzBody": "The mushaf hides words for you to recite from memory, in five styles; a word shows with a tap or as you recite.",
-  "wn41Group": "Group khatma",
-  "wn41GroupBody": "Create a khatma and share its link; each person claims a part under their name. No account, no e-mail.",
-  "wn41Report": "Weekly report",
-  "wn41ReportBody": "Your reading and listening minutes, pages and khatma progress for the week, with calm notes that never compare weeks.",
-  "wn41Sync": "Sync across your devices",
-  "wn41SyncBody": "Your fawasil, khatmas, misbaha and settings move between your devices through your own iCloud or Google Drive, with no Tibyan server.",
-  "wn41Watch": "Watch",
-  "wn41WatchBody": "Today's portion and the misbaha on Apple Watch and Wear OS, with watch face complications.",
-  "wn41Video": "Share as video",
-  "wn41VideoBody": "Share verses in your chosen reciter's recitation as a vertical clip made on your device, with no music or sound effects.",
-  "wn41A11y": "Accessibility",
-  "wn41A11yBody": "Reduce motion, verse numbers read by screen readers, and text up to twice the size without overlaps.",
-  "wn40Tasbih": "Misbaha",
-  "wn40TasbihBody": "The reset button and long press respond as they should, and every preset dhikr has a short description.",
+  "whatsNewTry": "Try it",
+  "wn210RiwayatTitle": "{count, plural, one{A new riwaya} other{New riwayat}}",
+  "wn210RiwayatBody": "{count, plural, one{The mushaf of {names} is now available in the app. Download it and choose it from the mushaf list.} other{The mushafs of {names} are now available in the app. Download the ones you want and choose them from the mushaf list.}}",
+  "wn210RiwayaSusi": "al-Susi from Abu Amr",
+  "wn210RiwayaBazzi": "al-Bazzi from Ibn Kathir",
+  "wn210RiwayaQunbul": "Qunbul from Ibn Kathir",
+  "wn210RiwayaBazziQunbul": "al-Bazzi and Qunbul from Ibn Kathir",
+  "wn210RiwayaKhalaf": "Khalaf from Hamzah",
+  "wn210RiwayaHisham": "Hisham from Ibn Amir",
+  "wn210RecitersTitle": "{count, plural, one{A new reciter} other{New reciters}}",
+  "@wn210RecitersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersBody": "{count, plural, one{A new murattal recitation in the riwaya of Hafs from Asim.} other{New murattal recitations in the riwaya of Hafs from Asim.}}",
+  "@wn210RecitersBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersSheikh": "Sheikh {name}",
+  "@wn210RecitersSheikh": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wn210RecitersListen": "Listen now",
+  "wn210Hidden": "Hidden words leave no trace",
+  "wn210HiddenBody": "When you memorise with hidden words, nothing of a hidden word stays on the page, in every mushaf.",
+  "wn210Writing": "Writing lines and faint text",
+  "wn210WritingBody": "In the hide modes: lines in place of the hidden words, or very faint text to write over.",
+  "wn210Print": "Print and PDF",
+  "wn210PrintBody": "Print a page, surah, juz or hizb, or save it as a PDF file.",
+  "wn210Hold": "Share a surah, juz or hizb",
+  "wn210HoldBody": "Press and hold the name of the surah, juz or hizb to share or print it.",
+  "wn210Irab": "I'rab and sarf",
+  "wn210IrabBody": "The word screen now shows the word's i'rab (grammar) and sarf (morphology).",
+  "wn210Khatmas": "Several khatmas at once",
+  "wn210KhatmasBody": "Start more than one khatma and follow them all at the same time.",
+  "wn210Cumulative": "Cumulative repeat for memorising",
+  "wn210CumulativeBody": "The repeat adds one verse after another and goes over the earlier ones with it.",
+  "wn205Quarter": "The hizb quarter above the page",
+  "wn205QuarterBody": "The top of the page shows the hizb and the quarter you are reading, in every mushaf.",
+  "wn205Place": "Your reading place is kept",
+  "wn205PlaceBody": "Search, the index and links no longer change it. After any jump, a bar offers “Back to my place” and “Continue from here”.",
+  "wn205Services": "Shorter, clearer verse services",
+  "wn205ServicesBody": "What matters most comes first as buttons, then the fawasil, with the rest under “More” and “Share”.",
+  "wn205Glow": "A gold outline around the verse",
+  "wn205GlowBody": "A verse you reach from search, a link or a fasil gets a gold outline that goes with your first touch.",
+  "wn205Zoom": "Page zoom buttons",
+  "wn205ZoomBody": "They are now translucent, and you can hide them under “Reading” in Settings.",
+  "wn205ZoomBodyMac": "They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: ⌘ with +, − or 0, and ⌘W to close the window.",
+  "wn205ZoomBodyCtrl": "They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: Ctrl with +, − or 0.",
+  "wn205Fixes": "Fixes and improvements",
+  "wn205FixesBody": "Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.",
   "khatmaPlansLoadFailed": "The khatmas could not be loaded. Try again shortly.",
   "fasilColorOption": "Colour {n} of {count}",
   "@fasilColorOption": {
@@ -2020,16 +2055,6 @@
       }
     }
   },
-  "wn42Night": "Distinct night and black",
-  "wn42NightBody": "Night and black modes now look clearly different, and black is true black for OLED screens.",
-  "wn42Kahf": "Surah al-Kahf reminder",
-  "wn42KahfBody": "A Friday reminder to read Surah al-Kahf, on by default; turn it off in Settings.",
-  "wn42Voice": "Siri and Google Assistant",
-  "wn42VoiceBody": "Open the mushaf, today's portion or the misbaha with your voice.",
-  "wn42Live": "Recitation on the lock screen",
-  "wn42LiveBody": "A Live Activity and Dynamic Island on iPhone show the recitation and the surah's progress, with previous and next verse.",
-  "wn42Desktop": "Tibyan on Windows and Linux",
-  "wn42DesktopBody": "Desktop apps, downloaded from the Tibyan website.",
   "widgetListen": "Listen",
   "widgetAyahWord": "Verse",
   "widgetTimeLeft": "until the adhan",

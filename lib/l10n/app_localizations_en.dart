@@ -5312,104 +5312,182 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fasilMoveDown => 'Move later';
 
   @override
-  String whatsNewBuild(String build) {
-    return 'Build $build';
-  }
-
-  @override
   String get whatsNewIntro =>
       'What we added and improved in the latest updates.';
 
   @override
-  String get wn42Fawasil => 'Fawasil your way';
+  String get whatsNewTry => 'Try it';
 
   @override
-  String get wn42FawasilBody =>
-      'Each fasil keeps its own look, cloth and colour, up to eight in all; adding a ninth offers to move or delete one.';
+  String wn210RiwayatTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New riwayat',
+      one: 'A new riwaya',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42Index => 'Fawasil in the Index';
+  String wn210RiwayatBody(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The mushafs of $names are now available in the app. Download the ones you want and choose them from the mushaf list.',
+      one:
+          'The mushaf of $names is now available in the app. Download it and choose it from the mushaf list.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42IndexBody =>
-      'Move any fasil to a surah and verse or a page, rename or reorder it, and delete it with undo.';
+  String get wn210RiwayaSusi => 'al-Susi from Abu Amr';
 
   @override
-  String get wn42Ribbons => 'Ribbons in the margin';
+  String get wn210RiwayaBazzi => 'al-Bazzi from Ibn Kathir';
 
   @override
-  String get wn42RibbonsBody =>
-      'Ribbons hang in the page margin beside the text, like a mushaf\'s ribbon, never over a line.';
+  String get wn210RiwayaQunbul => 'Qunbul from Ibn Kathir';
 
   @override
-  String get wn42Speed => 'Smoother page turns';
+  String get wn210RiwayaBazziQunbul => 'al-Bazzi and Qunbul from Ibn Kathir';
 
   @override
-  String get wn42SpeedBody =>
-      'Pages turn lighter and faster, and a page opens at once from the Index or the home screen.';
+  String get wn210RiwayaKhalaf => 'Khalaf from Hamzah';
 
   @override
-  String get wn42Crash => 'Anonymous crash reports';
+  String get wn210RiwayaHisham => 'Hisham from Ibn Amir';
 
   @override
-  String get wn42CrashBody =>
-      'Only if you agree: reports without your name, device or anything you type help us fix errors faster. Change it any time in Settings.';
+  String wn210RecitersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New reciters',
+      one: 'A new reciter',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41Hifz => 'Memorization mode';
+  String wn210RecitersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New murattal recitations in the riwaya of Hafs from Asim.',
+      one: 'A new murattal recitation in the riwaya of Hafs from Asim.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41HifzBody =>
-      'The mushaf hides words for you to recite from memory, in five styles; a word shows with a tap or as you recite.';
+  String wn210RecitersSheikh(String name) {
+    return 'Sheikh $name';
+  }
 
   @override
-  String get wn41Group => 'Group khatma';
+  String get wn210RecitersListen => 'Listen now';
 
   @override
-  String get wn41GroupBody =>
-      'Create a khatma and share its link; each person claims a part under their name. No account, no e-mail.';
+  String get wn210Hidden => 'Hidden words leave no trace';
 
   @override
-  String get wn41Report => 'Weekly report';
+  String get wn210HiddenBody =>
+      'When you memorise with hidden words, nothing of a hidden word stays on the page, in every mushaf.';
 
   @override
-  String get wn41ReportBody =>
-      'Your reading and listening minutes, pages and khatma progress for the week, with calm notes that never compare weeks.';
+  String get wn210Writing => 'Writing lines and faint text';
 
   @override
-  String get wn41Sync => 'Sync across your devices';
+  String get wn210WritingBody =>
+      'In the hide modes: lines in place of the hidden words, or very faint text to write over.';
 
   @override
-  String get wn41SyncBody =>
-      'Your fawasil, khatmas, misbaha and settings move between your devices through your own iCloud or Google Drive, with no Tibyan server.';
+  String get wn210Print => 'Print and PDF';
 
   @override
-  String get wn41Watch => 'Watch';
+  String get wn210PrintBody =>
+      'Print a page, surah, juz or hizb, or save it as a PDF file.';
 
   @override
-  String get wn41WatchBody =>
-      'Today\'s portion and the misbaha on Apple Watch and Wear OS, with watch face complications.';
+  String get wn210Hold => 'Share a surah, juz or hizb';
 
   @override
-  String get wn41Video => 'Share as video';
+  String get wn210HoldBody =>
+      'Press and hold the name of the surah, juz or hizb to share or print it.';
 
   @override
-  String get wn41VideoBody =>
-      'Share verses in your chosen reciter\'s recitation as a vertical clip made on your device, with no music or sound effects.';
+  String get wn210Irab => 'I\'rab and sarf';
 
   @override
-  String get wn41A11y => 'Accessibility';
+  String get wn210IrabBody =>
+      'The word screen now shows the word\'s i\'rab (grammar) and sarf (morphology).';
 
   @override
-  String get wn41A11yBody =>
-      'Reduce motion, verse numbers read by screen readers, and text up to twice the size without overlaps.';
+  String get wn210Khatmas => 'Several khatmas at once';
 
   @override
-  String get wn40Tasbih => 'Misbaha';
+  String get wn210KhatmasBody =>
+      'Start more than one khatma and follow them all at the same time.';
 
   @override
-  String get wn40TasbihBody =>
-      'The reset button and long press respond as they should, and every preset dhikr has a short description.';
+  String get wn210Cumulative => 'Cumulative repeat for memorising';
+
+  @override
+  String get wn210CumulativeBody =>
+      'The repeat adds one verse after another and goes over the earlier ones with it.';
+
+  @override
+  String get wn205Quarter => 'The hizb quarter above the page';
+
+  @override
+  String get wn205QuarterBody =>
+      'The top of the page shows the hizb and the quarter you are reading, in every mushaf.';
+
+  @override
+  String get wn205Place => 'Your reading place is kept';
+
+  @override
+  String get wn205PlaceBody =>
+      'Search, the index and links no longer change it. After any jump, a bar offers “Back to my place” and “Continue from here”.';
+
+  @override
+  String get wn205Services => 'Shorter, clearer verse services';
+
+  @override
+  String get wn205ServicesBody =>
+      'What matters most comes first as buttons, then the fawasil, with the rest under “More” and “Share”.';
+
+  @override
+  String get wn205Glow => 'A gold outline around the verse';
+
+  @override
+  String get wn205GlowBody =>
+      'A verse you reach from search, a link or a fasil gets a gold outline that goes with your first touch.';
+
+  @override
+  String get wn205Zoom => 'Page zoom buttons';
+
+  @override
+  String get wn205ZoomBody =>
+      'They are now translucent, and you can hide them under “Reading” in Settings.';
+
+  @override
+  String get wn205ZoomBodyMac =>
+      'They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: ⌘ with +, − or 0, and ⌘W to close the window.';
+
+  @override
+  String get wn205ZoomBodyCtrl =>
+      'They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: Ctrl with +, − or 0.';
+
+  @override
+  String get wn205Fixes => 'Fixes and improvements';
+
+  @override
+  String get wn205FixesBody =>
+      'Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.';
 
   @override
   String get khatmaPlansLoadFailed =>
@@ -5419,41 +5497,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String fasilColorOption(int n, int count) {
     return 'Colour $n of $count';
   }
-
-  @override
-  String get wn42Night => 'Distinct night and black';
-
-  @override
-  String get wn42NightBody =>
-      'Night and black modes now look clearly different, and black is true black for OLED screens.';
-
-  @override
-  String get wn42Kahf => 'Surah al-Kahf reminder';
-
-  @override
-  String get wn42KahfBody =>
-      'A Friday reminder to read Surah al-Kahf, on by default; turn it off in Settings.';
-
-  @override
-  String get wn42Voice => 'Siri and Google Assistant';
-
-  @override
-  String get wn42VoiceBody =>
-      'Open the mushaf, today\'s portion or the misbaha with your voice.';
-
-  @override
-  String get wn42Live => 'Recitation on the lock screen';
-
-  @override
-  String get wn42LiveBody =>
-      'A Live Activity and Dynamic Island on iPhone show the recitation and the surah\'s progress, with previous and next verse.';
-
-  @override
-  String get wn42Desktop => 'Tibyan on Windows and Linux';
-
-  @override
-  String get wn42DesktopBody =>
-      'Desktop apps, downloaded from the Tibyan website.';
 
   @override
   String get widgetListen => 'Listen';

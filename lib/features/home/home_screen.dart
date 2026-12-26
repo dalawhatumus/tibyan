@@ -9,8 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/crash/crash_consent.dart';
 import '../../core/privacy/store_privacy_prompt.dart';
 import '../../core/db/content_database.dart' show SurahRow;
-import '../../core/settings/settings_controller.dart'
-    show settingsProvider, sharedPreferencesProvider;
+import '../../core/settings/settings_controller.dart' show settingsProvider;
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/interface_style.dart';
 import '../../core/theme/ornaments.dart';
@@ -35,7 +34,7 @@ import 'back_twice_to_exit.dart';
 import 'hijri_chip.dart';
 import 'next_prayer_card.dart';
 import '../prayer/presentation/prayed_card.dart' show PrayedAskPager;
-import 'whats_new.dart';
+import 'whats_new_host.dart';
 import '../adhkar/presentation/adhkar_screen.dart' show adhkarLocation;
 import '../prayer/presentation/prayer_tracker_screen.dart'
     show prayerTrackerLocation;
@@ -55,19 +54,16 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      BackTwiceToExit(child: _home(context, ref));
+      BackTwiceToExit(child: WhatsNewHost(child: _home(context, ref)));
 
   Widget _home(BuildContext context, WidgetRef ref) {
-    // The store's privacy notice comes first; the other sheets wait for a
-    // later launch.
+    // The store's privacy notice comes first, then the crash reports'
+    // question; «what's new» waits for a visit without either
+    // ([WhatsNewHost]).
     if (storePrivacyPending(ref)) {
       maybeShowStorePrivacy(context, ref);
     } else {
-      final whatsNewNow = shouldShowWhatsNew(
-        ref.read(sharedPreferencesProvider),
-      );
-      maybeShowWhatsNew(context, ref);
-      maybeAskCrashConsent(context, ref, busy: whatsNewNow);
+      maybeAskCrashConsent(context, ref);
     }
     if (context.tokens.elderly) return const _ElderlyHome();
     final l = AppLocalizations.of(context);

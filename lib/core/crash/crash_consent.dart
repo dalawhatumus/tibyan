@@ -34,16 +34,10 @@ class CrashConsent {
   }
 }
 
-/// Opens the question once, after the first frame of [context]. Skips
-/// a frame where another sheet ([busy]) is opening; it is asked next time.
-void maybeAskCrashConsent(
-  BuildContext context,
-  WidgetRef ref, {
-  bool busy = false,
-}) {
+/// Opens the question once, after the first frame of [context].
+void maybeAskCrashConsent(BuildContext context, WidgetRef ref) {
   final prefs = ref.read(sharedPreferencesProvider);
-  if (busy ||
-      !CrashConsent.shouldAsk(prefs, available: CrashReporting.isAvailable)) {
+  if (!CrashConsent.shouldAsk(prefs, available: CrashReporting.isAvailable)) {
     return;
   }
   // Asked as soon as offered: closing the sheet counts as «no».

@@ -834,7 +834,10 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
         (c, r) => SettingsNavTile(
           icon: Icons.new_releases_outlined,
           title: AppLocalizations.of(c).whatsNewTitle,
-          onTap: () => showWhatsNew(c),
+          onTap: () {
+            final prefs = r.read(sharedPreferencesProvider);
+            showWhatsNew(c, onShown: () => unawaited(markWhatsNewSeen(prefs)));
+          },
         ),
         keywords: 'الجديد تحديث whats new update changes',
       ),
