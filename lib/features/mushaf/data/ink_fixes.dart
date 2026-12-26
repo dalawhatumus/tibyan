@@ -507,7 +507,7 @@ const inkFixes = <String, String>{
   'douri/250':
       '1267/pfz9s s:3c t:3c 1a:36 1g:36 3p:1u 7h:d 7i:d 8d:1 8f:1 8g:1 9k:3i b7:3b b8:3b b9:3b bz:37 c1:37 do:2y gu:2h hv:2e hw:2e hx:2e hy:2e hz:2e i0:2e i7:2d i8:2d j1:27 j3:27 ja:26 w4:e w5:e w6:e w7:e xb:8',
   'douri/251':
-      '1504/ia7cm 2:g 1s:2y 1t:2y 2p:1s 2t:1s 3p:2z 3u:2z 3w:2z 3x:2z 5y:1w 7u:2t 82:30 99:30 9a:30 9b:30 9c:30 a0:2g a4:2g a8:2g ba:f cp:40 cq:40 dh:1 i4:k ic:f id:e j4:2y j5:2y lz:n m6:n n3:35 n4:35 op:3j ov:2z ow:2z oz:30 p0:30 pd:3e pz:e q0:e qx:1s s6:1p sl:k tb:45 tc:45 v7:44 z3:2g 122:1a 123:1a',
+      '1504/ia7cm 2:r 1s:2y 1t:2y 2p:1s 2t:1s 3p:2z 3u:2z 3w:2z 3x:2z 5y:1w 7u:2t 82:30 99:30 9a:30 9b:30 9c:30 a0:2g a4:2g a8:2g ba:f cp:40 cq:40 dh:1 i4:k ic:f id:e j4:2y j5:2y lz:n m6:n n3:35 n4:35 op:3j ov:2z ow:2z oz:30 p0:30 pd:3e pz:e q0:e qx:1s s6:1p sl:k tb:45 tc:45 v7:44 z3:2g 122:1a 123:1a',
   'douri/252':
       '1505/djsmy 46:2d 48:38 5o:20 5q:20 73:2k 78:2k 9k:16 ar:2l as:2l ay:2b az:2b b9:2b c4:7 c5:7 cg:7 d2:d eh:3v gd:b hp:h i7:k j8:14 ke:3n kn:3w yp:1e yq:1e',
   'douri/253':
@@ -1741,7 +1741,7 @@ const inkFixes = <String, String>{
   'madina1405/340':
       '966/q5oiy 1h:1 cn:1v lo:37 ph:3o',
   'madina1405/341':
-      '879/h0m00 bj:1k dd:34',
+      '879/h0m00 dd:34',
   'madina1405/343':
       '1046/vzn0i 4d:n 82:1b dn:21 mk:34 ml:34',
   'madina1405/344':
@@ -5267,7 +5267,7 @@ const inkFixes = <String, String>{
   'shamarly/347':
       '983/8zaj6 bd:1 cu:6 df:5 di:8 el:e f5:i gm:i np:m oi:k',
   'shamarly/348':
-      '1119/fvvkk 8g:1 8l:1 8o:1 8p:7 9e:1 ah:6 cd:e cg:e is:1a rf:n rk:s tc:w u9:u ux:x',
+      '1119/fvvkk 8g:1 8l:1 8o:1 8p:7 9e:1 ah:6 cd:e cg:e rf:n rk:s tc:w u9:u ux:x',
   'shamarly/349':
       '1017/861hm ec:6 eo:4 h9:9 hf:9 m9:t ma:t r0:c',
   'shamarly/350':
@@ -6361,7 +6361,7 @@ const inkFixes = <String, String>{
   'shubah/378':
       '1328/qvxyq 1i:2a 3g:2k 3y:2k 71:3h 72:3h 74:3h 7c:3d 7y:3i a5:27 a9:28 go:36 qa:z',
   'shubah/379':
-      '1420/y3mli 1x:39 2a:36 2g:36 2h:36 4c:2b 4d:2b 4g:2b 6x:3a 6y:3a 9y:3m cp:37 cq:37 cx:38 dg:38 dx:38 e0:39 gg:37 hl:3a hs:3a hx:3a nu:1m vk:19 vp:1c vq:1c x5:1c zz:20 100:20',
+      '1420/y3mli 1x:39 2a:36 2g:36 2h:36 4c:2b 4d:2b 4g:2b 6x:3a 6y:3a 9y:3m cp:37 cq:37 cx:38 dg:38 dx:38 e0:39 gg:37 hl:3a hs:3a hx:3a nu:1m vk:19 vp:1c vq:1c x5:1c zz:20 100:20 103:s',
   'shubah/380':
       '1495/45ze8 t:42 1h:42 1i:42 1w:40 1x:40 27:41 28:41 29:41 2a:42 2b:3z 2s:3z 2x:49 33:27 34:27 3a:28 3z:28 5d:2j 5e:2j 6g:42 7e:3k 7l:31 9m:35 9w:29 9x:29 a8:2e at:2f au:2f b6:2f db:2f e7:2d e9:41 ec:41 ef:43 eh:43 ek:41 et:41 f5:41 f6:41 fb:43 fw:40 fx:40 h0:43 h1:43 h7:43 is:2z j8:43 j9:43 ja:43 lb:3z na:o qc:p qp:b qt:b qy:b u7:k x1:o x2:o',
   'shubah/381':

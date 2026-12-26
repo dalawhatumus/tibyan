@@ -632,11 +632,14 @@ int faintOf(
 /// page that was not drawn, nothing would be left of them when hidden.
 List<InkUnit> undrawn(PageShot whole, HiddenPageData data) {
   final ink = debugLastInk!;
+  // Of each its biggest letter; not the thin line over a sajda's words, wider
+  // than any and pale once scaled.
+  double area(InkPart p) => p.bounds.width * p.bounds.height;
   final biggest = <int, InkPart>{};
   for (final p in ink.parts) {
     if (p.unit < 0) continue;
     final b = biggest[p.unit];
-    if (b == null || b.bounds.longestSide < p.bounds.longestSide) {
+    if (b == null || area(b) < area(p)) {
       biggest[p.unit] = p;
     }
   }
