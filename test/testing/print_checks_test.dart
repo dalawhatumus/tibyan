@@ -218,7 +218,35 @@ void main() {
       final p = _page();
       _Page.box(p.kept, _marker, v);
       expect(checkMarkers(all, Ink(p.kept, _w), const [_marker]), isNotEmpty);
+      // A letter said to be all over it hides no such fault.
+      expect(
+        checkMarkers(all, Ink(p.kept, _w), const [
+          _marker,
+        ], letter: (_, _, _) => true),
+        isNotEmpty,
+      );
     }
+  });
+
+  test('the tip of a letter that reaches into a marker is not its ink; the '
+      'same loss with no letter there is found', () {
+    final all = Ink(_page().all, _w);
+    final p = _page();
+    final c = _marker.center;
+    final tip = Rect.fromLTWH(c.dx.roundToDouble(), c.dy.roundToDouble(), 2, 2);
+    // Ink there on the page that is not on the one without its text.
+    final page = Uint8List.fromList(all.at);
+    _Page.box(page, tip, 255);
+    _Page.box(p.kept, tip, 0);
+    Faults on(bool letter) => checkMarkers(
+      Ink(page, _w),
+      Ink(p.kept, _w),
+      const [_marker],
+      letter: (_, x, y) =>
+          letter && tip.contains(Offset(x.toDouble(), y.toDouble())),
+    );
+    expect(on(true), isEmpty);
+    expect(on(false), isNotEmpty);
   });
 
   test('two drawings of one page: a mark moved, gone or added is found; '

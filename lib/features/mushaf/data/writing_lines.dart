@@ -324,7 +324,8 @@ List<WritingLine> writingLines({
       }
       if (parts.isEmpty) continue;
       final (l, r) = parts.reduce((a, b) => a.$2 - a.$1 >= b.$2 - b.$1 ? a : b);
-      if (r - l > pitch * 0.08) {
+      // «لو» between two such words has a dash (68:33, Warsh and Qalun).
+      if (r - l > pitch * 0.04) {
         out.add((row: row, from: Offset(r, y), to: Offset(l, y)));
       }
     }

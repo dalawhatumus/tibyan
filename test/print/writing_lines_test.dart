@@ -350,6 +350,31 @@ void main() {
     },
   );
 
+  test('a hidden word all but covered by those beside it has a dash', () {
+    // «لو» (68:33, Warsh and Qalun): 12 between two letters, 3 clear of each.
+    final units = [
+      _word(1, 1, 512, 900, 1),
+      _word(1, 2, 490, 525, 1),
+      _word(1, 3, 100, 500, 1),
+    ];
+    InkPart piece(int unit, Rect r) => InkPart(
+      unit,
+      1,
+      r,
+      runs: Float32List.fromList([r.left, r.top, r.right, r.bottom]),
+    );
+    final out = _write(
+      units,
+      hidden: (i) => i == 1,
+      ink: [
+        piece(0, const Rect.fromLTRB(512, 120, 900, 180)),
+        piece(1, const Rect.fromLTRB(490, 120, 525, 180)),
+        piece(2, const Rect.fromLTRB(100, 120, 500, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 509.0, 503.0)]);
+  });
+
   test('how far an outline reaches at a height', () {
     // A slanted stroke, and a curve bent out to x 425.
     final slant = ContourGeometry(

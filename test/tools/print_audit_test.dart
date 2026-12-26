@@ -295,6 +295,22 @@ void main() {
           final bands = [
             for (final r in rows) (band: at(r.band), text: r.text),
           ];
+          // Whether a letter that comes from outside [m] is at a pixel: a
+          // tail that reaches in between the ring's points (Warsh, page 539).
+          bool letter(Rect m, int x, int y) => debugLastInk!.parts.any((p) {
+            if (p.unit < 0) return false;
+            final r = at(p.bounds);
+            if (!r.overlaps(m) ||
+                m.inflate(m.width * 0.1).expandToInclude(r) ==
+                    m.inflate(m.width * 0.1)) {
+              return false;
+            }
+            double up(num v) => box.top + v * box.height / h;
+            final ends = p.across(up(y - 1), up(y + 2));
+            if (ends == null) return false;
+            double over(double v) => (v - box.left) * w / box.width;
+            return over(ends.$1) - 1 < x + 1 && over(ends.$2) + 1 > x;
+          });
           Faults judge(Ink l, Ink f) {
             final k = keptOf(original, f, faintInk);
             return [
@@ -318,7 +334,7 @@ void main() {
               ...checkKeptPlaces(k, places),
               ...checkMarkers(original, k, [
                 for (final m in data.markers) at(m),
-              ]),
+              ], letter: letter),
             ];
           }
 
@@ -401,7 +417,10 @@ Faults _partly(HideMode mode, HiddenPageData data) {
   final states = unitStates(x, ink.units);
   if (states == null) return const [];
   final lines = data.lines;
-  final pitch = lines.height;
+  // An opening page's one band is the whole page: the app has the pitch of an
+  // outlined page's lines from its measures.
+  final outlined = ink.parts.any((p) => p.contour != null);
+  final pitch = lines.whole && outlined ? 35.75 : lines.height;
   final spans = writingLinesOn(
     units: ink.units,
     states: states,

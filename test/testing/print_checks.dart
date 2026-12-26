@@ -461,11 +461,18 @@ Faults checkKeptPlaces(Ink kept, List<Rect> places) {
 
 /// The verse-end [markers] of [all] are in [kept], full and in full strength:
 /// what is inside each one's ring, clear of a letter that touches it.
-Faults checkMarkers(Ink all, Ink kept, Iterable<Rect> markers) {
+/// Where [letter] says that one reaches in is not looked at, as long as that
+/// is no more than its tip: a twentieth of the marker's ink.
+Faults checkMarkers(
+  Ink all,
+  Ink kept,
+  Iterable<Rect> markers, {
+  bool Function(Rect marker, int x, int y)? letter,
+}) {
   final faults = <String>[];
   for (final m in markers) {
     final rx = m.width * 0.4, ry = m.height * 0.4;
-    var ink = 0, weak = 0;
+    var ink = 0, weak = 0, tip = 0;
     for (var y = (m.center.dy - ry).ceil(); y < m.center.dy + ry; y++) {
       for (var x = (m.center.dx - rx).ceil(); x < m.center.dx + rx; x++) {
         final dx = (x + 0.5 - m.center.dx) / rx;
@@ -473,11 +480,17 @@ Faults checkMarkers(Ink all, Ink kept, Iterable<Rect> markers) {
         if (dx * dx + dy * dy > 1) continue;
         final i = y * all.width + x;
         if (all.at[i] > 60) ink++;
-        if (all.at[i] - kept.at[i] > 24) weak++;
+        if (all.at[i] - kept.at[i] <= 24) continue;
+        if (letter?.call(m, x, y) ?? false) {
+          tip++;
+        } else {
+          weak++;
+        }
       }
     }
     final at = _at(m.center.dx, m.center.dy);
     if (ink == 0) faults.add('no marker at $at');
+    if (tip * 20 > ink) weak += tip;
     if (weak > 0) faults.add('marker weak at $at: $weak px');
   }
   return faults;
