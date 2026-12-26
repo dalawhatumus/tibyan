@@ -11,6 +11,9 @@ marks, as learned from all words), and to what its neighbour has. Reported:
   over            a mark that stands over or under the word beside
   far             a mark away from all of its word's letters
   no ink          a word with nothing of its own
+  line            the line over a sajda's words, given to a word not under it
+(A verse whose words have no boxes is one unit in the app: only the last of
+these looks at it.)
 
     python3 tools/check_ink_words.py <edition> <pack folder> <owners>
 
@@ -51,6 +54,22 @@ def read(file):
             if w[2]:
                 words[int(p), w][int(i)] = b
     return words
+
+
+def sajda_lines(file, k):
+    """[(page, word, piece, 'line')]: lines over words not their own."""
+    pages = collections.defaultdict(list)
+    for l in open(file):
+        p, i, who, *box = l.split()
+        if ':' in who:
+            pages[int(p)].append(
+                (int(i), tuple(map(int, who.split(':'))),
+                 tuple(float(x) / k for x in box)))
+    return [(p, w, i, 'line') for p, all in pages.items() for i, w, b in all
+            if b[2] - b[0] > 20 and b[3] - b[1] < 2.4 and not any(
+                v == w and b[1] - 2 < c[1] < b[1] + 30 and j != i
+                and min(b[2], c[2]) - max(b[0], c[0]) > .25 * (c[2] - c[0])
+                for j, v, c in all)]
 
 
 def groups(text):
@@ -201,7 +220,7 @@ def main():
               f'({sum(a in before or b in before for a, b in moved)} '
               'were flagged before)')
         return
-    found = check(words, text, k) + missing
+    found = check(words, text, k) + missing + sajda_lines(owners, k)
     file = Path(__file__).parent / 'ink_words_judged' / f'{edition}.txt'
     known = set(file.read_text().split('\n')) if file.exists() else set()
 

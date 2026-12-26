@@ -129,6 +129,45 @@ void main() {
       });
     }
 
+    testWidgets('a page that was not drawn is told', (tester) async {
+      final c = await from.container(tester, MushafEdition.madina1441);
+      final data = (await tester.runAsync(() => hiddenPageData(c, 19)))!;
+      Future<PageShot> shoot(HideMode mode, {Duration? patience}) =>
+          shootHidden(
+            tester,
+            c,
+            19,
+            mode,
+            data,
+            size: phone,
+            patience: patience ?? const Duration(minutes: 1),
+          );
+      final whole = await shoot(HideMode.none);
+      await shoot(HideMode.memorize);
+      final blank = PageShot(
+        ByteData(whole.bytes.lengthInBytes),
+        whole.width,
+        whole.height,
+        whole.ratio,
+        whole.toScreen,
+      );
+      final words = {
+        for (final p in debugLastInk!.parts)
+          if (p.unit >= 0) p.unit,
+      };
+      expect(undrawn(whole, data), isEmpty);
+      expect(undrawn(blank, data), hasLength(words.length));
+      expect(markerInk(blank, data), isFalse);
+      await tester.pumpWidget(const SizedBox());
+      String? told;
+      try {
+        await shoot(HideMode.tasmee, patience: Duration.zero);
+      } on TestFailure catch (e) {
+        told = e.message;
+      }
+      expect(told, contains('never drawn'));
+    });
+
     testWidgets('ink goes with the word it is written in', (tester) async {
       final c = await from.container(tester, MushafEdition.madina1441);
       final data = (await tester.runAsync(() => hiddenPageData(c, 19)))!;
