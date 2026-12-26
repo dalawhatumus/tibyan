@@ -97,7 +97,8 @@ List<int> madeUpPack(
       'format': 1,
       'pages': {'$id/3': fix, 'warsh/3': fix, '$id/4': 'not a fix'},
     }),
-    'f.ttf': [0],
+    // Any real font: the engine never answers for bytes that are not one.
+    'f.ttf': File('').readAsBytesSync(),
   };
   final manifest = jsonEncode({
     'id': 'pages-$id-v$version',

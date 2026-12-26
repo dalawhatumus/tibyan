@@ -45,7 +45,7 @@ def pack(folder, t=None, riwaya='bazzi', version=1, tamper=None, note=None):
     files = {f'{p:03d}.svg.xz': lzma.compress(f'<svg>{p}</svg>'.encode(), preset=0)
              for p in range(1, 605)}
     files |= {f'{n}.xz': lzma.compress(json.dumps(d).encode(), preset=0) for n, d in t.items()}
-    files['f.ttf'] = b'font'
+    files['f.ttf'] = b'\0\1\0\0font'
     manifest = dict(id=f'pages-{riwaya}-v{version}', riwaya=riwaya, pages=604, files=[
         dict(file=n, xz_sha256=hashlib.sha256(b).hexdigest()) for n, b in files.items()])
     if note:
@@ -120,6 +120,7 @@ class RiwayatList(unittest.TestCase):
                 t[name][key] = change(t[name][key])
             return t
         r = 'riwaya.json'
+        self.refused('is not a font', without(r, 'font', lambda f: '001.svg.xz'))
         self.refused('no words.json', without('words.json'))
         self.refused('0 quarters', without(r, 'quarters'))
         self.refused('239 quarters', without(r, 'quarters', lambda q: q[:-1]))

@@ -115,6 +115,10 @@ def check_pack(path, riwaya):
         need(d.get('id') == riwaya, f"riwaya.json is of {d.get('id')}")
         need(d.get('pages') == PAGES, f"riwaya.json has {d.get('pages')} pages")
         need(d.get('font') in names, f"no font {d.get('font')}")
+        # The engine never answers for bytes that are no font: the mushaf
+        # would not open.
+        need(z.read(d['font'])[:4] in (b'\0\1\0\0', b'OTTO', b'true'),
+             f"{d['font']} is not a font")
         need(d.get('name_ar') and d.get('name_en'), 'no names')
         need(len(d['grid']) == 2 and len(d['opening']) == 2, 'grid or opening')
         verses = [(v[0], v[1]) for v in d['verses']]
