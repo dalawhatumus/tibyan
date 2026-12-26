@@ -1076,6 +1076,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Quranic Arabic Corpus has no data for this word.';
 
   @override
+  String get wordIrabTitle => 'I\'rab (grammar)';
+
+  @override
+  String get wordSarfTitle => 'Sarf (morphology)';
+
+  @override
+  String get wordNoIrab => 'The source gives no i\'rab for this word.';
+
+  @override
+  String get wordNoSarf => 'The source gives no sarf for this word.';
+
+  @override
+  String get wordHafsOnly =>
+      'The sources give the meaning, root, i\'rab and sarf of the reading of Hafs from Asim. This word is not certain to be the same in the riwaya you are reading, so none of them is shown here.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'The source explains this word within a phrase of the reading of Hafs from Asim. Not every word of the phrase is certain to be the same in the riwaya you are reading, so the explanation is not shown here.';
+
+  @override
+  String get wordVerseInHafs =>
+      'The verse\'s words here follow the reading of Hafs from Asim, not the riwaya you are reading.';
+
+  @override
+  String get rootVersesInHafs =>
+      'The verses below are in the text and verse numbering of the reading of Hafs from Asim.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'The source follows the reading of Hafs from Asim. This word is the same in the riwaya you are reading.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'The source gives the i\'rab of the reading of Hafs from Asim. Not every word of this verse and of those it is connected with is certain to be the same in the riwaya you are reading, and the i\'rab may change with that, so it is not shown here.';
+
+  @override
   String get rootOccurrencesTitle => 'Where the root occurs';
 
   @override
@@ -1086,6 +1122,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get verseNoMeanings =>
       'Al-Muyassar fi Gharib al-Quran has no entries for this verse.';
+
+  @override
+  String get verseMeaningsWithheld =>
+      'Some of the source\'s explanations for this verse follow the reading of Hafs from Asim. Their words are not certain to be the same in the riwaya you are reading, so they are not shown here.';
 
   @override
   String wordStudyVerse(String surah, String ayah) {

@@ -159,6 +159,17 @@ final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
   return data;
 });
 
+/// The family of the riwaya's own font, once its pack's text and font are
+/// both read; null for the Hafs editions, and where the font did not load.
+final riwayaFontProvider = Provider<String?>((ref) {
+  final edition = ref.watch(editionProvider);
+  if (!edition.isRiwaya || ref.watch(riwayaDataProvider).value == null) {
+    return null;
+  }
+  final r = edition.riwaya;
+  return riwayaFontLoaded(r) ? riwayaFontFamily(r) : null;
+});
+
 /// A verse kept in Hafs numbers (bookmarks, the reading position, search,
 /// the indexes) as numbered in the edition being read.
 VerseKey editionKeyOf(RiwayaData? data, int surah, int ayah) =>

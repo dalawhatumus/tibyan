@@ -1095,6 +1095,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wordNoCorpusData => 'لا بيانات لهذه الكلمة في المدونة القرآنية.';
 
   @override
+  String get wordIrabTitle => 'الإعراب';
+
+  @override
+  String get wordSarfTitle => 'الصرف';
+
+  @override
+  String get wordNoIrab => 'لا إعراب لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordNoSarf => 'لا صرف لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordHafsOnly =>
+      'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.';
+
+  @override
+  String get wordVerseInHafs =>
+      'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.';
+
+  @override
+  String get rootVersesInHafs =>
+      'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.';
+
+  @override
   String get rootOccurrencesTitle => 'مواضع الجذر';
 
   @override
@@ -1105,6 +1141,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get verseNoMeanings =>
       'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».';
+
+  @override
+  String get verseMeaningsWithheld =>
+      'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.';
 
   @override
   String wordStudyVerse(String surah, String ayah) {

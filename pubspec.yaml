@@ -159,6 +159,8 @@ flutter:
     - assets/prayer/
     - assets/adhkar/
     - assets/khatm_dua/
+    # I'rab and sarf of each word: Tafsir Center for Quranic Studies, CC BY 4.0
+    - assets/word_grammar/
     - assets/icons/occasions/
 
   fonts:

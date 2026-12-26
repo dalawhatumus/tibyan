@@ -1862,6 +1862,66 @@ abstract class AppLocalizations {
   /// **'لا بيانات لهذه الكلمة في المدونة القرآنية.'**
   String get wordNoCorpusData;
 
+  /// No description provided for @wordIrabTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب'**
+  String get wordIrabTitle;
+
+  /// No description provided for @wordSarfTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصرف'**
+  String get wordSarfTitle;
+
+  /// No description provided for @wordNoIrab.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا إعراب لهذه الكلمة في المصدر.'**
+  String get wordNoIrab;
+
+  /// No description provided for @wordNoSarf.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا صرف لهذه الكلمة في المصدر.'**
+  String get wordNoSarf;
+
+  /// No description provided for @wordHafsOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.'**
+  String get wordHafsOnly;
+
+  /// No description provided for @wordMeaningVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.'**
+  String get wordMeaningVerseDiffers;
+
+  /// No description provided for @wordVerseInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.'**
+  String get wordVerseInHafs;
+
+  /// No description provided for @rootVersesInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.'**
+  String get rootVersesInHafs;
+
+  /// No description provided for @wordGrammarFromHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.'**
+  String get wordGrammarFromHafs;
+
+  /// No description provided for @wordIrabVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.'**
+  String get wordIrabVerseDiffers;
+
   /// No description provided for @rootOccurrencesTitle.
   ///
   /// In ar, this message translates to:
@@ -1879,6 +1939,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».'**
   String get verseNoMeanings;
+
+  /// No description provided for @verseMeaningsWithheld.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.'**
+  String get verseMeaningsWithheld;
 
   /// No description provided for @wordStudyVerse.
   ///
