@@ -26,7 +26,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/db/content_database.dart';
@@ -36,12 +35,7 @@ import '../../../core/settings/settings_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/reveal.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../books/books_providers.dart';
-import '../../books/presentation/asbab_section.dart';
-import '../../books/presentation/book_section.dart';
-import '../../content_extras/verse_audio_index.dart';
 import '../../audio/floating_player.dart';
-import '../../audio/ayah_repeat_sheet.dart';
 import '../../audio/player_bar.dart';
 import '../../audio/recitation.dart';
 import '../../hifz/data/hifz_repository.dart';
@@ -75,9 +69,7 @@ import '../../khatma/presentation/reader_khatma.dart';
 import '../data/mushaf_repository.dart';
 import '../data/tajweed.dart';
 import '../data/riwaya_data.dart';
-import '../data/verse_share.dart';
 import '../../share_image/share_preview_screen.dart';
-import '../../share_video/share_video_screen.dart';
 import '../../reading/under_verse.dart';
 import '../../sajdah/sajdah_card.dart';
 import '../../sajdah/sajdah_positions.dart';
@@ -89,6 +81,7 @@ import 'reading_place.dart';
 import 'widgets/page_turn_effect.dart';
 import 'widgets/page_zoom.dart';
 import 'mushaf_zoom_memory.dart';
+import 'navigation.dart' show MushafVerseAction;
 import 'widgets/art_frame.dart';
 import 'widgets/fasil_bookmarks.dart';
 import 'widgets/fasil_sheet.dart';
@@ -98,12 +91,12 @@ import 'widgets/mushaf_page.dart';
 import 'widgets/ornate_pages.dart';
 import 'widgets/old_mushaf_page.dart';
 import 'study_preview.dart';
+import 'verse_services_actions.dart';
 import 'mushaf_page_recitation.dart';
 import 'widgets/page_interaction.dart';
 import 'widgets/reading_bar.dart';
 import 'widgets/shamarly_page.dart';
 import 'widgets/tajweed_legend.dart';
-import 'widgets/verse_services.dart';
 
 part 'mushaf_screen_controls.dart';
 part 'mushaf_screen_focus.dart';
@@ -148,11 +141,14 @@ class MushafScreen extends ConsumerStatefulWidget {
     this.entry = EntryPoint.other,
     this.visit,
     this.study = false,
+    this.verseAction,
   });
 
   /// Open the reflection space on the selected verse (a suggestion's
   /// link, `study=1`): the study sheet in the preview, else the note.
   final bool study;
+
+  final MushafVerseAction? verseAction;
 
   /// The address's visit counter (`v=`): a new one asks the open page view
   /// to go to [initialPage] again, even the same page.
@@ -995,6 +991,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     setState(() {
       _page = start;
       _selA = _selB = null;
+      if (!again && inEdition != null) {
+        switch (widget.verseAction) {
+          case MushafVerseAction.wordStudy:
+            _pickWord = !edition.isRiwaya || riwaya?.hasWordBoxes == true;
+          case MushafVerseAction.multiSelect:
+            _selA = _selB = inEdition;
+            _multi = true;
+          case null:
+            break;
+        }
+      }
       _landed = target != null && (!again || keepsLanding)
           ? (hafs: target, page: start)
           : null;
@@ -1015,6 +1022,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     unawaited(_noteHere());
     if (_placeholder != null) unawaited(_revealPage(start));
     if (again) return;
+    if (_pickWord || _multi) _setChrome(false);
     if (widget.study) unawaited(_openStudyFromLink());
     if (widget.listen) {
       // After the page's verses are loaded.
@@ -2735,275 +2743,38 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     required VoidCallback onClose,
     VoidCallback? before,
     bool embedded = false,
-  }) {
-    final underVerse = r.watch(settingsProvider.select((s) => s.underVerse));
-    final surahs = r.watch(surahsProvider).value;
-    final edition = r.watch(editionProvider);
-    VoidCallback act(VoidCallback f) => () {
-      before?.call();
-      f();
-    };
-    VoidCallback? maybe(VoidCallback? f) => f == null ? null : act(f);
-    Future<void> openReflection() async {
-      final data = _riwaya;
-      final verses = <VerseKey>{
-        for (final verse in range)
-          if (data == null) verse else ...data.toHafs(verse.surah, verse.ayah),
-      };
-      if (verses.isEmpty) return;
-      await showReflectionSheet(
-        context,
-        surah: verses.first.surah,
-        ayah: verses.first.ayah,
-        additionalVerses: [for (final v in verses.skip(1)) (v.surah, v.ayah)],
-      );
-    }
-
-    final preview = studyPreviewEnabled && range.length == 1;
-    String reference() {
-      final verse = range.first;
-      final surah = surahs?.where((s) => s.id == verse.surah).firstOrNull;
-      final name = surah == null
-          ? studyText(context, 'السورة', 'Surah')
-          : surahName(context, surah);
-      final n = NumberFormatter(Localizations.localeOf(context))(verse.ayah);
-      return '$name · ${studyText(context, 'الآية', 'Verse')} $n';
-    }
-
-    void openTafsir({bool compare = false}) {
-      final verse = range.first;
-      final hafs = hafsKeyOf(_riwaya, verse);
-      final riwaya = edition.riwaya;
-      showTafsirSheet(
-        context,
-        surah: hafs.surah,
-        ayah: hafs.ayah,
-        riwaya: riwaya == Riwaya.hafs ? null : riwaya,
-        riwayaAyah: riwaya == Riwaya.hafs ? null : verse.ayah,
-        startComparing: compare,
-      );
-    }
-
-    return LookTheme(
-      child: VerseServicesPanel(
-        verses: range,
-        surahs: surahs,
-        embedded: embedded,
-        onMark: (kind) {
-          before?.call();
-          _setMark(kind, range.first, _rangeFirstPage(range));
-        },
-        onSaveToFasil: act(
-          () => showSaveToFasil(
-            context,
-            ref,
-            verse: hafsKeyOf(_riwaya, range.first),
-            page: _rangeFirstPage(range),
+  }) => buildVerseServices(
+    context,
+    r,
+    range,
+    riwayaData: _riwaya,
+    page: () => _rangeFirstPage(range),
+    onClose: onClose,
+    before: before,
+    embedded: embedded,
+    verseText: () => _verseText(range),
+    clearSelection: () => setState(() => _selA = _selB = null),
+    onMultiSelect: () {
+      _setChrome(false);
+      setState(() {
+        _selA = range.first;
+        _selB = range.last;
+        _multi = true;
+      });
+    },
+    onWordStudy: () {
+      _setChrome(false);
+      setState(() {
+        _selA = _selB = null;
+        _pickWord = true;
+      });
+    },
+    onMemorize: _testing
+        ? null
+        : () => _startMemorize(
+            scope: MemorizeScope.verses(range.first, range.last),
           ),
-        ),
-        onClose: act(onClose),
-        onMultiSelect: act(() {
-          _setChrome(false);
-          setState(() {
-            _selA = range.first;
-            _selB = range.last;
-            _multi = true;
-          });
-        }),
-        onListen: act(() {
-          final one = range.length == 1;
-          setState(() => _selA = _selB = null);
-          r
-              .read(recitationProvider.notifier)
-              .play(
-                range.first.surah,
-                from: range.first.ayah,
-                // Several verses: that stretch, repeated as set.
-                to: one ? null : range.last.ayah,
-              );
-        }),
-        // One surah's verses (edition numbers, as the recitation of the
-        // edition's riwaya counts them): the repeat sheet for hifz.
-        onRepeat: act(() {
-          final first = range.first;
-          final last = range.last;
-          setState(() => _selA = _selB = null);
-          showAyahRepeatSheet(
-            context,
-            surah: first.surah,
-            from: first.ayah,
-            to: last.surah == first.surah ? last.ayah : null,
-          );
-        }),
-        // Tafsir and translation are keyed by Hafs numbers; from a
-        // riwaya the screen also names the verse as read there.
-        onTafsir: act(openTafsir),
-        onStudyPreview: !preview
-            ? null
-            : act(() async {
-                final action = await openStudyPreview(
-                  context,
-                  closeServices: embedded ? () {} : onClose,
-                  reference: reference(),
-                );
-                if (!mounted || action == null) return;
-                final h = hafsKeyOf(_riwaya, range.first);
-                switch (action) {
-                  case StudyAction.tafsir:
-                    openTafsir(compare: true);
-                  case StudyAction.words:
-                    await showVerseMeanings(context, verses: [h]);
-                  case StudyAction.note:
-                    await openReflection();
-                }
-              }),
-        onQiraatPreview: !preview || edition.isRiwaya
-            ? null
-            : act(() {
-                final h = range.first;
-                final label = reference();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LookTheme(
-                      child: QiraatStudyPreview(
-                        surah: h.surah,
-                        ayah: h.ayah,
-                        reference: label,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-        onVoicePreview:
-            !preview || defaultTargetPlatform != TargetPlatform.android
-            ? null
-            : act(() async {
-                final open = await showVoiceStudyPreview(context);
-                if (mounted && open == true) openTafsir();
-              }),
-        // Word study reads the Hafs text's words: on a riwaya's
-        // pages it needs the pack's word boxes, and opens only
-        // for a word that is exactly a Hafs word (_pickAt).
-        onWordStudy: edition.isRiwaya && !(_riwaya?.hasWordBoxes ?? false)
-            ? null
-            : act(() {
-                _setChrome(false);
-                setState(() {
-                  _selA = _selB = null;
-                  _pickWord = true;
-                });
-              }),
-        // Meanings and reflections are kept by Hafs verse: a riwaya
-        // verse opens those of the Hafs verses it covers.
-        onWordMeanings: act(
-          () => showVerseMeanings(
-            context,
-            verses: [
-              for (final v in range) ...?_riwaya?.toHafs(v.surah, v.ayah),
-              if (_riwaya == null)
-                for (final v in range) (surah: v.surah, ayah: v.ayah),
-            ],
-          ),
-        ),
-        similarCount: range.length == 1
-            ? r
-                      .watch(
-                        similarCountProvider((
-                          hafsKeyOf(_riwaya, range.first).surah,
-                          hafsKeyOf(_riwaya, range.first).ayah,
-                        )),
-                      )
-                      .value ??
-                  0
-            : 0,
-        onSimilar: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showSimilarSheet(context, surah: h.surah, ayah: h.ayah);
-        }),
-        onMemorize: _testing
-            ? null
-            : act(
-                () => _startMemorize(
-                  scope: MemorizeScope.verses(range.first, range.last),
-                ),
-              ),
-        // Occasions of revelation are kept by Hafs verse.
-        asbabCount: range.length == 1
-            ? r
-                  .watch(
-                    asbabProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .length
-            : 0,
-        onAsbab: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showAsbabSheet(context, surah: h.surah, ayah: h.ayah);
-        }),
-        // A tafsir read aloud, by Hafs verse (flag tafsir_audio).
-        onTafsirAudio: range.length != 1
-            ? null
-            : switch (r
-                  .watch(
-                    tafsirAudioForVerseProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .value
-                  ?.firstOrNull) {
-                (final index, _) => act(() {
-                  final h = hafsKeyOf(_riwaya, range.first);
-                  setState(() => _selA = _selB = null);
-                  r
-                      .read(recitationProvider.notifier)
-                      .playTafsir(index, h.surah, h.ayah);
-                }),
-                null => null,
-              },
-        munasabatCount: range.length == 1
-            ? r
-                  .watch(
-                    munasabatProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .length
-            : 0,
-        onMunasabat: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showBookSheet(
-            context,
-            spec: BookSectionSpec.munasabat,
-            surah: h.surah,
-            ayah: h.ayah,
-          );
-        }),
-        onReflect: act(() {
-          if (!embedded) onClose();
-          unawaited(openReflection());
-        }),
-        // The text is Tanzil's, which is the Hafs text: a riwaya
-        // edition shares only the picture of its page.
-        onCopy: edition.isRiwaya ? null : act(() => _copyVerses(range)),
-        onShareText: maybe(
-          edition.isRiwaya ? null : () => _shareVerseText(range),
-        ),
-        onShareImage: act(() => _shareVerseImage(range)),
-        // A riwaya edition's screen says it is not offered there yet.
-        onShareVideo: act(() => showShareVideo(context, range)),
-        preview: underVerse.isEmpty
-            ? null
-            : UnderVerseTexts(
-                surah: hafsKeyOf(_riwaya, range.first).surah,
-                ayah: hafsKeyOf(_riwaya, range.first).ayah,
-              ),
-      ),
-    );
-  }
+  );
 
   /// Keys for a keyboard (desktop, or a tablet's): the arrows and page
   /// keys turn the page (the mushaf opens from the right, so left is
@@ -3348,46 +3119,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     VerseKey v,
     int page, {
     bool auto = false,
-  }) async {
-    final l = AppLocalizations.of(context);
-    final name = switch (kind) {
-      MarkKind.reading => l.markReading,
-      MarkKind.review => l.markReview,
-      MarkKind.hifz => l.markHifz,
-      MarkKind.tadabbur => l.markTadabbur,
-    };
-    // Marks are kept in Hafs numbers; the message names the verse as read.
-    // Every fasil follows the reader's look; the first one asks it.
-    final hafs = hafsKeyOf(_riwaya, v);
-    final placed = await placeFixedFasil(
-      context,
-      ProviderScope.containerOf(context, listen: false),
-      kind,
-      name: name,
-      surah: hafs.surah,
-      ayah: hafs.ayah,
-      page: page,
-    );
-    if (!placed) return;
-    unawaited(HapticFeedback.lightImpact());
-    if (!mounted) return;
-    final surahs = ref.read(surahsProvider).value;
-    final sName = surahs == null ? '' : surahName(context, surahs[v.surah - 1]);
-    final digits = NumberFormatter(Localizations.localeOf(context));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        appToast(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(milliseconds: 1600),
-          content: Text(
-            auto
-                ? l.autoFasil(sName, digits(v.ayah))
-                : l.markMoved(name, sName, digits(v.ayah)),
-          ),
-        ),
-      );
-  }
+  }) => placeVerseServiceMark(
+    context,
+    _container,
+    kind,
+    v,
+    hafsKeyOf(_riwaya, v),
+    page,
+    auto: auto,
+  );
 
   /// The verses of [page]; watched, so the page rebuilds when they arrive.
   List<VerseKey> _pageKeys(int page) => [
@@ -4087,48 +3827,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
   /// The selected verses as Tanzil's rows (Hafs editions).
   String _verseText(List<VerseKey> range) {
-    final l = AppLocalizations.of(context);
-    final surahs = ref.read(surahsProvider).value;
     final ayahs = [
       for (var p = _firstSelPage; p <= _lastSelPage; p++)
         ...?ref.read(pageAyahsProvider(p)).value,
     ];
-    return composeVerseText(
-      verses: [
-        for (final k in range)
-          ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
-      ],
-      surahLabel: (s) =>
-          l.surahWord(surahs == null ? '' : surahName(context, surahs[s - 1])),
-      digits: NumberFormatter(Localizations.localeOf(context)).call,
-      range: (s, a, b) => l.verseRange(s, a, b),
-    );
+    return formatServiceVerseText(context, [
+      for (final k in range)
+        ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
+    ], ref.read(surahsProvider).value);
   }
-
-  Future<void> _copyVerses(List<VerseKey> range) async {
-    final text = _verseText(range);
-    final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(appToast(content: Text(l.copied)));
-  }
-
-  Rect? _shareOrigin() {
-    final box = context.findRenderObject();
-    return box is RenderBox ? box.localToGlobal(Offset.zero) & box.size : null;
-  }
-
-  Future<void> _shareVerseText(List<VerseKey> range) async {
-    final origin = _shareOrigin();
-    await SharePlus.instance.share(
-      ShareParams(text: _verseText(range), sharePositionOrigin: origin),
-    );
-  }
-
-  /// The selected verses drawn on Tibyan's picture template, from the
-  /// text (the selection marks never show), in the preview.
-  Future<void> _shareVerseImage(List<VerseKey> range) =>
-      showSharePreview(context, range);
 
   /// A long press on the surah's name in the frame: the whole surah as
   /// pictures.

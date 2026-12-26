@@ -5415,6 +5415,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wn210Hold => 'Share a surah, juz or hizb';
 
   @override
+  String get wn210SearchServices => 'Verse services from search results';
+
+  @override
+  String get wn210SearchServicesBody =>
+      'Press and hold any result to open verse services without leaving search.';
+
+  @override
+  String get searchOpenVerseServices => 'Open verse services';
+
+  @override
+  String get searchServicesUnavailable =>
+      'The verse could not be located in the current mushaf.';
+
+  @override
   String get wn210HoldBody =>
       'Press and hold the name of the surah, juz or hizb to share or print it.';
 

@@ -7,6 +7,9 @@ import '../mushaf_providers.dart';
 
 var _visit = 0;
 
+/// Actions that need the page view once a named verse has opened.
+enum MushafVerseAction { wordStudy, multiSelect }
+
 /// Placed over the index when another screen (the tafsir) opens it to
 /// choose a verse: a chosen surah, verse or page goes to [onPick] instead
 /// of opening the mushaf.
@@ -40,11 +43,13 @@ String mushafLocation(
   int? ayah,
   EntryPoint entry = EntryPoint.other,
   bool visit = false,
+  MushafVerseAction? verseAction,
 }) =>
     '/mushaf?page=$page'
     '${surah == null || ayah == null ? '' : '&s=$surah&a=$ayah'}'
     '${entry == EntryPoint.other ? '' : '&entry=${entry.name}'}'
     '${visit ? '&jump=1' : ''}'
+    '${verseAction == null ? '' : '&verseAction=${verseAction.name}'}'
     '&v=${++_visit}';
 
 /// Opens a verse in the page view, as a [visit] unless told otherwise.

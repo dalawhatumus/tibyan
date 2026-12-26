@@ -48,6 +48,8 @@ import '../../features/mushaf/presentation/index_transition.dart';
 import '../../features/mushaf/data/tajweed.dart';
 import '../../features/mushaf/presentation/continue_snapshot.dart';
 import '../../features/mushaf/presentation/mushaf_screen.dart';
+import '../../features/mushaf/presentation/navigation.dart'
+    show MushafVerseAction;
 import '../../features/onboarding/onboarding_edition_screen.dart';
 import '../../features/onboarding/onboarding_frame.dart';
 import '../../features/onboarding/onboarding_language_screen.dart';
@@ -681,6 +683,8 @@ final appRouterProvider = Provider<GoRouter>(
           listen: state.uri.queryParameters['listen'] == '1',
           memorize: state.uri.queryParameters['memorize'] == '1',
           study: state.uri.queryParameters['study'] == '1',
+          verseAction: MushafVerseAction.values
+              .asNameMap()[state.uri.queryParameters['verseAction']],
           // `entry=`: where the reading was opened from (the reading
           // tracker counts only past the landing page for some).
           entry:

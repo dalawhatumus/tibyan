@@ -5484,6 +5484,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wn210Hold => 'مشاركة السورة والجزء والحزب';
 
   @override
+  String get wn210SearchServices => 'خدمات الآية من نتائج البحث';
+
+  @override
+  String get wn210SearchServicesBody =>
+      'اضغط مطولًا على أي نتيجة لتفتح خدمات الآية دون أن تغادر البحث.';
+
+  @override
+  String get searchOpenVerseServices => 'فتح خدمات الآية';
+
+  @override
+  String get searchServicesUnavailable => 'تعذّر تحديد الآية في المصحف الحالي.';
+
+  @override
   String get wn210HoldBody =>
       'اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.';
 
