@@ -106,6 +106,12 @@ List<WhatsNewGroup> whatsNewGroups(
           title: l.wn210Hold,
           body: l.wn210HoldBody,
         ),
+        WhatsNewItem(
+          icon: Icons.manage_search,
+          title: l.wn210SearchServices,
+          body: l.wn210SearchServicesBody,
+          route: '/search',
+        ),
         // I'rab and sarf of a word: feat/word-irab-sarf.
         WhatsNewItem(
           icon: Icons.account_tree_outlined,

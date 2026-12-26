@@ -105,6 +105,7 @@ void main() {
           builder: (_, _) => WhatsNewHost(child: screen('home')),
         ),
         GoRoute(path: '/khatma', builder: (_, _) => screen('khatma')),
+        GoRoute(path: '/search', builder: (_, _) => screen('search')),
         GoRoute(
           path: '/mushaf',
           builder: (_, _) => screen('mushaf'),
@@ -387,27 +388,38 @@ void main() {
     expect(sheet, findsOneWidget);
   });
 
-  testWidgets('«جرّبها» closes the sheet and opens the place', (tester) async {
-    await start(tester, saved: updated);
-    await calm(tester);
-    final l = AppLocalizations.of(home(tester));
-    final khatmas = find.text(l.whatsNewTry);
-    await tester.scrollUntilVisible(
-      khatmas,
-      200,
-      scrollable: find
-          .descendant(of: sheet, matching: find.byType(Scrollable))
-          .first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(khatmas.first);
-    await tester.pumpAndSettle();
-    expect(sheet, findsNothing);
-    expect(find.text('khatma'), findsOneWidget);
-    router.pop();
-    await calm(tester);
-    expect(sheet, findsNothing);
-  });
+  for (final destination in ['khatma', 'search']) {
+    testWidgets('«جرّبها» closes the sheet and opens $destination', (
+      tester,
+    ) async {
+      await start(tester, saved: updated);
+      await calm(tester);
+      final l = AppLocalizations.of(home(tester));
+      final title = destination == 'search'
+          ? l.wn210SearchServices
+          : l.wn210Khatmas;
+      final button = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.semanticsLabel == '${l.whatsNewTry}: $title',
+      );
+      await tester.scrollUntilVisible(
+        button,
+        200,
+        scrollable: find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(find.text(destination), findsOneWidget);
+      router.pop();
+      await calm(tester);
+      expect(sheet, findsNothing);
+    });
+  }
 
   testWidgets('new reciters: hidden until their ids are set and exist', (
     tester,

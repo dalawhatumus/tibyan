@@ -250,7 +250,7 @@ void main() {
           expect(uri.path, '/settings/section/mushaf');
           expect(settings, contains(focus));
         } else {
-          expect(uri.path, '/khatma');
+          expect(uri.path, anyOf('/khatma', '/search'));
         }
       }
     });

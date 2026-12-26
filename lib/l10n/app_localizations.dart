@@ -9324,6 +9324,30 @@ abstract class AppLocalizations {
   /// **'مشاركة السورة والجزء والحزب'**
   String get wn210Hold;
 
+  /// No description provided for @wn210SearchServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمات الآية من نتائج البحث'**
+  String get wn210SearchServices;
+
+  /// No description provided for @wn210SearchServicesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط مطولًا على أي نتيجة لتفتح خدمات الآية دون أن تغادر البحث.'**
+  String get wn210SearchServicesBody;
+
+  /// No description provided for @searchOpenVerseServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح خدمات الآية'**
+  String get searchOpenVerseServices;
+
+  /// No description provided for @searchServicesUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد الآية في المصحف الحالي.'**
+  String get searchServicesUnavailable;
+
   /// No description provided for @wn210HoldBody.
   ///
   /// In ar, this message translates to:
