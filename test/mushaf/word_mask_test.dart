@@ -59,7 +59,10 @@ void main() {
           boundary: boundary,
         ),
       );
-      await settle(tester);
+      // Until the page is drawn: a slow machine needs longer.
+      for (var i = 0; i < 20 && screen.isEmpty; i++) {
+        await settle(tester);
+      }
       final object =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final bytes = (await tester.runAsync(() async {

@@ -90,7 +90,7 @@ void main() {
     final tasks = {for (final t in fake.enqueued) t.taskId: t};
     fake.enqueued.clear();
     for (final t in tasks.values) {
-      await finish(t, server[t.url.substring(adhanBaseUrl.length + 1)]!);
+      await finish(t, server[t.url.split('/adhan/v1/').last]!);
     }
   }
 
@@ -328,8 +328,8 @@ void main() {
 
       await a.ensureFajr();
       expect(fake.enqueued.map((t) => t.url), [
-        '$adhanBaseUrl/tobar/fajr_full.m4a',
-        '$adhanBaseUrl/tobar/fajr_short.m4a',
+        'https://files.altibyan.app/mirror/packs/adhan/v1/tobar/fajr_full.m4a',
+        'https://files.altibyan.app/mirror/packs/adhan/v1/tobar/fajr_short.m4a',
       ]);
       // Quiet, and through the shared downloader (its Wi‑Fi rule).
       expect(fake.enqueued.map((t) => t.group).toSet(), {
@@ -446,6 +446,12 @@ void main() {
       final tasks = [...fake.enqueued];
       fake.enqueued.clear();
       await finish(tasks[0], utf8.encode('tampered'));
+      // Asked of the next host, whose copy is no better.
+      final again = fake.enqueued.single;
+      fake.enqueued.clear();
+      expect(p.basename(again.url), p.basename(tasks[0].url));
+      expect(Uri.parse(again.url).host, isNot(Uri.parse(tasks[0].url).host));
+      await finish(again, utf8.encode('tampered'));
       await finish(tasks[1], server['tobar/fajr_short.m4a']!);
       expect(await (await a.fileOf('tobar', 'fajr_full.m4a')).exists(), false);
       expect(a.stateOf('tobar').phase, AdhanPhase.installed);

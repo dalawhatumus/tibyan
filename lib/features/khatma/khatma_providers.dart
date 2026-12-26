@@ -1152,6 +1152,8 @@ class KhatmaService {
     } catch (error) {
       debugPrint('Hifz goal reminders failed: $error');
     }
+    // The app may have closed meanwhile.
+    if (!_ref.mounted) return;
 
     final completionPlans = completed.isNotEmpty && _inBackground()
         ? completed
@@ -1190,6 +1192,7 @@ class KhatmaService {
     } catch (error, stackTrace) {
       debugPrint('Khatma reminder scheduling failed: $error\n$stackTrace');
     }
+    if (!_ref.mounted) return;
 
     // Home screen widget.
     final surahs = await _ref.read(surahsProvider.future);

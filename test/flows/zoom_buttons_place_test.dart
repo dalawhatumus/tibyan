@@ -316,6 +316,9 @@ void main() {
         }
       }
       debugDefaultTargetPlatformOverride = null;
+      // What the page read set going ends before its databases close.
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, rounds: 10);
     });
   }
 
