@@ -526,7 +526,7 @@ void main() {
     expect(glow.glowing, isFalse);
     // The page may still be drawing its picture in the background.
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
   });
 
   testWidgets('a recitation elsewhere neither moves the page nor the place', (

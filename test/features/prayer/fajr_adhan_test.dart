@@ -109,6 +109,12 @@ void main() {
     await downloads.start();
     await a.download(slug);
     await finishAll();
+    // The files are checked on the disk: a slow machine needs longer.
+    bool ready() =>
+        a.isInstalled(slug) && a.isFajrReady(slug) == a.hasFajr(slug);
+    for (var i = 0; i < 100 && !ready(); i++) {
+      await settle();
+    }
     expect(a.isInstalled(slug), isTrue);
     expect(a.isFajrReady(slug), a.hasFajr(slug));
   }
