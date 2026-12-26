@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
+import 'package:tibyan/features/hifz/domain/memorize_session.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
@@ -134,21 +135,24 @@ void main() {
         () => c.read(pageStoreProvider).svg(19),
       ))!;
       final units = inkUnitsOf(data.boxes, const []);
-      // The alif of «أُوْلَٰٓئِكَ» (2:121), which stands in the box of the word
-      // before it.
-      int wordAt(PageInk ink) {
-        final alif = ink.parts.singleWhere(
+      // The kasra of the second «بِهِۦ» of 2:121, nearer the word beside it.
+      InkUnit wordOf(PageInk ink) {
+        final kasra = ink.parts.singleWhere(
           (p) =>
-              p.bounds.height > 10 &&
-              p.bounds.width < 4 &&
-              p.bounds.contains(const Offset(129.1, 133)),
+              p.bounds.width < 6 &&
+              p.bounds.height < 3 &&
+              p.bounds.contains(const Offset(304, 178.8)),
         );
-        return ink.units[alif.unit].word;
+        return ink.units[kasra.unit];
       }
 
-      expect(wordAt(svgInk(svg, units, data.lines, page: 'madina1441/19')), 7);
+      final fixed = wordOf(
+        svgInk(svg, units, data.lines, page: 'madina1441/19'),
+      );
+      expect((fixed.ayah, fixed.word), (121, 12));
       // The table is for these words only: with others it is left alone.
-      expect(wordAt(svgInk(svg, units, data.lines)), 6);
+      final rules = wordOf(svgInk(svg, units, data.lines));
+      expect((rules.ayah, rules.word), isNot((121, 12)));
       final owner = [0, 1, 2];
       fixOwners(owner, 'madina1441/19');
       expect(owner, [0, 1, 2]);
@@ -231,6 +235,49 @@ void main() {
     expect(unitAt(const Rect.fromLTWH(20, 90, 4, 64)), InkPart.fixed);
   });
 
+  test('the cue is of the first letters, short ones and on opening pages', () {
+    // The first line holds the header too; the others are 100 high.
+    const lines = InkLines(
+      tops: [0, 400, 500, 600],
+      bottoms: [400, 500, 600, 700],
+    );
+    const word = (
+      surah: 2,
+      ayah: 2,
+      word: 1,
+      rects: [Rect.fromLTRB(100, 410, 200, 490)],
+    );
+    const lam = Rect.fromLTRB(120, 420, 180, 470);
+    const first = Rect.fromLTRB(182, 450, 196, 468); // smaller than a mark
+    const mark = Rect.fromLTRB(184, 412, 198, 430);
+    final ink = PageInk(
+      const [word],
+      [
+        for (final b in const [lam, first, mark]) InkPart(0, 1, b),
+      ],
+    );
+    expect(HiddenWordsMask.lettersOf(0, word, lines, ink), [lam, first]);
+    expect(
+      HiddenWordsMask.cueOf(0, word, lines, ink),
+      cueRect([lam.expandToInclude(first)]),
+    );
+    // A ۞ in its place is no letter; as big a letter, open in the middle, is.
+    const box = Rect.fromLTRB(182, 450, 202, 470);
+    InkPart scanned(List<double> runs) =>
+        InkPart(0, 1, box, runs: Float32List.fromList(runs));
+    List<Rect> lettersWith(InkPart p) => HiddenWordsMask.lettersOf(
+      0,
+      word,
+      lines,
+      PageInk(const [word], [InkPart(0, 1, lam), p]),
+    );
+    expect(lettersWith(scanned([182, 455, 202, 465])), [lam]);
+    expect(lettersWith(scanned([182, 450, 202, 455, 182, 463, 202, 470])), [
+      lam,
+      box,
+    ]);
+  });
+
   group('a page image', () {
     // Two lines of a verse, each cut at y 100. The first has a tail that
     // reaches past the cut; both have marks outside the verse's boxes.
@@ -290,6 +337,36 @@ void main() {
       expect(unitAt(word2.center), 1);
       expect(unitAt(under2.center), 1);
       expect(unitAt(marker.center), InkPart.marker);
+    });
+
+    testWidgets('letters of two words joined in the scan are parted', (
+      tester,
+    ) async {
+      Future<int> piecesOf(String page) async {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        for (final r in const [
+          Rect.fromLTRB(174, 1000, 180, 1062), // an alif that stands on
+          Rect.fromLTRB(120, 1062, 182, 1080), // the word before it
+        ]) {
+          canvas.drawRect(r, Paint());
+        }
+        final image = await recorder.endRecording().toImage(886, 1200);
+        return imageInk(
+          (await image.toByteData())!.buffer.asUint8List(),
+          886,
+          const [],
+          lines,
+          markers: const [],
+          alphaInk: true,
+          page: page,
+        ).parts.length;
+      }
+
+      await tester.runAsync(() async {
+        expect(await piecesOf(''), 1);
+        expect(await piecesOf('shamarly/42'), 2);
+      });
     });
 
     testWidgets('a mark where two words that touch are cut stays whole', (

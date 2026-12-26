@@ -728,12 +728,14 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
   // Of a letter that begins in the cue and goes on past it, the part in it.
   final cut = <(int, Rect, Path, Rect)>[];
   final begun = <int>{};
-  final letter =
-      (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
+  final letters = <int, List<Rect>>{
+    for (final i in cues.keys)
+      i: HiddenWordsMask.lettersOf(i, ink.units[i], lines, ink),
+  };
   for (final p in ink.parts) {
     if (!kept(p)) continue;
     final cue = cues[p.unit];
-    if (cue != null && p.bounds.longestSide >= letter) begun.add(p.unit);
+    if (letters[p.unit]?.contains(p.bounds) ?? false) begun.add(p.unit);
     if (cue == null || p.bounds.left >= cue.left) {
       add(p.line, p.unit, p.bounds, shape(p));
     } else {
@@ -773,7 +775,9 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
         final to = data.drawnAt(shot, line, b);
         if (b.width <= 0 || b.height <= 0) return;
         canvas.save();
-        if (clip != null) canvas.clipRect(data.drawnAt(shot, line, clip));
+        if (clip != null) {
+          canvas.clipRect(data.drawnAt(shot, line, clip).inflate(1));
+        }
         // Of a letter cut at the cue's edge; the pixel that the edge runs
         // through is half drawn.
         final edge = share == null
@@ -800,7 +804,10 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
 
       at(own);
       if (lines.whole) continue;
-      // One cut between two lines is drawn in part on each.
+      // One cut between two lines is drawn in part on each; and as a scan is
+      // smoothed when scaled, one a pixel from the cut too.
+      final pixel = b.height / data.drawnAt(shot, own, b).height;
+      final reach = b.inflate(math.max(0.6, pixel));
       for (var j = 0; j < lines.tops.length; j++) {
         if (j == own) continue;
         final band = Rect.fromLTRB(-50, lines.tops[j], 2e3, lines.bottoms[j]);
@@ -809,7 +816,7 @@ Future<({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue})> exactly(
           for (final (line, r) in lines.overflow)
             if (line == j) r.inflate(0.6),
         ]) {
-          if (r.overlaps(b.inflate(0.6))) at(j, clip: r.inflate(0.4));
+          if (r.overlaps(reach)) at(j, clip: r.inflate(0.4));
         }
       }
     }

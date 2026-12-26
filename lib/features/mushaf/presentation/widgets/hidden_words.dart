@@ -247,7 +247,6 @@ class HiddenWordsMask {
     for (final p in parts) {
       // The artwork has outlines of a single point, which draw nothing.
       if (p.bounds.longestSide < 0.2) continue;
-      final box = p.bounds.inflate(rim);
       final state = p.unit < 0 ? UnitState.shown : states[p.unit];
       final cue = cues[p.unit];
       if (state == UnitState.shown ||
@@ -306,16 +305,61 @@ class HiddenWordsMask {
   /// stays with it.)
   static Rect cueOf(int i, InkUnit u, InkLines lines, PageInk? ink) {
     final first = u.rects.reduce((a, b) => a.right >= b.right ? a : b);
+    final letters = lettersOf(i, u, lines, ink);
+    return cueRect([
+      letters.isEmpty ? first : letters.reduce((a, b) => a.expandToInclude(b)),
+    ]);
+  }
+
+  /// The letters of unit [i], [u], in [ink], without its marks: on the line
+  /// it begins on. A short letter that it begins with, no bigger than a mark,
+  /// is known by its place: right of the others and as low as they are; a ۞
+  /// printed there is none.
+  static List<Rect> lettersOf(int i, InkUnit u, InkLines lines, PageInk? ink) {
+    final first = u.rects.reduce((a, b) => a.right >= b.right ? a : b);
     final line = lines.lineOf(first.center.dy);
-    final letter =
-        (lines.bottoms.last - lines.tops.first) / lines.tops.length / 4;
-    Rect? letters;
-    for (final p in ink?.parts ?? const <InkPart>[]) {
-      if (p.unit != i || p.bounds.longestSide < letter) continue;
-      if (!lines.whole && p.line != line) continue;
-      letters = letters?.expandToInclude(p.bounds) ?? p.bounds;
+    final size = lines.height / 4;
+    final own = [
+      for (final p in ink?.parts ?? const <InkPart>[])
+        if (p.unit == i && (lines.whole || p.line == line) && !_isStar(p, size))
+          p.bounds,
+    ];
+    final letters = [
+      for (final b in own)
+        if (b.longestSide >= size) b,
+    ];
+    if (letters.isEmpty) return letters;
+    final all = letters.reduce((a, b) => a.expandToInclude(b));
+    return [
+      ...letters,
+      for (final b in own)
+        if (b.longestSide < size &&
+            b.width >= size * 0.5 &&
+            b.height >= size * 0.6 &&
+            b.right > all.right &&
+            b.center.dy > all.center.dy &&
+            b.center.dy < all.bottom)
+          b,
+    ];
+  }
+
+  /// Whether [p] is the ۞ of a page image: smaller than most letters, full
+  /// of ink for its size, and inked in its middle, where a short letter is
+  /// open.
+  static bool _isStar(InkPart p, double size) {
+    final runs = p.runs, b = p.bounds;
+    if (runs == null ||
+        b.shortestSide < size * 0.7 ||
+        b.longestSide > size * 0.87) {
+      return false;
     }
-    return cueRect([letters ?? first]);
+    var ink = 0.0, middle = false;
+    for (var i = 0; i < runs.length; i += 4) {
+      final r = Rect.fromLTRB(runs[i], runs[i + 1], runs[i + 2], runs[i + 3]);
+      ink += r.width * r.height;
+      middle |= r.contains(b.center);
+    }
+    return middle && ink >= b.width * b.height * 0.45;
   }
 
   static bool _holds(Rect r, Rect b) =>

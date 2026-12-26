@@ -44,6 +44,13 @@ class InkLines {
   /// with.
   final List<(int, Rect)> overflow;
 
+  /// How high a line of the page is: the one in the middle, for the first of
+  /// an opening page can hold the surah's header too.
+  double get height {
+    final all = [for (final (j, t) in tops.indexed) bottoms[j] - t]..sort();
+    return all[all.length ~/ 2];
+  }
+
   int lineOf(double y) {
     var j = 0;
     while (j < bottoms.length - 1 && y > bottoms[j]) {

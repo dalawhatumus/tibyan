@@ -5604,6 +5604,1210 @@ const inkFixes = <String, String>{
       '557/3dtcz u:7 y:6 1b:2 1g:4 30:e 4d:o 6p:u 6y:s 89:t bd:-1 bm:-1 bv:z d3:w d6:y em:14',
   'shamarly/522':
       '465/1ybvc 18:2 24:1 27:2 2b:2 2n:4 30:7 32:7 40:-1 41:-1 45:f 48:b 4m:i 4y:f 58:f 6r:k 8z:r 9b:t 9u:p as:14 aw:12 b1:13 b2:13 b8:z ba:14 bb:12 bp:13 c2:12 ch:16',
+  'shubah/1':
+      '332/p673 1l:2 20:7 2x:9 2y:9',
+  'shubah/2':
+      '480/1p12k 8i:m 8j:m 9n:n am:p',
+  'shubah/3':
+      '1367/9mwht 14:1g 4r:j 4s:j 4t:j ca:o cb:o cc:o oc:2d of:2d og:2d oh:2d or:33 10m:2a 10n:2a 11c:1q 11d:1q 11m:1q',
+  'shubah/4':
+      '1374/usj1z 1e:2m 54:2e a8:3n a9:3n aa:3n at:3o id:q ie:q ii:15 ij:15 m1:f ma:i ob:p om:1i on:1i ov:14 ow:14 pk:w rq:19 rr:19 va:15 x9:q xk:15 xl:15 106:1e',
+  'shubah/5':
+      '1276/nhz71 9:2q m:2p 1m:2q 1q:2q 20:2q 2e:2z 2f:2z 2h:2z 2i:2z 2o:2r 2v:2o 33:28 34:28 4o:28 59:2i 5a:2i 5d:2p 5g:2p 5m:2o 5n:2o 63:3d 64:3d 76:2q 77:2q 7b:2q 7w:3e 7x:3c 80:3d 81:3c 84:3e 85:34 86:34 8b:3e 8e:3d 8f:3d 8g:3d 8h:3d 8v:3c 8y:3c 8z:3c 90:3c 93:34 94:34 9t:3f a1:3f a5:3f a6:3e an:3e ao:3e ar:3e bg:3c fx:13 gb:q gc:q gd:q gi:1u i8:1z iy:k kz:t r1:o r2:o rc:1p rd:1p t2:n t3:n tm:c uu:b yd:u ye:u yf:u',
+  'shubah/6':
+      '1410/yf0y4 1g:2b 21:2y 58:2g 6f:3t 6s:3s 6t:3s 6u:3s 77:3t 78:3t 9l:3e a4:33 a5:33 a8:33 a9:33 c2:3f c3:3f hs:33 i0:33 ic:3e id:3e io:3b ip:3b iq:3b ov:7 q3:l rf:7 rg:7 ug:1e',
+  'shubah/7':
+      '1449/xr5he 4y:20 4z:20 50:20 9u:3h 9v:3h 9w:3h 9x:3h cl:2c cv:2s cw:2s f0:23 gz:3e p3:h pl:m tq:2 vi:1d vm:1d wd:l we:l yu:1p 118:1d 11d:1d 11e:1d 11f:1d',
+  'shubah/8':
+      '1295/oak26 4s:2j 4t:2j 4u:2j 7i:24 8l:2l e3:2j h2:y i1:q il:12 my:9 se:b sf:b sk:b sl:b tn:n',
+  'shubah/9':
+      '1303/q78rt 25:25 57:25 67:33 8h:2w c8:30 in:1h iw:1i qy:1m qz:1m r0:y r1:y sv:1s sx:1s sy:1s vc:y vd:y wt:1l wu:1l wv:1l xr:1n z8:1m zh:1n zi:1n zl:1n',
+  'shubah/10':
+      '1360/svx3u 51:2u 5l:2i 66:2d 67:2d 6d:1z 6e:1z 8v:2a cc:3h cm:3k dk:3j dq:3j hb:x iq:1z',
+  'shubah/11':
+      '1410/zbtw7 5k:2l 6r:2l 6s:2l h9:2e hl:2e jm:8 nz:1g ot:k q6:1g q7:1g ru:1c s3:1d tw:k zr:1x 10k:1x 11c:19 11i:1t 12f:1x 12g:1x',
+  'shubah/12':
+      '1250/nf42o 3k:2p 3x:2r 3y:2r 40:2r 41:2r 56:2e 7k:20 a9:36 b4:35 gi:15 he:1n hf:1n j6:i jo:e jr:e ow:17 pk:o q8:24 sq:22 sr:22 t4:11 tr:y ts:y tt:y x4:10',
+  'shubah/13':
+      '1339/pdqm2 q:1x v:1x w:1x 1s:2a 2v:28 2x:28 2y:28 44:1x 45:1x 6v:31 93:29 ce:29 cf:29 h3:m it:u j1:r ou:d se:v sf:v xv:1c 10p:11',
+  'shubah/14':
+      '1252/o389o 8w:37 ae:30 af:30 cf:2k gj:1e gk:1e gy:1e ju:1b k3:p k4:p kf:1b mp:p qp:e xz:1r y0:1r yd:19',
+  'shubah/15':
+      '1245/nzh91 42:2g 51:2n 63:35 70:2c 76:2h 8v:2w 9u:36 9v:36 9x:3c ep:12 gj:1j he:1j lv:19 nj:v nk:v nr:v o4:y q7:z qa:5 qb:5 qk:5 ql:5 qm:5 vf:1a vi:1a vj:1a w2:b xv:1k xw:1k yb:1d',
+  'shubah/16':
+      '1241/mwlxr 1b:2m 56:2b 6d:2n 79:2j 87:2j bi:3a bj:3a cl:2n cm:2n e6:14 ec:14 ed:14 gh:1c s4:x s5:x s6:x sw:h sx:h',
+  'shubah/17':
+      '1279/t11sy 5:28 1s:2q 1t:2q 1u:2q 4y:2n 6r:3m 9n:37 c3:37 c4:37 cn:35 co:35 ct:35 lt:a ro:19 rp:19 rq:19 rr:19 rs:19 ss:18 up:22 uq:22 w5:28 wa:1w we:28 xf:28 xo:28 y0:27 y1:27 y3:27 yj:26 z1:26 z4:26 z7:26 z8:26',
+  'shubah/18':
+      '1355/uazgr 0:2d 38:38 3j:2z 3l:2z 3m:2z 3n:2z 3o:2z 6k:2g 6l:2g 6m:2g 6n:2g 6y:2c 75:2c 8o:2h 8p:2h 8s:2h ag:3c f8:38 f9:38 kh:e kv:e kw:e oh:17 rm:18 uu:17 yz:1t z0:1t 10a:1m 10b:1m 111:1m 112:1m 11j:1e',
+  'shubah/19':
+      '1499/4pq6u 8:3x 1c:2d 1q:2d 2p:2d 7l:36 8y:3z ak:3t cg:2w ch:2w ci:2w hq:28 hr:28 ik:3a m8:j mz:12 n0:12 ov:17 ow:17 pe:12 pu:10 pv:10 rn:12 t0:e t1:e tm:e w8:12 xd:11 xe:11 zu:11 zz:11 10k:10 111:10 11t:12 11u:12',
+  'shubah/20':
+      '1324/r5on8 26:2f 63:20 i4:s i7:s ia:s j4:t j5:t je:13 jf:13 k9:t kd:u ke:u l2:q ma:2 mq:9 mr:9 qb:i qz:i r0:i si:1a sj:1a so:1a sp:1a y0:u y1:u zg:13 zq:1l zr:1l zw:1l',
+  'shubah/21':
+      '1337/st74a 3d:35 3e:35 3u:35 71:2b 8d:2s 8h:2s 8i:2s 8r:2x 8u:2x 8v:2x 8w:2x 98:2z cv:3k fg:3c fz:w ga:w gb:w h1:y h2:y ht:15 jl:e jm:e kr:e ks:e pg:k pk:m pl:m rd:j re:j rw:u rx:u vt:o ww:1x wx:1x ys:1w yu:1w yw:1w z2:1x',
+  'shubah/22':
+      '1319/rlzxi y:2b z:2b 1i:21 1t:2m 1u:2m 20:2m 6n:2f 8x:34 8z:34 a3:2g a4:2g ax:34 ek:38 eu:2d gd:2d ge:2d jp:1z jq:1z m1:2 q8:1 q9:1 ry:1w t6:1t t7:1t uu:w uv:w v3:w vu:1s xo:1 y7:k yf:1s yg:1s z3:1j zt:1t',
+  'shubah/23':
+      '1302/ppmf4 4:2c 5:2b 12:2b 13:2b 1l:27 2c:2a 43:2b 4y:2a 55:2a 56:2a 5y:3c 5z:3c 65:3c 8b:2a 8c:2a 93:2b 94:2b fr:i fs:i ft:h fu:g g0:g g1:g gs:h gt:h gu:o h3:i h6:i h7:h ha:h hv:g ke:25 kr:25 ky:24 ol:u p7:j ph:k pi:k pj:k qn:1f wm:1w wn:1w wr:i ws:i',
+  'shubah/24':
+      '1417/vkupm 1o:33 4o:2x c1:2q c2:2q c5:2q di:3l dj:3l dk:3l dl:3l h2:33 hn:33 jj:14 m3:k m4:k mx:b n9:g na:g nm:h nn:h no:h of:m og:m oh:m oi:m ol:g ow:n pq:l pr:l ps:l w8:n w9:n wk:m wn:m wo:m x2:1o xa:o xb:o xc:o xd:o yl:k',
+  'shubah/25':
+      '1369/w65ri 3i:36 3j:36 3l:36 3m:36 5v:2p 5z:2p 60:2p 70:2c 8x:2p 99:2k cv:34 zo:1m zp:1m zv:1m 10t:1p',
+  'shubah/26':
+      '1324/tqlbt e:2l 4s:2f 59:2f 5a:2f 5b:2j 5c:2j 5m:2o i5:z i7:z nm:v qr:1q qs:1q vj:y xm:18',
+  'shubah/27':
+      '1475/wnylq 13:28 1c:20 1i:20 1j:20 1o:28 1p:28 1q:28 1r:28 1t:20 5w:1z 5x:1z 6l:1z 6m:1z 6u:1z 6z:1z 70:20 l6:1b l7:1b pc:12 pd:12 pe:12 pr:4 ps:4 q0:4 q1:4 yz:19 10a:15 10b:15 10c:15 10z:1a 112:1a 113:1a',
+  'shubah/28':
+      '1210/mu79o 2r:34 30:34 31:34 32:34 3x:26 3y:26 5a:2g 5b:2g 5m:2g 5n:2g 5o:2g eo:13 f0:16 f1:16 f6:18 hp:1l ux:1i uy:1i vm:1h',
+  'shubah/29':
+      '1329/qmie8 1k:27 2l:2c yt:1l yu:1l zg:1l',
+  'shubah/30':
+      '1667/aect7 10:3x 6g:29 6k:2i 7w:3s 9n:2z a7:21 cr:2f cs:2f cz:2o ec:3u ed:3u eg:2h eh:2h g4:3s g5:3s g6:3s gc:2h hr:3g hx:3v i6:3v i7:2x ih:3v ii:3v ij:3v ik:3v im:3j nb:3f ng:3f nh:3f ox:2q oy:2q p5:l pd:l pe:l pf:l pr:o ps:o rf:8 vc:1d vd:1d vg:1d vh:1d vw:6 vz:6 w0:6 wj:4 10j:0 11d:h 11e:h 12r:1f 14u:17 16o:1e 16r:1e 16s:1e 19g:1b 19h:1b 19y:o 1a7:1b 1a8:1b',
+  'shubah/31':
+      '1148/i3vwm 1q:24 50:26 51:26 58:26 59:26 78:30 7d:34 7e:34 7i:34 9d:24 9e:24 ki:e la:13 nr:p oq:r ov:k ow:k ox:k oy:k rz:e s0:e s1:e s2:e sm:1l',
+  'shubah/32':
+      '1271/o4fw8 2g:2w 3u:2w 75:2d at:3e f1:14 f3:14 f6:15 f7:15 g1:15 gg:1t h9:1b ja:u l6:g od:q oi:q oj:q ti:i tj:i tq:i u7:1i vg:1g vx:1h wc:1a wd:1a wg:1a wh:1a xc:1g xd:1g xn:14 yu:1h yv:1h',
+  'shubah/33':
+      '1474/19rfk 45:35 48:35 49:35 ca:3j ci:3j e0:3k e8:3k eg:3k fj:3j fq:3k fs:3k iy:3j kx:2 ky:2 ma:2 rd:l ut:x uw:x ux:x uy:x 12e:1s',
+  'shubah/34':
+      '1309/rliqj 5:23 6:23 7:23 j:23 4a:2j 4b:2j 6c:33 6d:33 6e:33 6j:33 fr:38 ft:38 fu:38 fz:3e hg:c i0:16 i1:16 ij:17 ik:17 j4:17 jn:c k1:18 m1:e n8:f om:j p9:m uo:1y up:1y vn:23 vo:23 vp:23 wt:24 wu:24 xq:16',
+  'shubah/35':
+      '1443/vp9xf 0:2e 7:2d 8:2d 1d:29 2s:2d 3w:2e 41:2e 4t:2j 4u:2j 4v:2j 5r:2h 5s:2h 63:2h 6j:2c 6k:2c 6l:2c 8i:2x 9e:2g 9p:2w 9u:2x 9v:2x 9w:2x bw:2f c6:2f c7:2f i6:2s lh:1l li:1l mk:1l ml:1l na:f nb:f q3:1m q4:1m q9:1m qy:1d rk:1d xy:1d xz:1d ye:f 117:g 11x:1r 123:1e 124:1e',
+  'shubah/36':
+      '1552/4cue1 2f:1y 2g:1y 2h:1y 2i:1y 2j:28 2l:28 2p:20 2w:20 31:28 35:28 3s:28 3v:2a 3y:29 3z:2a 47:29 48:29 94:2d 9d:39 9e:39 9r:3q c8:1y h5:23 kr:3m kw:3m kx:3m ld:3z ls:3q n7:a n8:a n9:a na:a ns:a r0:k r1:k r2:k r6:k tg:k vk:1k vt:f wh:1t z7:a 104:j 10f:1e 14a:1p',
+  'shubah/37':
+      '1561/41tg0 3v:2f 47:2f 4w:2d 5a:20 5s:1w 5t:1w 5x:1w 80:2x 85:1v 86:1v 87:1v a9:32 aa:32 e4:2p e9:2p eq:2y g5:23 ib:2a kf:3c kh:3c ki:3c wa:o wl:o wx:j wz:j 12x:1o',
+  'shubah/38':
+      '1389/ufzdq e:2c 1v:2c 5y:2l 7g:37 7n:38 7v:3i 7z:3i 9n:32 9t:2r a4:32 bc:3d cz:3b eg:33 h0:3a h9:3a hb:3a id:1a jt:u ld:17 ny:7 o2:c oe:8 ug:18 uh:18 ui:11 uv:17 ux:17 uy:17 zg:1i zh:1i 102:18 10a:18 10b:18 10s:18 111:1i',
+  'shubah/39':
+      '1195/jzlgg 10:2d 11:2d 1w:2d 7b:2f im:3 j2:2 j3:2 pk:1u qd:3 qe:3 sd:2 t5:1z t6:1z tg:1z u4:1a vb:1a vc:1a',
+  'shubah/40':
+      '1163/mhr9n 1g:32 24:30 2y:31 37:31 3l:2l 5k:3a 5l:3a 6j:3f 6x:31 6y:31 bd:32 be:32 bf:33 ex:11 ey:11 j0:6 k7:t k8:t kk:k o8:11 ol:13 pl:12 po:12 pp:12 pr:13 ps:13 pw:13 qi:c',
+  'shubah/41':
+      '1138/irock 17:2w 1b:2w 1c:2w 2m:2m 43:2f 44:2f 45:2f 46:2f 47:2f 7v:30 7y:30 7z:30 89:2z 8a:2z 8n:2z 8o:2z 8p:2z an:1y e0:1i h1:f i2:m ia:j im:s l7:n px:i q4:q qx:j rn:1d uy:1k uz:1k v0:1k vl:1k',
+  'shubah/42':
+      '1444/10olo 1:36 2y:32 3d:3z 3e:3z 3f:3z 40:3z 4x:34 50:2w 60:2n 66:2j 67:2j 68:2u 69:2j 6e:34 7w:2p 9e:2d jj:q ki:j kz:k l1:k l2:i ph:l pi:l pk:l r0:k vw:1x vy:1x vz:1x w0:1x w1:1x w2:k w3:k w4:k w5:k wo:l y8:1v zh:1q 11a:t 132:1r',
+  'shubah/43':
+      '1287/pnj9c u:20 v:2a w:2a x:2a 1c:20 1d:20 2m:2b 3k:2g 3l:2g 3m:2g 58:2n 9c:2o ai:1z ba:1z bg:1z bh:1z fq:13 g0:15 hf:h hg:4 hk:h hl:h hz:9 jn:1a jo:19 k4:h ks:19 l5:b la:5 rk:12 rs:13 ru:1a rv:1a sp:1a t2:1i t3:1a t4:1a t5:1z t7:1i t8:1i te:21 tl:1p tn:1p to:1p tv:j u9:i ua:i v1:k w4:19 w5:19 wp:13 wq:13 xi:12 xo:14 xt:12 y7:25 yg:25 z2:14 z3:14',
+  'shubah/44':
+      '1376/xdwsp 4:28 9:28 f:28 i:28 3t:25 46:2m 47:2m 48:2m 49:2m 6m:3r 6n:3r 6o:3r 6p:3r 75:2w 8s:3q 8t:3q 8u:3q bc:3h dg:38 dh:38 gy:3m gz:3m h2:3m im:z la:1j lb:1j lf:1j p1:2 rq:i yn:o yo:o yp:o 11c:1n 11o:21 11x:1n',
+  'shubah/45':
+      '1315/otrnn 15:2f 1r:2s 2v:39 3x:2s 3y:2s 3z:2s 40:2s 6y:22 6z:22 70:22 7o:26 8k:2a 8v:2b 9b:3a 9c:3a av:34 aw:34 bv:36 c3:36 c4:36 hs:1i je:z kj:y q2:1i q3:1i r9:g ra:g ub:1k uw:19 v2:1f x7:1h xl:m xm:m xn:m xo:m xs:m',
+  'shubah/46':
+      '1138/hruc1 t:2o 1o:2t 2j:2c 68:2c 69:2c 6e:2c av:u aw:u b6:u bq:1l dg:1b dt:1o ie:q io:e js:1e kc:7 ku:16 o8:a or:a os:a ot:a ou:a pb:21 pf:21 pg:21 u5:16 u6:16 u7:16 u8:16',
+  'shubah/47':
+      '1383/trppj u:2n v:2n w:2n 1r:2q 1s:2q 3b:36 7g:30 ba:37 bq:3j br:3j ca:3g cb:3g ct:34 ja:j ji:a k5:a k6:a lt:1g me:e mx:y r9:13 ra:13 u2:j u3:j w7:b',
+  'shubah/48':
+      '1338/sd2so 2h:3i 2l:3i 3t:3i 5s:2r 8a:2n 9j:3b 9k:3b ar:3b c5:3d fp:2y fr:2y fs:2y gq:3f h0:3f so:7 vg:1k vp:1t w0:1y',
+  'shubah/49':
+      '1323/r5e9y 1:24 7:25 4g:2a 7j:3r 7k:3r 7l:3r 81:3q 83:3q 84:3q bs:28 fu:3l ij:g ja:j jb:j jc:j k1:17 k7:18 ko:e ni:b or:a os:j p8:r p9:r pa:r pb:r pd:r rp:1i rq:1i rr:1i rs:1i rt:1i xo:1c xp:1c zj:1w zk:1w zn:1w',
+  'shubah/50':
+      '1384/t76zn 15:22 22:39 26:39 27:39 4m:2x 5h:20 5i:20 6j:39 74:3p 7m:37 7r:36 8j:3g 8k:3g 8l:36 8m:36 8q:37 94:3h 9e:3b 9g:3l a5:2j ar:2v b9:2j ba:2j bj:39 bn:3b bq:3c br:3c bt:3b c0:38 db:37 dc:37 ec:38 ex:2t f0:2t f1:2t f4:2e fv:3a fz:3a g0:3c g8:3b gn:3g go:3g gu:38 gv:38 h6:3d hm:3d hn:3d lq:q q4:6 qa:6 qb:6 sc:w sd:w se:w sf:w sg:w tf:o tg:o zf:o',
+  'shubah/51':
+      '1313/ov2vk b:2f 9m:2v c0:30 c2:34 cb:34 cc:34 cd:34 ek:2p gv:2 gw:2 hp:1h i1:z id:y ie:y ii:y io:z ip:z iy:1i ja:o jr:1j lg:j nr:10 ns:10 nt:10 ov:q ow:q ox:q rj:c rk:c tg:n v3:1g vj:1g vl:1p vm:1p vw:1h ws:1f wu:1f wv:1f xg:1f xh:1f yb:z zl:1h 107:1h 108:10',
+  'shubah/52':
+      '1288/novny d:22 1f:2q 1q:2b 1w:2b 1x:2b 1y:2b 3k:2e 4f:21 4g:21 a1:2w bk:2p fh:p gy:1z gz:1z jy:1s ks:f xe:f xf:f ye:17',
+  'shubah/53':
+      '1391/yjmj5 w:2a 1r:2r 1s:2r 2a:2r 2b:2r 3m:35 3z:34 4r:3b 5m:2g 5n:2g 63:2q 64:2q 68:2g 69:2q 6k:3h 7o:3o 7p:3o 7q:3o 7s:3o 8m:3v 8n:3v 8t:3v b6:38 d6:3b d7:3b d8:3b d9:3b is:2f it:2f j2:38 j3:38 j4:38 j5:38 k8:c or:16 t8:f ub:1t uc:1t ve:1v vf:1v wh:1x xq:13 114:17 11y:16 11z:16',
+  'shubah/54':
+      '1417/zenik 4:2n n:2n o:2n s:2m t:2m z:2i 1g:2l 1h:2l 1j:2l 1k:2x 1l:2x 1x:2c 22:2i 2p:2m 2u:2l 3c:2k 3d:2k 42:27 4x:2j 4z:2j 5f:2s 5q:2j 5r:2o 5t:2o 69:2s 6n:2r 6o:2r 8t:3r 9w:3t 9x:3t 9y:3t bx:3b by:3b bz:3b dk:2k fs:3j j7:m j8:m j9:m ja:m mv:f oe:k of:k s2:j sk:j sl:j sm:j u4:10 u5:10 u7:10 vq:1g w1:1h w2:1h w3:1h yq:1d 10m:1q 12q:1l 12v:1g 12w:1g',
+  'shubah/55':
+      '1298/ry6an 1e:2i 1f:2i 1g:2i 2q:28 2r:28 2v:28 43:26 48:26 49:26 54:27 57:27 58:27 63:3l 64:3l 65:3l 75:3h 7a:3h 7b:3h 7i:3k 7j:3k 80:3k 81:3k 83:3k 84:3k 86:3j 87:3j 88:3i 89:3i 8c:3i 8d:3i 8e:3j 8f:3j 8g:3j 8h:3j 8i:3j j4:b j5:b j6:b rb:1s s2:1h si:1h sj:1i ss:1r sw:1i sx:1i wg:m wj:14 zf:19',
+  'shubah/56':
+      '1282/3w484 4x:12 9a:1m 9e:1g do:c io:2h iv:3a j2:1r jk:36 jp:36 jq:36 jt:36 jw:37 k2:37 k9:37 n6:38 nq:2c nr:3a ns:3a on:2d oo:2d p2:2l pf:2d pg:2d qh:39 rp:39 t3:1p t4:1p vk:24 wf:1u wp:1t wq:1t wz:2e x1:2e x2:2e xg:38 xh:38 xi:2e xm:38 y1:39 y2:39',
+  'shubah/57':
+      '1257/mvzfm 5b:2e 79:23 7a:23 7z:23 80:23 dv:2o e4:2k h3:1h h4:1h hp:1h q8:p w0:1s w7:1s',
+  'shubah/58':
+      '1350/uortz r:31 s:31 2g:3b 3m:31 5p:28 6q:28 72:2r 73:2r 7h:2r 7i:2r 7v:37 cd:3e cl:3e cm:3f d1:3o jx:1q t4:1l wg:1p wh:1p wr:1p xx:1q 10d:1o 10e:1o 10l:1o 115:1n 116:1n',
+  'shubah/59':
+      '1407/wo3xp 36:3h 37:3h 38:3h 8q:2g 8s:2g 8t:2g b7:29 j0:18 ke:1b kf:1b kg:1b kh:1b ki:1b kk:1b tx:h va:17 vb:17 z3:19 115:1j 116:1j 117:1j 118:1j 11c:1j 11j:12 129:14',
+  'shubah/60':
+      '1272/pvo6b w:2j x:2j 1d:2z 1e:2z 31:27 32:27 41:27 42:2g 45:2g 77:33 9y:2w as:2j bq:3b bz:3b c0:3b gi:m gj:m gx:n h2:w n6:f wa:b yx:d',
+  'shubah/61':
+      '1312/rl6dm 6s:3a 7z:3b 80:3b ac:3e an:34 cc:2u cd:2u dw:2s dx:2s ec:36 ed:36 ef:36 hh:f hi:f os:1e qn:o rw:14 s8:15 s9:15 sg:15 sh:15 sr:1w st:1w su:1w 102:13 103:13 106:13 107:13',
+  'shubah/62':
+      '1351/w1jac 71:2r 8i:3t 9m:2t ay:33 c5:3c di:3d ds:3d dt:3d du:3d dv:3d ha:1g io:1g ip:1g m5:g pw:v px:v si:1v t5:x tt:l w5:1i wi:1h wj:1h y2:1r y6:1h y9:27 ya:1h yc:27 yd:27 yr:1h ys:1h',
+  'shubah/63':
+      '1451/xcoef 1t:22 1u:22 4o:2b 4q:2o 68:2s bk:3f bl:3f bx:3f d6:2p hi:2f hj:2f kd:1i kt:13 ma:1c mb:1c mc:1c r6:1e rj:q so:1f sp:1f sq:1f sr:1f t6:19 th:1g ud:1b ug:1e uh:1e ui:1e uj:1e uk:1e ul:1e uq:17 uz:1d v0:1d v2:1d v3:1d v9:1f wi:1f wj:1f 12a:1j 12b:1j 12e:1j 12n:1i 13i:1b 13j:1b 13v:e 13z:8 140:8 141:8 142:8 14a:8',
+  'shubah/64':
+      '1327/qwt27 2l:2d 2m:2d 3u:2q 4v:2j 57:22 67:2y 68:2y 6a:2z 6f:36 6g:36 6h:36 6i:36 6o:2x 9f:29 9g:29 9h:29 9k:29 g4:m g7:m g8:m g9:m hn:6 ia:1u iv:d iw:d ix:d iy:d kz:6 l0:6 oi:e ol:e om:e on:e qo:1l qp:1l qt:w r8:p tf:t u2:1l ue:14 uf:14 ur:1s uv:1s',
+  'shubah/65':
+      '1399/vtzzp 29:2g 2r:2y 6y:3i 6z:3i 70:3i 87:35 8f:35 8g:35 ed:33 ee:33 f1:2k f2:2k f5:2k iz:c j0:c jy:t l6:x lm:y qs:b u8:1w 10a:1r 10k:1r 12u:1w',
+  'shubah/66':
+      '1367/sr86o 15:2v 16:2v 1n:2s 1t:2s 4s:33 4t:33 7l:2m 7m:2m 7r:2m 8r:2v i8:1p l2:13 l3:13 l4:13 om:f p2:14 s2:u vh:w y9:12 ya:12 yj:h yk:h zm:12 110:17',
+  'shubah/67':
+      '1294/m5g3r 2c:2p 2f:2x 5d:26 5e:26 71:26 b2:31 b3:31 b4:31 b5:31 b6:31 df:27 dj:27 dk:27 dy:1x dz:1x e1:1x f1:12 k5:5 l0:4 lc:4 lm:4 ln:4 lo:1g lp:1g mn:1g op:9 oq:9 q9:1g qy:8 tr:k ty:l tz:l u4:l u8:k u9:k v0:m vi:1s xe:1k yw:11 zo:5 zp:5',
+  'shubah/68':
+      '1353/tkua3 3c:2k 3g:2r 3m:2f 3z:29 40:29 41:2r 42:2r 43:2r 44:2r 46:29 47:29 4u:2b 6n:3d 6s:3d 6t:3d 7b:3j 7c:3j 7d:3j 7e:3j 7f:3j 7g:3j 7x:3i 7y:3i 7z:3k 80:3k 86:3i 8i:3m 8j:3k 8o:3l 8p:3l 8u:3l 9s:2u a4:2u a5:2u bg:2y bj:2z fb:3c fc:3c fh:3c fi:3c hb:2 hd:16 hz:2 i0:2 ji:4 jx:3 k4:3 k5:4 k6:4 ka:1v ke:1v kf:1v kg:1v kh:1v lz:e m0:e pz:x rq:14 s4:13 ss:1a t3:13 tg:1l th:1l ti:1l w7:e xk:25 xl:25 xv:1k y4:1k y5:1k yx:i z0:i z1:i ze:5 zq:1r zs:5 zt:5 111:1j 112:25 11d:1j 11e:1j',
+  'shubah/69':
+      '1057/dxxc9 7:2e 8:2e 8v:x 95:1i ac:1d ad:1d aj:1d am:1e ao:1e ap:1e d6:1z kt:1k lm:l nl:1w oq:9 pt:1f',
+  'shubah/70':
+      '1434/ji6e 31:3z 4f:2t 5p:2b 7d:26 fb:3t gc:3j gd:3j ge:3j hn:3v k0:1d ka:z kw:u la:w lb:w lg:w m6:1d m7:1d ot:d p3:e rg:k t0:1i zn:1k 10m:1i 112:n 11b:13',
+  'shubah/71':
+      '1352/vadec 1p:2g 1q:2g 1t:2g 1x:2e 1y:2e 1z:2e 45:2n 56:2j 6c:3i 6d:3i 8c:2d 8h:2k 8i:2k 8r:2k 8y:2z am:3c ap:2t aq:2t ar:2t as:2t dh:3m di:3m dj:3m e6:3f fo:3d g2:3p g6:3r g7:3r g8:3r g9:3r gc:3i h9:3j ib:j m7:1b mm:h mn:h mr:h o5:1x qd:1n qe:1n rg:i rh:i sk:r ze:i zf:i zu:i zy:c 106:1i 107:1i 108:1i',
+  'shubah/72':
+      '1410/vngh6 25:23 3j:2r 56:2m 58:1x 6f:1x 6k:26 7l:2c 80:2c 9x:2h en:3c jq:1v lh:1t nz:4 p8:p pa:6 pb:6 pf:7 qo:4 qp:4 qq:13 qz:3 r0:3 r5:5 r6:5 r8:x rj:5 rs:5 u8:1t u9:1t vo:6 vw:5 vx:5 w4:5 w5:5 wx:7 wy:7 xc:s xs:p xt:p xu:p xw:p ye:3 z9:1d za:1d zb:1d zc:1d zd:1d 11q:1x',
+  'shubah/73':
+      '1489/ewqj 1o:2q 1p:2q 1s:2q 2c:2r 4c:20 85:2v 93:2v 94:2v a8:3u a9:3u bh:3u e7:3g ew:3u ex:3u f3:3u fq:3q fr:3q h0:3q iv:3j jq:3k le:13 o8:j ou:14 rg:18 rh:18 tx:21 uf:j ug:j w2:a w3:a w4:a wa:a 10t:13 10u:13 12q:13 13s:18 13t:18',
+  'shubah/74':
+      '1259/nyjtt 1w:27 44:2f 46:2f 47:2f 48:2f 67:2c 68:2c 6j:25 6k:25 6q:2j 7x:22 7y:22 aj:2t ak:2t ck:39 hd:17 k5:l kd:l ke:l pn:1g uv:18 uw:18 vt:18',
+  'shubah/75':
+      '1325/qm1sr hp:14 i6:18 i7:18 id:18 p4:1n ta:h tb:h xv:1k',
+  'shubah/76':
+      '1218/xsefv s:q t:q x:i y:i 12:12 13:12 1h:11 1w:13 23:s 25:t 26:t 27:t 28:t 2a:t 2f:t 2v:t 2w:t 2y:t 2z:t 30:t 31:t 32:t 42:l 43:l 4a:10 4y:13 4z:13 5f:u 6c:u 6f:14 6i:1a 6j:1a 6n:1a 6o:1a 6p:12 6u:t 79:v 7b:u 7g:u 7h:12 7i:12 7j:u 7k:u 7l:u 7m:u 8u:c 8v:c 8w:c 94:c 95:c 9b:w 9r:w ak:w al:w aq:s b5:s b6:s b7:s b8:s bf:v co:t d0:v d2:v d3:v d4:u d5:v d6:v dq:s hk:20 if:2r m9:20 ma:20 oz:2v p0:2v p4:2v t2:2e x4:2h xf:1z',
+  'shubah/77':
+      '1607/3oofx cd:32 ha:2v pb:6 s9:y sf:y ta:j v7:15 105:1q 11i:g 11j:g 12o:1m 13r:10 14l:1j 14m:1j 14r:e 15t:g 167:1j 17a:14',
+  'shubah/78':
+      '1406/tstws e:2k 1q:2c 1r:2c 1z:2k 5x:2c 7d:24 7q:2d ao:3f ap:3f b1:36 b2:36 bc:3f bi:3f bj:3f cb:36 ec:3g g8:3h g9:3h gl:38 ho:2x hs:3h i6:1r i7:1r ic:1r jn:y jo:y jp:y jq:y jr:z js:10 jv:x jw:x jx:x 12e:z 12f:z 12j:z',
+  'shubah/79':
+      '1115/j1wtq 3g:2b 42:2j 4d:2j 4e:2j ai:1i cx:1q d4:1n d5:1n da:29 db:2c dd:2c de:2c df:2c dx:1b dz:29 f1:x f2:o f8:n iw:o nw:w o8:u om:9 on:9 q2:26 qj:1j qk:1j sj:x tm:1m u5:1c',
+  'shubah/80':
+      '1251/l453f u:1z 2k:24 8j:23 8k:23 94:22 9v:22 bq:2y f0:h g8:h hw:g hx:g je:1f jf:1f ka:1f nt:i od:h pl:u pm:u pn:u ru:2 s9:u tj:o tm:2 tn:2 tp:g up:b x7:1c x8:1c y9:3 yc:1c',
+  'shubah/81':
+      '1085/enjrb 5:1t w:22 x:1o 1d:1r 5u:1y d3:o db:1j df:1q dg:1q dt:1j e9:1g ea:1g ec:1g fo:3 fp:3 fq:3 hu:5 hw:5 i9:5 j9:a je:d jl:d n7:1m ny:1i o0:1i o1:1i oa:1i pr:1h px:1h rd:1f re:1f rn:1f t8:1e tj:1e tk:1e tn:1j to:1j tx:1k ty:1k tz:1j u3:1j',
+  'shubah/82':
+      '1203/klale 1n:25 4w:23 6s:2o 6t:2o 7f:2o 8i:1x a3:32 a4:32 a5:32 bd:2k ca:2o e9:1w ea:1w hf:2 hm:r i3:r i6:r jc:2 jd:2 ji:1 ng:u o6:1u qu:r rl:r rp:r rr:r rs:r tv:1u vd:q ve:q vi:q vl:q x5:1u x6:1u',
+  'shubah/83':
+      '1123/hzpn8 3:2c y:2x 1h:29 76:2v 7i:28 ay:2z b9:2z gl:12 hx:9 j9:f ka:e kb:e ko:f lr:f o3:g qo:e sk:17 tv:17',
+  'shubah/84':
+      '1200/jyyyv z:26 10:26 12:27 13:27 14:26 1a:25 1b:25 1c:25 1r:27 2n:24 2o:24 2p:24 3y:2w 4k:2o 4p:2w 4q:2w 4t:2h 9t:2d 9w:2d 9x:2d av:2x ej:h iz:y j0:y j1:y ou:u w5:1k w6:1k w7:1k w8:1k w9:1k wi:17',
+  'shubah/85':
+      '1366/t7l6i j:38 4v:2x 6j:2k 6k:2k 77:2o 8g:2g 9w:3m b4:38 b5:38 b6:38 be:3i bf:3i j1:1w m6:19 yy:1d z0:1d zp:12 11g:4',
+  'shubah/86':
+      '1369/ult1g a1:3m au:3s cc:3n df:3q e5:2l 11l:o',
+  'shubah/87':
+      '1490/4jah2 o:27 1f:2p 1i:2p 1l:2x 1q:2o 1r:2o 1t:2p 1u:2o 1y:2x 42:2e 43:2e 6b:2b 7l:3x ac:31 c1:3y gx:3g gy:3g m0:e o7:1f 129:1u 12u:x 139:x',
+  'shubah/88':
+      '1200/lctkw 3a:2r 3v:2q 3x:2q 3y:2q 3z:2q 40:2q 41:2q 60:27 7g:26 7o:26 7x:26 dq:2r dr:2r h2:1m l2:k l3:k po:b uz:1w v0:20',
+  'shubah/89':
+      '1316/qtypr 4p:2l 4t:2l ch:3h dm:2v lx:a w3:1g',
+  'shubah/90':
+      '1549/cl6dk 35:3g 37:3g 78:37 7g:3j bs:2z ce:2z cf:2z fb:3b jj:3t m7:2t m8:2t wm:1a x9:1a 12x:1u 12y:1u 13i:1g 13r:1u',
+  'shubah/91':
+      '1353/u91mf 4v:36 an:38 ao:38 ap:38 c9:3m ca:3m cb:3m cc:3m cr:3m d1:3j n9:y o0:s op:n oq:n oy:m qd:1k w5:1r w6:1r zp:1v zs:1f zy:r zz:r',
+  'shubah/92':
+      '1473/1ujv8 k:2l y:37 z:37 1u:2e 1v:2e 4f:3b 4v:3a 6a:2j 76:2h 7c:2h 7d:2h 7e:2h 8g:29 b5:27 eb:3l ec:3l m5:23 s6:1c uu:1o vv:1k x1:r z4:v z5:v 13l:19',
+  'shubah/93':
+      '1182/kd204 78:2s 7b:2s b8:30 ba:30 cd:8 ce:8 df:i do:j e0:17 eb:r g6:o hq:a il:a im:a iq:a it:a iu:a iv:a kq:w lq:9 ls:9 lv:9 lw:9 m2:9 m9:9 mc:9 mf:8 ss:1j st:1j su:1j sv:1j sy:1c ta:1j ts:15 vu:l vz:l',
+  'shubah/94':
+      '1547/3pbt8 p:3v 13:3s 5u:38 5v:38 5w:38 5y:38 6q:2s 6v:2s 7w:2p 7x:2p 7y:2p 9j:3h 9k:3i 9r:3i aj:3v ak:3v an:3v bj:3g bo:3j br:3j bs:3j dm:24 fw:3i fx:3i fy:3i g5:3h g6:3h g9:3h gm:3i gn:3g gz:3h it:3k j0:3j jk:3i jl:3i jm:3i jq:3g jr:3g js:3h jt:3h ju:3h mc:7 mr:c mv:c no:c np:c nq:c ns:i nt:b nu:b oa:1k oj:10 oo:10 p1:1a p4:14 p6:14 qh:1s sf:d sr:7 ss:7 u1:b w6:h zh:1r zi:1r 11p:14 12f:1f 154:1d 166:1i 167:1i 16c:1i 16d:1i',
+  'shubah/95':
+      '1295/nf21n z:2r 15:2r 6b:2r 6c:2r 6p:2r 73:2r 76:2r 83:2q ab:34 ao:2l fd:2l fl:2q fm:2q i0:1m ic:q ih:q ii:q nt:y o4:1h ok:x ov:y ru:s sv:j sw:j un:q vr:m w8:1j wd:1j we:1j wf:1j',
+  'shubah/96':
+      '1220/ocofp 1b:33 1c:33 cn:32 d9:31 da:31 dk:2z dz:r en:a fk:k g0:6 jt:10 kg:10 m1:z ml:m n3:n n4:n nu:a nv:a pm:1r s7:b sl:n t2:a',
+  'shubah/97':
+      '1204/n25tk 28:2o bn:33 d1:36 h4:9 h5:9 iw:a l7:c mo:o pl:17 pm:17 rm:15 v2:1m v8:1m',
+  'shubah/98':
+      '1210/ml0d5 o:2u 11:30 3c:2g 3d:2g 3w:2g 3z:2g 40:2g 5v:28 5w:28 5x:28 89:38 8g:38 bg:35 f1:1b hh:1x hi:1x hj:1x hk:1x hl:1x hm:1y i4:c lj:1v m6:1m o0:h p2:1f p3:1f rb:c w8:1p wa:1c wb:1c',
+  'shubah/99':
+      '1259/ogzf9 2:2h 3:2h 5:2h 6:2h 1e:2s 1h:2s 1i:2s 2u:32 2x:32 37:32 39:32 3c:3a 3f:31 3g:31 3u:32 4d:2z 7u:31 ag:3a am:3a bd:2z cm:39 cn:39 dz:39 e2:30 e3:30 e5:2z e9:3a ea:3a ee:30 hl:20 jo:3 oe:1w of:1w og:1w uz:h v0:h xa:10 xb:10 xc:10',
+  'shubah/100':
+      '1451/dr89 4m:2q 7h:2l 7j:2l 7k:2l aq:38 c6:3q c7:3q cf:3q es:3l ew:3l ex:3l ey:3l ff:3p g1:3p g2:3p z9:1d zf:1w',
+  'shubah/101':
+      '1326/s1rrv 7p:2l ez:30 f0:30 k9:3 l2:1 l3:1 l4:1 l6:1 l7:1 on:n oo:n pa:n pb:n vi:1 zk:f zm:f zp:f',
+  'shubah/102':
+      '1380/va8bm 2:2b 3:2b 5:22 8:22 17:2b 18:2b 19:22 1a:2b l1:y n8:1 s1:19 u8:13 zj:1v zk:1v 101:1y 102:1y 10b:1t',
+  'shubah/103':
+      '1461/13vrz j:2l r:22 s:22 2n:2l 3f:2l 3g:2l 3h:2l 3i:2l 4p:2j 4q:2j bb:3c bc:3c bs:3f bt:3f dh:3n e3:3s e8:3s ea:3s eb:3s js:3q jt:3q mc:1k o8:k r8:k s7:a s8:a sk:a 126:19',
+  'shubah/104':
+      '1252/mh16x 4w:23 6j:3b 6k:3b 6l:3b 6s:3a 6t:3a 6x:3a am:2y aq:2b iz:w jc:1n mp:i ms:i mw:j mx:j mz:j nk:i nl:i so:g tb:1n y0:z',
+  'shubah/105':
+      '1307/qvtc6 54:25 55:25 5w:28 6y:2m 78:2w ac:39 aq:2u dl:2x dm:2x eg:2a fh:2m fi:2m fs:2l g1:2l g2:2l h4:11 h5:11 p1:b pm:b q1:a rj:16 tk:u u3:u ur:1d ut:1d uu:1d',
+  'shubah/106':
+      '1351/ps3pr e:2m f:2m g:2m 1g:2y 1h:2y 4k:2y 7m:2m 7q:2m 9d:2z 9e:2z a7:35 dy:2w dz:2w f0:2z ho:y hw:y io:z j3:z jd:z jq:y jr:y q7:1v ql:1v qm:1v qn:1v qo:1v rv:19 rw:19 rx:19 ry:19 t3:19 uy:j w2:d w3:d wn:o wx:o ye:10 yg:10 yh:10',
+  'shubah/107':
+      '1495/c6gh al:2z am:2z an:2z ao:2z d1:39 hq:2y ny:3 o3:2 o4:2 px:5 q2:5 q3:5 q7:4 q8:4 q9:4 t9:2 ta:2 uh:1u ui:1u v1:1s w8:t w9:t wa:t wb:t wc:t ya:3 yb:3 123:1r',
+  'shubah/108':
+      '1268/mq2i0 o:2m 11:2m 4j:2f 7e:2p hu:1n pf:1g wq:1j wr:1j yn:1f yt:17',
+  'shubah/109':
+      '1197/hywvc f:29 g:29 5j:2o 7q:2w 7r:2w 7x:2p 8h:2w 8l:2x 8m:2r 8w:2g en:v eo:v ep:v gf:n gg:n gh:1h gj:n gk:n gq:1m lq:k ni:m o7:18 of:1l pj:11 t2:w t3:w t4:w u8:14 wh:1o wi:1o wz:y',
+  'shubah/110':
+      '1073/eslxj p:2o q:2o r:2o s:2o v:2p w:2p 2e:2p 7g:2y 7h:2y 7j:2y 7v:2h 7w:2h 8d:2l 8h:2l 8i:2l 8j:2l 8m:2u 9b:2u 9x:1i bh:1k bi:1k bk:1k bl:1k bn:1k bo:1k bp:1l df:1h di:1h h7:1k h8:1k h9:1k j3:1k jz:z l2:1i l3:1i lb:1i lc:1i lf:1i n4:1i nk:1w s8:1j s9:1j sa:1j sc:1j sr:1j tg:1j ti:1j tk:1j to:1j tp:1j',
+  'shubah/111':
+      '1363/tyhb3 41:2j cz:2o g6:2x ij:a ik:a iq:a ir:a kq:1e kr:1e ly:l m1:l q9:e tm:r vd:1g ve:1g vh:1g wp:1c 108:1v',
+  'shubah/112':
+      '1298/5ias9 3g:n 3p:11 6b:15 6c:15 7k:l 7l:11 7m:11 8p:15 ew:1u ex:1u gj:2 j7:3j j8:3j ja:3k jk:37 l1:3i l3:3i l4:3i m8:2w mt:2w mu:2w nb:39 o2:3a o9:33 rw:3b rx:3j rz:3j s0:3j t5:3g t6:3g ti:3j wm:24 wv:25 zl:1u',
+  'shubah/113':
+      '1230/nx98l dh:30 di:30 dj:30 g5:1l gy:1k hv:6 pn:12 pq:12 pr:12 q9:1e vj:1z vr:1z vs:1z w0:1g ws:1w wt:1w xa:16',
+  'shubah/114':
+      '1282/2m4gm 13:1g 15:l 1e:1g 1f:1g 1g:1g 1h:1g 1k:l 1l:l hc:1q lm:2g lp:2b lq:2b lr:2b m6:23 mw:2j mx:2j n2:2p n3:2p qh:2b rf:1v rp:2h rq:2h rt:30 ru:30 vp:3b vq:3b y0:2n',
+  'shubah/115':
+      '1249/m06et 2h:27 57:32 58:32 5i:2k 5j:2k 5l:2k 6l:2y 6n:2x 93:30 af:2l an:2k az:2l b0:2l b4:2v bd:2m bf:2l bi:2l bn:2l bt:2m bu:2m i9:y j3:13 j4:13 kq:8 l3:9 p0:a qq:14',
+  'shubah/116':
+      '1403/x14jg 26:2i 53:29 5h:29 5i:29 5j:29 5s:36 7k:3d 9t:3m am:2t bv:3a ez:34 g1:2v ir:3j is:2p kq:b mn:o mo:o mp:o vi:n vq:n vr:n yk:19 yn:13 10n:m 10o:m 12i:m',
+  'shubah/117':
+      '1674/c97uy 55:2c 56:2c 5h:2c 5i:2c b9:24 by:29 c0:29 c1:29 ch:27 dl:27 f0:3b le:3u lf:3u nw:34 sp:13 sx:14 t6:11 tl:g w9:f wd:f we:f 111:1f 11c:1o 11k:1f 11l:1f 14i:1c 166:1m 16f:x 16u:x 17c:1a 19s:1j',
+  'shubah/118':
+      '1558/8qo1o b:3y j:3y k:42 n:3x 1a:3w 1b:3w 1d:3w 1i:3x 1j:3x 1k:3x 21:3y 22:3y 4y:2h 5g:2p 7u:2n 8l:38 8o:38 9b:25 9t:39 al:32 cs:3o ct:3e cw:3e cx:3e dc:36 eb:2x ee:2x fa:3d k2:3f mu:o or:1j uw:r vc:n vd:n vo:o ys:q yt:q 11g:1g 11h:1g',
+  'shubah/119':
+      '1361/siavt o:2g p:2g r:2g 56:39 57:39 58:39 5r:31 62:2h 63:2h 64:2h 77:23 7v:29 8d:28 8k:28 8v:28 94:27 95:27 9h:23 ae:36 ah:3i az:2c b7:36 bv:2c e6:3g ft:37 gk:3a i9:u ia:u iq:r n4:t n5:t pz:r tp:22 tq:22 tw:1z tx:1z u1:22 vg:i vh:i vu:r wx:s ze:1i 10l:14 10m:14',
+  'shubah/120':
+      '1451/1firg 1y:2i 2o:2s ec:2p ed:2p lf:1b ni:d z4:1f ze:1a',
+  'shubah/121':
+      '1112/hw5q7 2x:28 39:29 8f:2t bd:1x be:1x c6:u dl:1r do:1r dp:1r e1:1j e2:1j eb:1j gr:5 lx:f md:1w oh:1g oi:1g pn:v so:1q ss:1x st:1q su:1q sw:1k sx:1k sz:1k',
+  'shubah/122':
+      '1359/trb76 6:2p 1e:2i 5j:2a 6u:21 8j:2k qe:23 qf:23 t4:24 x0:1r',
+  'shubah/123':
+      '1368/s9443 2v:2z ba:3h be:3h cg:3h w0:g wj:i',
+  'shubah/124':
+      '1340/tq10m o:2k 3i:2v o9:e oa:e ol:e pz:18 r4:21 t3:1o we:1o wf:1o wv:26',
+  'shubah/125':
+      '1464/2ixgl ag:3p dy:2z dz:2z e5:2z ix:3p iy:3p jr:3s js:3s jt:3s mw:14 oo:x rt:f rz:f s5:1v v4:1v z3:1p 10a:1u 10b:1u 10c:14 10f:1u 13e:1r',
+  'shubah/126':
+      '1286/pxx4t t:29 11:29 12:29 27:27 2a:27 2b:28 2d:28 2f:28 30:27 86:39 87:39 8y:2l 90:2l 91:2l 9x:2x 9y:2x az:39 lw:r m9:q mt:s op:s or:s os:s ou:s p7:o p9:o pa:o pd:p r6:1o ta:r tf:q th:q ts:y tt:y tu:r uv:p uw:p y3:1k',
+  'shubah/127':
+      '1463/4n7ks 36:3e 37:3e 38:3e 78:27 8f:2w 8r:2x 8s:2x 8t:2x 9h:2w 9z:2h a1:2w m5:1c nr:f ny:y qa:1c qb:1c su:z tp:w vg:h 10a:1t',
+  'shubah/128':
+      '1310/mjsvo 4g:2r 7q:21 9j:2p 9q:2o a4:2v dg:2z ij:l in:m ks:p l1:q l9:8 la:8 lb:8 lo:1 m5:21 m6:21 mi:10 mx:a oa:j ob:j om:l on:l qr:1u rd:d tl:g vh:x xt:x xu:x xv:w xy:w xz:w yj:o yk:o z6:v z9:i zc:v zd:v 10d:1b',
+  'shubah/129':
+      '1260/p4o1o w:2d 11:2d 1m:2w 2r:37 5q:28 5r:28 5s:38 5t:38 5u:38 6b:2a 6g:25 6h:25 6k:25 7h:2b 7u:2l 8o:2w 8s:2w 8y:3b en:37 es:11 et:11 ex:11 fn:21 gb:1p jc:1x jg:1x kb:b ns:10 nt:10 ph:1f ql:17 qo:17 qu:10 rt:1w x2:1h',
+  'shubah/130':
+      '1628/cvlgk 13:3z 1j:4a c3:37 cc:21 el:1x h9:3d jy:39 jz:39 nh:3u pr:i q4:9 qp:a r7:b s9:r sa:r sj:h sk:h sv:o sw:o ti:b uq:k uv:3 v8:4 wr:18 x6:e y9:1g yl:r 10q:22 129:e 12h:9 12i:9 12n:a 12o:a 14g:v 193:1a',
+  'shubah/131':
+      '1451/318jv 1b:3c 33:2x 71:30 8b:26 a7:2y a8:2y b8:42 b9:42 ba:42 hy:3m hz:3m i3:3m r7:u r8:u rd:u vm:1a 10v:1u 10w:1u 112:23 113:23 11w:1q 130:29',
+  'shubah/132':
+      '1392/wfpph 0:2u 7e:2t 9r:2m bh:2q bi:2q bq:3j gt:3q gu:3q ps:12 rk:13 rl:13 x0:1e x6:1r y5:1d yb:1d za:1d 11z:1v',
+  'shubah/133':
+      '1372/vhmze 10:1u 50:2h 57:1u 6d:3e 6e:3e 6s:39 7i:38 7j:38 8a:38 8q:3u 8r:3u 8s:3u ah:3a ao:34 b5:3a bo:2b bp:2b d2:34 fc:39 ff:38 fh:3a fl:39 fm:39 j6:1i kb:1d rw:o rx:o ry:o tp:17 wk:1f z3:n',
+  'shubah/134':
+      '1294/pvb0b 2d:2d 2e:2d 2f:2d 37:32 3w:29 6f:3d 8m:2c 99:2t bn:3o gh:18 gi:18 h2:18 hf:10 i3:m i4:m i5:m kf:b mp:12 ns:a nt:a nu:a nv:a o1:a vd:e ve:e vn:e w2:e w4:19 w5:19 w7:e wd:19 xp:13',
+  'shubah/135':
+      '1422/y9my6 8:2l 4b:24 4p:2f 67:2h 6e:2j 6o:2q 6x:1z 7g:31 7i:31 7r:2k 82:2q 83:2q a8:2o ab:2j ce:38 ci:38 dc:3w dd:3w de:3w fg:3h jh:20 lh:w m6:u oj:w ov:g p9:d pa:d pb:d tf:k vd:c vr:g vs:g xe:r 120:1v 121:1v 12k:1v 12q:g 131:g 133:g 134:g',
+  'shubah/136':
+      '1294/r1d2r k:31 s:31 t:31 u:31 w:31 1a:31 1g:2k 1h:2k 2e:32 2m:2d 2t:31 2u:31 3d:2j 4m:2d 4n:2d 5o:32 69:2f 6w:2z 8q:2u 8t:2j 8u:2j 8v:31 96:2j al:30 am:30 dw:35 e4:2t e5:2t e7:2t eo:2z ep:2z et:37 f1:37 f4:35 f6:30 fc:30 fd:30 i8:19 kl:16 n6:18 on:16 oo:16 op:16 oq:16 rx:14 sm:1b t2:26 t3:26 t4:26 t5:26 tn:17 to:17',
+  'shubah/137':
+      '1285/psg1i 1x:24 24:24 25:23 2m:3l 51:2g 58:3e 5k:22 5w:28 62:22 63:22 6r:2w 6x:2g 7e:24 7l:23 7m:23 8s:2b a0:3j a1:3j ae:3i af:3i ag:3i aq:3i av:3i aw:3i ax:3i bw:2q by:3j c1:3j c2:3j ce:3h cf:3j cg:3j ct:3i cu:3i cx:3h cy:3h cz:3h ds:3k e1:3l ec:3k ed:3k ee:3k eo:3k eu:3k f3:3k f4:3k jk:j jv:24 mi:h o5:i pd:24 po:24 q8:j q9:j qc:1s s4:g sm:18 ss:10 sx:i sy:i',
+  'shubah/138':
+      '1333/p3uog v:2i w:2i 7p:2i ba:35 jp:14 jx:14 jy:14 lo:k o1:12 oa:12 ob:12 ph:y pi:y pj:k ps:k pt:k pu:k pv:k wf:1i wg:1i wo:1i wq:1b wx:1b wy:1b x2:1c x3:1c x4:1j x5:1j x6:1j xl:1c yq:13 yr:13 ys:13',
+  'shubah/139':
+      '1466/326ih n:24 1q:2f 1r:2f 1w:2b 1x:2b 2a:2f 2y:26 ad:3r ah:3r gg:2r gh:2r hz:3i i0:3i i1:3i la:y mc:10 md:10 nb:21 on:i qj:c zk:1p 105:1h 106:1h 10u:12 10v:12 10w:12 11b:13 11v:23 11w:23 143:1l',
+  'shubah/140':
+      '1454/y66hn z:2c 16:1y 4v:2s 5t:2d 5v:2d 5w:2d 9y:20 9z:20 aa:2c ab:2c ac:2c cq:3b fo:34 ft:34 h5:3j h6:3j jm:3b jn:3b l3:1s l4:1s m4:17 ma:n of:i r1:9 r4:i r5:i sn:9 so:9 ty:8 u8:8 u9:8 wp:1g x3:1g x4:1g yg:1s yh:1s z0:1s za:1s 11t:1k',
+  'shubah/141':
+      '1363/v9a85 24:32 25:32 27:32 4y:2d 4z:2d 50:2d 51:2d 55:21 56:2d 9s:3j dv:33 eb:31 ej:31 hi:2h hj:2h lh:t m7:1e nc:1o nd:1o nl:1o nm:1o rx:1x v3:1e v6:1e vp:1g vq:1g vs:1g vt:1g w7:1h wc:1h wd:1h we:1h wh:1h wm:1h zd:1f zn:1h 10m:1f 114:1f 11a:1f 11b:1f 11c:1f',
+  'shubah/142':
+      '1354/rurnw 1d:1y 1k:27 1p:27 1q:27 2w:21 36:2c 37:2c 51:2p 6y:36 6z:36 76:36 9o:23 ao:2z fl:2v vz:15 w0:15 w1:15',
+  'shubah/143':
+      '1333/stfgf 2:1u h:1u i:1u m:1s t:1s 2b:26 2c:1s 6s:3a 70:39 75:3a 76:3a 8t:2q 98:2p a0:33 a1:33 bi:35 bq:1t bx:3c f3:2m f4:2m f5:2m q2:l sz:1f t0:1f t1:1f t2:1f t6:1f tt:1s tw:1s un:1s ur:1s us:1s w9:1t 104:1t 105:1t 108:l 109:l 10l:1t 10x:1t',
+  'shubah/144':
+      '1205/llw2d 3u:2z 52:2z 8d:2u 9w:2w b7:35 fr:1b fs:1b ft:1b gh:1n hi:1l hm:1t i4:a l5:p ra:g t3:b tf:1o tt:1o tx:1o ty:1o us:1l ut:1l uu:1m uv:1m ux:1m vo:1n vr:1n vw:1m vx:1v vz:1m w0:1m wk:1l wl:1l wm:1l wn:1l wp:1o x0:1o x1:1u',
+  'shubah/145':
+      '1127/icoc0 3p:2a 3q:2a 68:31 69:31 8c:2w em:w hh:7 jj:m jk:m qa:1c s9:1e sa:1e',
+  'shubah/146':
+      '1290/ot6gp 1k:2m 52:26 53:26 9m:2p a4:2q a7:2q a8:2q b4:2m fl:b o1:e o4:f p3:1s p4:1s qu:16 qv:16 v9:10',
+  'shubah/147':
+      '1275/o9e7z b:30 v:2n 20:2t 21:2t 22:2t 60:26 6y:2g 6z:2g 94:2n ha:q ho:3 ih:q ii:q js:12 jt:12 k3:4 k4:4 kc:3 kd:3 l8:5 m3:2 ni:p p4:p p5:p s5:5 s6:5 ty:1j uu:4 v9:h vu:1q vv:1q w6:1p w7:1p w9:1p wn:1q wo:1q yk:o yl:o yx:o',
+  'shubah/148':
+      '1289/qm9hi 16:2c 24:2j 25:2j 4t:2a 4u:2b 4v:2b 52:2a 53:2a 5c:29 5f:2b 5i:29 5j:29 68:2k 80:2b 84:2b 86:2k 8s:29 8t:29 9d:37 ef:2x fw:1c ha:1r ix:y iy:y iz:y jd:b je:b md:1h me:1h rb:15 rc:15 v6:9 va:b vb:b zf:1u zg:1u',
+  'shubah/149':
+      '1302/q8yye 2m:39 2r:2z 72:37 73:37 74:37 80:37 8i:2m 94:2z gv:y j6:t jb:t vt:t',
+  'shubah/150':
+      '1471/r5gne da:q g7:w g8:w g9:w ga:w k8:d k9:d kc:d ke:f n7:3m nd:2t o7:3g od:2t oe:2t of:2t ov:3g ow:3g q2:3g v9:26 vb:43 w8:3u w9:3u wf:3u wg:3u wk:40 wl:40 yt:2r 10j:3a 11x:43 11y:43 11z:43 120:43 121:43 14r:2f 14s:2f 14t:2f 14u:2f',
+  'shubah/151':
+      '1213/iytei eh:2v g7:1s g8:1s kx:o m4:o m6:o mb:o n8:o n9:o na:o nb:o sd:1m se:1m vn:1w vo:1w',
+  'shubah/152':
+      '1464/92e6x 4:9 5:9 43:2x 44:2x 46:2x 8o:2f 8v:24 8w:24 b6:3p dp:3o e3:3o g3:3q gg:3p gh:3p hf:3q hg:3q hj:3n hp:3n hq:3n k9:3o ka:3o kg:3r m7:1k nk:1i nm:12 nn:12 nq:12 o1:q o3:10 ob:r od:q oe:q of:q oh:q oi:q pw:a 10g:25 10h:25 11h:25 14c:23 14i:23 14k:24 14l:23 14m:23',
+  'shubah/153':
+      '1391/wvhrk 4g:2n 4h:2n 4i:2n 51:20 52:20 55:20 5e:24 5f:24 5g:24 5h:24 6f:23 6g:23 6h:23 bw:2n c2:38 hn:3o i1:3j kj:k kk:k ld:j le:j lf:j lg:j ls:14 lt:14 m4:14 n9:b oc:b od:b pi:g r0:17 r3:17 tw:1d u7:1s us:1s va:13 vb:13 vg:1k wj:1k wn:1k xe:n z8:u zi:12',
+  'shubah/154':
+      '1503/4bnup 1m:2w 1n:2w 52:3c 6u:2y 7y:3v bf:3t dj:2r ha:3z ho:33 j6:34 jc:33 jd:33 l5:20 l6:20 l7:20 ok:a oz:a pa:8 pb:8 q9:e qa:e qd:e qe:e rz:v s0:v s1:v sj:7 sk:7 tb:18 ti:18 uy:19 uz:19 yf:18 z8:18 13d:19 13e:19 13m:8 14u:7',
+  'shubah/155':
+      '1383/x6krv 9i:3l 9j:3l f6:3q gs:2q ki:f ma:1s mb:1s mn:1s sw:1c xn:z',
+  'shubah/156':
+      '1458/f36r 1l:1v kl:x kp:x kq:x nd:h ne:h po:w pp:w pv:w rp:f rq:f ru:g s6:g s9:f uw:1f v1:1f vy:o w9:y 141:1f',
+  'shubah/157':
+      '1339/tx6er 4h:2j 4k:2j 4l:2j 7j:3e 7k:3e 7l:3e 7m:3e 86:3e 87:3e bp:3g df:3d dg:3d eu:3d gm:3n hl:c j7:2 jd:c op:i xk:23 xl:23 xz:1p y0:23 y9:1p ya:1p zb:13 zg:13 zi:1r 10c:1d 10n:1d',
+  'shubah/158':
+      '1307/s0qak 4k:22 4m:2h 4n:2h 6u:3d 8h:3i q7:b qd:b vo:1e w0:24 102:1m',
+  'shubah/159':
+      '1240/o4on1 m:27 n:27 14:1y 4l:27 8n:28 ad:33 ae:33 bo:3e c6:2y c7:2y d8:3c fr:j i2:9 ig:2 j1:l lp:g mp:1m mu:1m mv:1m nm:p qe:s qf:s r9:1j rp:1p s9:1n va:1k vu:1l vw:1d wu:1l x2:1r xs:1k y7:1k yd:1n',
+  'shubah/160':
+      '1195/k1a1e 2h:2g 3s:2h 5a:34 6v:32 6w:32 76:31 7l:32 7s:32 7z:32 8d:30 8k:31 hv:9 hw:9 qj:9 td:19 te:19',
+  'shubah/161':
+      '1155/i4ygq 22:2q 3c:1x 4x:2m 58:2r 5f:2r 5g:2r 8q:2n 8r:2n 95:1x bu:f c2:j cc:j cd:j d7:1p dn:i f0:3 f1:3 f2:3 f9:3 fa:3 fb:3 fc:4 fd:4 fm:4 fn:3 fv:9 fw:9 fz:9 g0:9 g1:9 g8:4 gs:7 gt:7 gx:7 gy:7 h4:4 h6:8 h7:8 h8:8 ha:8 hb:7 hc:8 hi:5 ho:7 hp:4 hq:4 hr:4 ht:5 hu:5 hv:5 hw:5 i3:6 i4:6 i5:6 i6:6 i7:6 i8:6 i9:6 ia:6 ib:6 j2:19 mr:b ms:b o6:7 qk:9 ql:9 tq:1k tr:1k ts:1k vx:1x',
+  'shubah/162':
+      '1388/tief0 56:3b 57:3b 5k:3b 70:3a 75:37 cq:2l cr:2l dk:2l dl:2l f4:2b f6:2i gp:2d ly:22 o0:1q oq:1q or:1q wl:j',
+  'shubah/163':
+      '1268/ngn9t 19:2f 1a:2f 1k:2k 7c:2n 7s:2f e0:29 e4:29 hl:w hm:1d i4:1d jd:b je:b ka:b kl:1l m0:1j pi:17 qi:1d rb:1e rf:1d rq:1e rr:1e v1:1f xh:1h z6:14',
+  'shubah/164':
+      '1253/q6q27 8s:3a 8t:3a 96:3a 9o:32 ap:3i aq:3i e1:39 f5:39 f6:39 ic:n jc:j jo:e lr:r pj:h pp:h',
+  'shubah/165':
+      '1309/qmpom 59:1r 8w:1y fn:32 fo:32 fs:32 i7:e n3:c ng:t o8:s o9:s q2:1t q5:1t q6:1t tc:n tl:s vn:9',
+  'shubah/166':
+      '1282/ob27f 3a:32 3b:32 3c:32 6l:2p 73:2p 74:2p 79:30 9z:2q a0:2q a3:2q im:c jn:c jo:c jp:c zh:1m',
+  'shubah/167':
+      '1245/nvx33 j:23 n:26 v:27 1i:21 54:3e 56:3e 5b:3f 5c:3f 5e:3f 6u:3d 6v:3d 75:3c 76:3c 78:3c a6:3e ar:3d fx:1s g9:1f he:9 hf:9 ju:a ky:e nq:i nr:i s2:1y s8:1y xp:1x',
+  'shubah/168':
+      '1240/zj5rf m:h n:h o:h 2j:15 2s:v 2t:v 32:d 35:d 36:d 41:1b 80:6 8p:3 8q:3 8x:2 8y:2 93:2 95:5 96:5 a3:t b5:r bv:3 ef:5 hh:2t i9:2k ir:37 kf:2m l1:2m lu:2o',
+  'shubah/169':
+      '1370/uz758 0:2k 1:2k 6:2k 7:2k 8:2k r:2h s:2h t:2h u:2h 1i:2c 38:37 39:37 4k:33 4o:3c 5j:22 5k:22 65:2h 68:2h 69:2h 6q:23 6w:2h 7g:2h 7h:2h 86:2r 95:1y ao:3i ap:3i aq:3i c3:3a ca:2g cc:2g ne:3 pq:1c rs:o rt:o un:c vz:1c wb:1c x7:1d x8:1d yy:1m zh:1d 108:h',
+  'shubah/170':
+      '1292/nj2fr 7:2d g:24 1h:2g 2m:1v 3s:2c 3t:2c 3w:2c 44:1w 45:1w 53:1y 54:1y 5r:33 6e:2z 6f:2z 6x:2z 89:31 8j:2d 8k:2d 98:2o a0:2j a9:2j aa:2j ar:2j e1:2z gy:7 gz:7 hn:g ho:g hp:g hq:7 mh:d mi:d nl:6 nm:6 o3:l p4:6 r9:1d rx:1d ry:1d ts:1o tt:16 ue:y uf:y vv:1h vw:1h w5:1h ws:z xo:q ye:1e zj:1e zk:1e',
+  'shubah/171':
+      '1127/g3rel 1j:2t 30:2j 39:22 3f:22 3l:24 3m:24 3z:23 aj:24 ak:24 jp:n jq:n r1:s tk:15',
+  'shubah/172':
+      '1435/xr9jb 4u:2u 8a:2p 8s:31 8y:3a b2:2q f6:39 f9:3m fa:3m ff:39 fn:39 fr:3a fy:3m gk:3a h4:3a h5:3a ib:23 xy:c zs:1x zt:1x 11a:1x 11b:1x',
+  'shubah/173':
+      '1399/ujq8m 3d:3g 3e:3g 62:25 63:25 66:25 67:25 i0:w i1:w je:u jp:10 jy:z kd:z kf:v o1:5 xl:w xm:w y3:d',
+  'shubah/174':
+      '1475/a8ua 1l:2e 54:2m 6i:2g 8d:3l 9s:2k bd:3m ce:3w gf:3x hq:3l hr:3l hs:3l i7:3a ir:3r is:3h j8:3h j9:3h l2:1p ly:1p m7:e mk:m ot:1t ou:1t ov:1t ow:1t p2:1t qo:10 rx:j s9:l se:l ss:20 w1:2 wd:2 xh:q xm:q yf:r yx:1a yy:1a 111:m 112:m',
+  'shubah/175':
+      '1340/vl3g7 n:2j 2i:37 8p:39 8q:39 9a:3j 9b:3j 9c:3j 9h:3j ae:2u b6:3f ed:2u ee:2u em:3e en:3e fv:3m lr:y ls:y nn:q qb:1e qd:1e qp:x qq:x qr:x rc:p sc:y z8:1k 10v:1k 10w:1k',
+  'shubah/176':
+      '1332/ru0h3 j:27 3c:27 3m:2n aq:2v ar:2v aw:2v cy:2x d7:2y dk:2x dl:2x ia:1d vh:h vo:x xm:1i',
+  'shubah/177':
+      '1245/smw46 x:b kq:2b lh:1d r9:2p ra:2p rb:2p rt:2m w3:17 w6:17 w7:17',
+  'shubah/178':
+      '1328/rul39 2k:1y 2l:1y 2p:1y 3a:26 3e:26 42:24 43:24 44:1x 45:1x 4f:1x 4w:1z 9q:30 b8:2u i0:3c kh:13 kn:l om:e rr:1a rv:1a s1:1s s8:1a to:19 u7:1a uu:19 uv:19 wx:19 zz:1d 10r:1p',
+  'shubah/179':
+      '1308/qdzqd 22:2g 7i:2f ai:3a aj:3a bs:3c ih:b j1:b la:c lc:c ld:c mf:10 mm:z o5:10 qw:1e qx:1e qy:1e rs:b s6:v s7:v zs:o zt:o',
+  'shubah/180':
+      '1332/ol07i r:1y s:1y 66:2w fw:2i fx:2i g1:2i g2:2i jk:1h jq:1h jr:1h n7:6 n8:6 u0:6',
+  'shubah/181':
+      '1230/w5kb9 2m:s 2n:s 2s:q 30:q dt:2o dy:1o e1:1o e2:1o fo:1d fp:1d fy:1d gg:1l gk:1l gl:1l hf:1e i4:1x ir:1x qr:1m ro:1n rp:1n wh:1y wi:1y xo:1n xp:1n',
+  'shubah/182':
+      '1259/zo4nt gt:2p gv:2p hy:2p p4:2u p8:2u p9:2u pa:2u pb:2u vd:2b xl:2q xr:1r xx:1r xy:1r xz:1r',
+  'shubah/183':
+      '1276/o3z5p 5:2l 6:2s 4h:2g dm:2t in:1i ki:23 kj:23 km:23 m5:c m6:c m9:c ma:7 pt:l ub:1g v9:1x',
+  'shubah/184':
+      '1344/to642 5b:27 87:2u cv:3a e4:3b gv:t hl:l nr:r pc:q pg:q pk:q pq:q t6:w td:w te:w',
+  'shubah/185':
+      '1369/u1tkd x:30 y:30 12:30 1h:2u 1i:2u 1l:2u 69:2q 6u:2g 77:2g 78:2g cr:3b cs:3b fl:3a ln:m mr:b ms:b mt:b ov:r pf:b tu:m wc:1o y5:1s zc:13 zd:13 ze:13',
+  'shubah/186':
+      '1493/lm5ra 2t:1v 6i:16 7p:1i 87:17 92:x 93:x 9o:x b3:1g c4:1e c5:1e d2:20 i7:h m4:2l o4:2f of:2q og:3c oh:3c q7:3d q8:3d ra:31 up:3d ur:3d vh:3e vi:3e vw:25 vx:25 vy:25 vz:25 w0:25 xp:2u zv:2x zw:2x zz:2q 100:2q 10z:30 11j:30',
+  'shubah/187':
+      '1420/t9axm 0:2l 2y:3b 6c:28 6d:28 6e:28 6f:28 dh:37 dj:37 dl:37 dt:36 ia:30 kf:11 ki:11 lq:18 q4:1i qu:16 qv:16 qw:16 ra:o sl:b sm:b sp:b tx:16 v7:1d v8:1d v9:1d va:1d ve:1d vz:m w0:m w4:m 12e:1a 12m:1f',
+  'shubah/188':
+      '1279/mvwhw 7p:2s 8h:2r 8o:30 9a:2v a8:2x b7:2s ez:25 fz:1k h7:1m h8:1m hk:z ib:1k kj:6 kl:d kq:6 kr:6 lr:5 lt:5 lu:5 mr:11 nm:l nr:k ns:k nu:k qe:w qf:w yc:1n yd:1n',
+  'shubah/189':
+      '1367/swn6g 1f:2x 1g:2x 1h:2x 1l:2x 2i:3a 2p:3a 2q:3a 36:3g 37:3g 3t:3a 4s:2h 4t:2h 4u:2h 6w:2a 6x:2a 8l:2i 8m:2i 8o:2i 96:27 dg:3a e5:3b l8:d lj:d lk:d lz:15 m1:15 o2:i ro:i rp:i rq:i rr:i ww:v yd:21 yt:1l yu:1l 112:18 116:17',
+  'shubah/190':
+      '1265/kmowz 6c:1s 6i:1s 6j:1s 70:27 8r:2t 9c:2z ak:2v bb:2z be:2y cj:2j fs:1g gc:19 go:15 jb:12 l9:w lw:17 r3:17 uf:19 vx:1h x7:y x8:y xe:1q',
+  'shubah/191':
+      '1187/keber 3:2u 4:2u y:28 16:2g 17:2g 1k:2v 2y:29 36:2q 53:2m 5k:2h 64:2h 6f:31 71:2y 72:2y 75:2y 7a:2r 7b:2r 7p:2x 7u:2q 7v:2q 7w:2x 7z:2x 8h:2r b8:2y b9:2y ba:2y d0:r f9:1n fa:1n i8:3 kv:25 kw:25 kx:25 lg:1m rz:19 vn:v',
+  'shubah/192':
+      '1236/leiu3 6p:22 6q:22 7r:1v 8j:2y 8k:2y ag:2x e2:1u e3:1u e5:1u fq:y g1:18 he:18 hf:18 us:1k',
+  'shubah/193':
+      '1187/k126y 3l:1x 3m:1x 4h:1x 5g:2a 60:29 72:32 74:32 75:32 76:32 7l:35 8u:36 8v:36 8w:36 9x:2w k5:p oi:1c on:1k oo:1k op:1k ox:1r pl:i pm:i ss:p st:p sw:p uq:1d ur:1e us:1e ux:1e wm:1c wn:1c',
+  'shubah/194':
+      '1269/mu3fh e:29 f:29 18:29 9i:2z 9j:2z 9m:2z e3:2r fz:1o g2:1o g4:1o gc:1o gs:1b m9:p mk:p rl:1o vk:1p vl:1p vo:1p',
+  'shubah/195':
+      '1176/kc6zn u:26 6e:36 6z:31 78:2v 8v:2t 9q:2p 9s:2v az:2z cy:15 fj:1w fk:1w fp:1v fq:1v gh:1v id:3 j2:2 j3:2 lm:2 m7:q m8:q m9:q ma:q mi:q ny:1r oe:1r of:1r p5:n p6:1v pt:n pv:1r q2:18 s6:1r t9:1x tc:1x u0:1x u1:1x u3:1w u4:1x u6:1x uw:1e v3:1o v4:1o vb:1o vc:1o',
+  'shubah/196':
+      '1355/s15iw 3y:2t 3z:2t 40:2t 41:2t 60:20 9u:2x 9v:33 bq:3c c7:36 ez:2j fm:2j fn:2j ga:2v gb:2v os:y p9:b pa:b pb:b qc:18 qd:18 sp:20 vg:y yf:s yq:s yu:s',
+  'shubah/197':
+      '1248/l7m81 5h:2d b2:2x b3:2x o0:16 o1:16 py:16 q1:16 q2:16 u3:1r u4:1r wt:1r wu:1r',
+  'shubah/198':
+      '1294/lxfnh 33:1r 39:22 3a:23 3b:23 3g:22 4i:25 4j:25 4k:25 4l:25 4m:25 68:1p 84:2c 89:2c 8a:2c ap:2t d3:2d dc:2d dd:2d fm:z q9:t qa:t qp:1b uz:n v3:y v4:y vw:18 zb:1a',
+  'shubah/199':
+      '1321/q3o01 7x:3f 8r:2k a2:2e hh:1g hi:1g hj:1g nq:8 nr:8 ri:p s7:p uc:15',
+  'shubah/200':
+      '1445/z37c1 65:24 66:24 b2:3l d4:3c d5:3c id:3e ov:q ow:q oy:q p4:r p6:r pb:y pf:20 sb:y sd:1b se:y vz:17 w0:y w4:y wp:17 wq:17 wr:17 102:1c 10w:1c 12j:j 12k:j 12l:j',
+  'shubah/201':
+      '1276/niqty a:25 dd:32 dl:32 fp:h fq:h hc:4 hd:4 hl:4 hq:1g hv:5 m0:j mi:5 mj:5 mn:11 n5:l n6:l tn:h ug:h ur:6 v5:6 v6:1c v7:1c v9:6 vi:m vj:m vn:7 vo:7 vy:7 w1:6 xx:1e y7:7 y8:7 y9:7 yn:7 yo:7',
+  'shubah/202':
+      '1288/ntt9t t:3b 1b:2i 37:2e 7v:2y 7w:2y 8b:2y 8l:22 8m:22 8n:22 8u:22 8y:2z 9m:2z 9n:2z cf:34 e0:31 e1:31 hg:16 kh:13 ki:13 kj:13 mj:c og:11 sj:q sk:q tg:9 th:9 x6:1o yx:f',
+  'shubah/203':
+      '1397/sxtml c:2m d:2m 19:2m 1a:2m 1d:2n 1e:2n 4s:24 4t:24 4u:24 4y:24 ac:2n dh:3c e9:32 ea:32 em:3c en:3c ex:31 i6:24 ie:2u l3:l lv:i nx:1 ny:1 nz:1 od:t oe:t r1:2 r2:3 r3:3 r8:3 sa:d tq:l x6:l 11b:r 11g:1l',
+  'shubah/204':
+      '1334/rsr73 14:2q 18:2q 1t:2w 1w:2j 1y:2j 1z:2j 3o:21 3p:21 3q:21 4c:2d 4o:2d 4p:2d b3:35 bs:37 c6:2i cb:2i cc:2i fm:2k gi:3a if:i j9:1w ja:1w jb:1w jc:1w je:1w jk:14 ju:14 k3:1k l6:1m mz:e n6:e oj:16 rs:x sy:10 u3:1a um:1a un:1a ww:19 ym:15 10b:17 10c:1g 10e:z 10f:17',
+  'shubah/205':
+      '1208/im2qw z:2q 10:2q 1m:2p 1r:2p 1s:2p 2h:2q 2o:28 2p:28 2w:28 6v:34 cd:29 ce:29 cf:29 gj:1d gu:y jz:l l2:d ld:d le:d lf:d nt:1j qu:1j r9:q ra:q vi:6 vl:6 vm:6 vy:15',
+  'shubah/206':
+      '1316/ryifu 6:33 7:33 c:33 2v:32 33:24 4p:2i 5a:2i 5b:2i ct:32 mf:5 p3:1p p4:1p p6:1p p7:1p uj:28 uv:g wh:27 x8:1b',
+  'shubah/207':
+      '1162/h5w5u 7:27 3i:23 3j:23 51:2d 52:29 55:2d 5g:21 6b:2e 6d:27 8o:2w ar:1v bn:20 c0:1u c3:1u dy:1i e8:1p mw:6 ow:1c ts:1c',
+  'shubah/208':
+      '1324/pybj1 17:21 1a:21 2n:22 2o:22 2q:22 5x:1u 5y:23 65:23 66:23 67:24 6c:24 6e:24 6n:25 6v:25 70:24 71:24 7c:1u 8c:2x 8g:2x 91:20 92:20 94:20 9p:25 9q:25 bm:31 c2:3c c5:3c c6:3c et:3d eu:3d ev:3d g4:3f iy:1c j1:1n n9:o o4:t sw:o wk:o xy:18 y3:18 y4:18 yo:w z6:1i z7:1i zr:1a zs:1a 101:o 105:w 10c:o 10d:o 10h:18',
+  'shubah/209':
+      '1304/p38z1 25:2a 5q:34 6i:38 6m:38 6n:38 a3:2i a4:2i a5:2i a7:2i ab:2i ap:2i ks:1 kt:1 l1:3 l5:2 l6:2 l8:2 n0:3 n2:3 n3:3 nd:3 p2:u r2:14 rs:14 rt:14 sc:1 u0:15',
+  'shubah/210':
+      '1250/qvjkd 18:2v 2k:3e 4g:2w 4h:2w 5e:2c 5f:2c 7s:2e ap:3o aq:3o ar:3o az:3n bh:3j jb:l jc:l kc:b lo:u lp:u lq:u qy:11 sv:f sy:f td:r wt:28',
+  'shubah/211':
+      '1435/12kwv 2v:2z 2w:2z 2x:2z 2z:30 4t:2m 5x:31 63:30 65:2r 66:2r 69:2r bd:31 be:31 bf:32 bg:30 cw:2x e1:3h e2:3h gb:32 gc:32 gr:3e gx:3f kh:t l7:t mb:4 mc:3 n3:1q n4:1q o7:1z op:1q os:1z ot:1z ou:1z pj:3 sh:d vk:25 vl:25 vm:25 vr:25 vu:1m wy:1l x1:1l x6:1l yp:1x zx:1d zy:1d 11b:1x 11c:1x 129:1c 12c:1c',
+  'shubah/212':
+      '1474/y13fh 1z:2l 22:2l 25:2l 2j:2k 2k:2k 2m:2k 3g:38 5j:2k 5k:2l 5l:2l 6c:2j 6d:29 6e:29 6f:29 8b:2l be:38 bt:39 bu:39 bv:39 cu:3e cv:3e gc:2i k0:1g k1:1g k3:y k4:x m3:u mh:v mi:v mj:v mm:13 mn:13 ms:v mt:t np:z pa:5 pc:5 pf:5 pj:5 pl:4 pw:c px:c py:c r7:6 r8:6 r9:3 ra:3 rb:6 rc:6 rm:1 rn:1 sb:3 sl:2 sm:2 sx:2 tg:11 th:11 vc:w vd:w ve:w vf:w wz:1g x0:1g xr:4 xs:4 y6:n y7:n yr:n z7:9 zi:9 zl:9 10l:a 10m:a 10t:1 14j:12',
+  'shubah/213':
+      '1472/5xc2i 2m:2n 36:2m 37:2m 3j:2m 3p:29 5c:3i 60:3i 8q:2r 8r:2r a3:3j a6:3j a7:3j a9:3j aa:3j au:3j av:3j b6:3j e7:3i e8:3i l0:3u l1:3u od:x oo:x op:x ox:v p0:v pb:v pp:j qq:f r9:g v4:w v5:w v6:w yt:s yu:s yv:s zf:y zo:y zq:y 10r:s 114:e 115:e 116:e 11f:f 13u:22',
+  'shubah/214':
+      '1429/ucl 1c:2g 71:38 bs:3y f2:3r f3:3r fz:3w g0:3w g1:3w i3:3l mq:y ps:1l qa:y qv:s tg:l ua:l vg:1m vh:1m vi:1m',
+  'shubah/215':
+      '1360/us6km 1d:28 2w:33 79:3p 7v:23 8m:2u 94:2a bb:2m bc:2m c0:3z fi:2m gb:2w gx:3a jd:12 pc:1l ry:20 ss:7 tf:7 tg:7 yi:2',
+  'shubah/216':
+      '1202/xv3cj 1c:1e 4y:1b 4z:1b 50:1b 57:1c 58:1c 59:1c 5a:1c 5b:1c 5c:1c 5d:19 5v:19 5w:19 76:1e 77:1e g5:17 gv:1d hi:2k iz:2o ki:2q kr:2q ku:2p kw:2p lk:2k ll:2k lt:2b n1:2d rk:1m u5:1a ub:1q wi:1j wm:1j x2:1d',
+  'shubah/217':
+      '1422/y204a 5z:2a 60:29 67:2a 95:2i cg:39 ch:39 ci:39 ef:3g eg:3g hm:3g k3:1a km:19 ko:19 kt:1a mb:1m n8:17 nh:17 ni:17 ox:18 oy:18 pq:w q3:15 qb:18 qc:18 qo:18 tc:1b tn:1a y4:1t y5:1t yb:1t zm:1o 11x:17 124:1o 12c:19 12f:15 12y:15',
+  'shubah/218':
+      '1363/vw0dy 1w:2u 27:2u 28:2u 29:2u 3f:35 3j:2s 3y:3c 5a:2f 5b:2f 5f:2f 60:2t 9n:2g 9q:2g 9r:2g hj:3a jv:1g k2:17 ok:1m',
+  'shubah/219':
+      '1317/r0xf2 17:30 am:3d an:3d aq:3e ar:3e b0:2m dv:3d ed:3e ee:3e ey:3e ez:3e f0:36 f1:36 f2:2w f3:2w f5:2w f7:3e f8:36 g4:36 h5:3c h9:3c hd:3c hn:m i4:c i5:d ip:t k2:1c kh:2 ki:2 kn:2 kq:2 m4:h n6:c o2:d pm:u pv:w qm:d qn:d qv:c qx:d rq:c rz:c sh:c sj:c sk:c sm:d tm:j tn:j vk:h vl:h xu:1j xv:1j xw:1j zt:1g',
+  'shubah/220':
+      '1345/uil8m 2h:2g 2i:2g 2k:2g 2v:2k 37:2k 48:31 49:31 5d:30 7g:34 99:26 9f:2a ag:2o ay:31 ci:3t eo:3f ep:3f es:3f et:3f gx:32 gy:32 h4:3t h5:3t he:3u hy:18 mb:e o1:1b o8:k qi:e qj:e sc:18 sd:18 uu:1p x8:1q xn:19 xo:19 y3:r yj:r yk:r yn:s yw:19 yx:19 10z:26 110:26',
+  'shubah/221':
+      '1289/oj2zx 2r:2k 5i:2j 6g:37 ac:35 it:1l ki:1l ls:7 q1:v q2:v',
+  'shubah/222':
+      '1310/qxj0p 5:37 2l:3d 2n:2t 2o:2t 3h:32 4n:3g 5d:22 5e:22 5t:22 5z:21 69:22 6a:21 6j:24 6m:23 6p:23 7x:22 7y:22 9w:3d bc:3e f9:3e hl:23 jz:c ki:h lk:1 lv:v lw:f m1:v m2:v m3:v q1:n qn:19 sl:c t9:e vg:y vh:y vz:22 w0:22 wu:1s xv:1k yd:1k ye:1k yf:1k',
+  'shubah/223':
+      '1367/uzl31 20:32 21:32 62:2l 6c:2l 7z:2r ad:25 dt:39 ic:t ig:1h iq:1h ir:1h qo:b qp:b qz:b sv:27 sw:27 t4:c x7:1j y0:26 y7:26 10z:g 110:g',
+  'shubah/224':
+      '1335/s9s3n 1i:2l 1l:2l 2h:3l bz:3k d1:3m ds:32 gu:1c hu:1j hv:1j sr:11 ss:11 sv:11 uc:d ud:d wp:1e xn:1j xo:1j 101:1s',
+  'shubah/225':
+      '1367/w2vra o:2j s:2p 3b:3f 3j:32 3l:32 43:3f 6s:2i 78:36 7a:2s 7w:2u 83:33 85:2u 8g:2o 8q:2u 8r:2u 8u:2u dy:2q dz:2q eg:2q eh:2q es:37 fu:37 hg:3l i4:2u i5:32 li:7 10a:1g 11g:15',
+  'shubah/226':
+      '1292/siz3q 2h:2r 3t:2j 3v:2j g8:21 g9:21 gg:21 gi:21 gu:2c gv:2c h2:2c h3:2c hf:20 hu:20 qe:1p qf:1p ug:b vg:1y vx:1z wx:17 x4:1z zb:1h',
+  'shubah/227':
+      '1281/q6kjh 4k:3g 5x:3b ar:2v as:2v kd:1s kf:1s kg:1s kk:1s kl:1s kr:1r kv:1r kw:1r lu:1n mu:1j no:1h np:1h oi:1e oj:1e qr:15 qu:15 qv:15 rd:13 sl:y v0:l vo:i w1:g',
+  'shubah/228':
+      '1525/7yqxd 2b:2c 3r:2p 4p:39 54:2m 55:2m 5e:2m a2:3s b0:3f dq:2l dr:2l fq:2l kq:3q p6:w uu:8 148:1y',
+  'shubah/229':
+      '1309/rsat1 27:27 45:2o dq:39 dr:39 ei:34 f9:34 he:w jh:v kn:10 lx:r ly:r lz:r n1:10 n2:10 o8:h o9:h oa:h sh:20 vk:t vn:l w7:19 wt:19',
+  'shubah/230':
+      '1432/ytf4u 5z:2j 60:2j 72:2i 8x:2u 9k:2b a0:2c a1:2c b8:20 f2:39 h2:3t hl:3l i4:20 kk:1o lk:f n9:h ne:f nh:f nj:e nt:g nu:g nv:6 oc:t od:1n oe:1n tr:g wm:h xn:1n xo:1n yl:1m ym:1m yn:1m z9:1d 13d:1e 13e:1e 13f:1e',
+  'shubah/231':
+      '1254/oanr4 2e:2x 2f:2x 2u:36 5q:2c 5z:2c 64:2c 85:2e bl:2y dx:2z dy:2z ex:35 ey:35 u6:w u7:w',
+  'shubah/232':
+      '1290/qq5to n:2j 1u:2j 1w:2j 29:2w 3s:2k 92:3d 96:36 a4:2j bg:3g dq:3e dr:3e fi:37 gu:26 gv:26 gw:26 i6:e jh:b kx:j q2:1g qs:18 vx:1x vy:1x vz:1x z6:1m z7:1m z8:1m',
+  'shubah/233':
+      '1395/u3vc9 1n:2a 5k:22 a1:31 iu:1j iv:1j ju:1l jv:1l jw:1l jy:1j k1:1k k2:1k k8:1k l7:1a l8:1a l9:1a lt:1h mk:19 mw:1g mz:1g n4:1g ob:1e or:1h p9:1h wx:17 x8:1i xe:1i xi:x xy:1i zo:1y zt:1y zu:1y 11v:10',
+  'shubah/234':
+      '1311/s7bm5 1y:3f 1z:3f 89:2a 8o:20 9n:2b ak:3f at:37 au:37 b1:37 b8:3f bw:3e bx:3e ce:3f ci:3e db:3f dc:3f dx:3j f6:3c f7:3c j6:1l k3:3 me:w z1:21 zo:21 zs:21',
+  'shubah/235':
+      '1219/kwcc2 jd:t jf:t jh:t tv:x xs:s',
+  'shubah/236':
+      '1310/ri0pc 18:26 6p:2a 7o:2e 9t:34 ds:3o e1:34 i2:1o iq:k js:i jt:i ju:i l9:v ty:1p w6:6 w8:6 w9:6 ws:t',
+  'shubah/237':
+      '1289/ol4qv 1f:1w 1p:1w 4m:2j 71:2f 9d:2g ek:3b el:3b er:3b fo:2b go:1e gp:1e hr:z my:1n nn:1f no:1f q3:y sn:1v vd:1p xy:1q xz:1q y0:1c z9:1u za:1u',
+  'shubah/238':
+      '1275/q63vm g:2t j:2t 1n:2a 2m:34 3t:2w 4x:2v 4y:2v 4z:2v 5w:37 6h:29 6i:29 6l:2w 8r:3d b1:3l b2:3l ck:29 fi:27 l3:e l4:e mx:h',
+  'shubah/239':
+      '1431/xu5jm 1w:2p 5v:2u 8a:31 8f:1s ew:3r f0:3n h9:2x j2:2q l9:1i lb:1i lw:1h lx:1h m4:1h mo:e mt:1g n9:17 o2:k ph:10 qn:1s qx:t r2:1g so:u sp:u um:d un:d vb:f x3:8 y6:d 10n:1j 10q:1j 10w:1j 11b:1e 11c:1e 12k:e 12l:e 135:1i 13b:1e 13c:1e',
+  'shubah/240':
+      '1259/p1xqo 12:39 13:39 6u:2n 7r:21 9j:3g am:3d cp:3c cq:3c ff:2b fg:2b fo:2b fp:2b it:3 kw:a kx:a m2:9 ra:1g',
+  'shubah/241':
+      '1355/v5jhv 4g:3c 5s:2o c9:3e cc:3e cd:3e d7:2y lj:z lo:19 mz:x n0:x qn:h s5:1f sb:w u2:1u xy:r z6:1l 112:1b 113:1b',
+  'shubah/242':
+      '1356/u6gdi d:21 f:21 10:23 13:23 33:20 34:20 35:20 36:20 3c:2x 3d:2x 3g:2x 4s:20 8x:27 9o:2a b3:2y b9:2y i9:12 je:y lz:s mp:x mq:x mt:x r5:1d r6:1d r7:1d sq:1k ti:16 tj:16 wa:1g',
+  'shubah/243':
+      '1293/rxw0t 0:2n r:2m z:2m 1w:2r 7v:2z 83:2f iu:12 li:g lj:g my:v p6:18 p7:18 qg:d r6:23 so:d v5:g vk:1f vn:o xa:1k xb:1k xc:1k y2:24 y3:24 y6:26 y7:26 z4:1h',
+  'shubah/244':
+      '1263/pkl28 11:2r 18:2r 1g:2g 1t:2g 1u:2g 1v:2g 1w:2g 2o:2s 2p:2s 5m:2v 6l:34 6u:2u 70:2u 73:2t 7y:37 ca:3k d2:2s d8:2s df:2s dg:2s ec:2r fb:s lm:17 lp:17 lr:17 lv:15 lw:15 lx:15 no:v nt:14 nu:14 ny:v o5:17 op:14 ph:1b s5:16 s6:16 s7:16 s8:16 sa:16 sf:16 t1:1w ug:1s uj:1s uk:1s v0:1t v3:1t vd:1t vm:1v vn:1v vo:1v vq:1v vr:1u vs:1u w3:1u w4:1u w5:1u w6:1u w9:1v wj:1v wk:1v wl:1u wn:1v wo:1v ws:1u wu:1v',
+  'shubah/245':
+      '1221/okwla 12:2c 13:2c 1w:2d 1x:2d 1y:2d 5u:2g 60:2h 7x:2i b1:3k ev:18 fs:16 g0:11 lm:14 oc:1a po:s ru:2b',
+  'shubah/246':
+      '1216/m3vfb 1k:2i 6b:20 7n:2x 7q:2x 7v:2x c0:2v gm:h m8:e ol:20 op:20 ph:10 pi:10 rh:a ri:a rj:a rx:9 ry:9 s0:9 ts:1i xm:1r xn:1r xo:1r',
+  'shubah/247':
+      '1299/tnq6e a:2w d:2w 3t:2j 6g:2k 6h:2k 8k:2w d2:2w d3:2w ik:w m5:8 n8:7 n9:7 na:7 nf:7 ng:7 nh:7 nj:6 qb:p rk:1i rl:1i rx:1i sb:6 sc:6 wo:1l wp:1l wq:1l x0:1n xc:2a xg:21 xh:21 xi:2c y0:21 y8:1p yy:1w yz:1w z6:1y',
+  'shubah/248':
+      '1308/ryeu2 2x:2b 3n:21 3o:21 3p:21 6u:20 6w:20 6x:20 6z:20 8p:2h 91:3c 9i:28 9o:21 cl:28 cm:28 d6:2s d7:2s gr:r io:1t ip:1t is:1t iv:1t jt:w ka:7 qn:1x qp:10 qq:1y qz:1x r0:1x ra:1x rl:1y rm:1y rn:1y rq:26 rx:1y ry:1y rz:1y s0:1y s3:1z s4:1z se:1y sg:1x sh:1e sp:1x sq:1x sr:1x ss:1x sx:1y u1:1x uv:z w1:19 wb:1w wv:1w x2:1w x3:1w x6:1w xb:1w xc:1w xd:1w xm:1m xn:1m xo:1u xv:1m xx:1v y3:1r y7:1u y8:1u ya:1u yb:1u yc:1u yd:1u yf:1u yj:1v z0:1x z2:1v z4:1x z5:1x z8:1x z9:1x za:1v zw:1z zx:1z 102:1z 108:1v 109:1v',
+  'shubah/249':
+      '1296/nd31z 30:33 31:33 4p:2o 5l:1u 5w:1z 7l:1x 7n:1x 7o:1x 9n:32 9x:2v bl:32 cq:34 e8:2z e9:2z fu:2d fv:2d hm:13 ho:13 ii:1u ij:1u iq:1b is:1b pf:l pg:l pp:m rp:1j rr:19 rs:19 ry:1c rz:1c s3:19 t6:t t7:t td:t te:t tz:1c ur:1l w1:13 wx:14 wz:14 x0:14 x1:v xe:13 xp:18 xr:18 xs:18 y3:14 y4:14 y6:p y7:p y8:p ym:16 yn:16 z0:1s zd:16',
+  'shubah/250':
+      '1309/r0sgx 0:27 1:27 2:27 3:27 13:26 23:2h 2k:2f 4a:2e 4u:2e 4v:2e 4w:2e 4x:2e 57:2e 5d:2d 5e:2d av:3b ay:3b az:3b b0:3b fk:3c fl:3c fm:3c g5:2h g6:2h gg:e iz:d lm:e mg:k mj:k mk:k mq:d n8:l nd:e nh:e ni:l nj:l ov:8 p2:8 p3:8 td:l tn:v w4:1u',
+  'shubah/251':
+      '1567/ggrwr 52:2z 53:2z 61:35 62:35 6p:2z 6r:2z b6:2t bp:30 bu:30 bx:2y by:2y c1:30 c8:30 c9:30 cy:2z cz:2z eo:3e f6:30 f7:30 fk:3j he:40 hf:40 hu:43 hv:43 ib:43 ij:44 ix:45 iy:45 k0:2y lq:2y p0:1p q9:f qd:q qz:k rp:e rw:f rx:f wc:1a wd:1a yo:n yp:n yq:n 10k:2l 11b:1t 11c:1t 11d:1t 12g:e 13i:1t 143:e 157:1s 158:1s 168:1s 16b:1s 16c:1s 16v:1y',
+  'shubah/252':
+      '1555/4tgur 1h:3w 2z:3v 3m:2l 3n:2l 5q:2k 7x:2k 7y:2k 8r:2j 8t:2k 8u:2j 8v:2j 8w:2j 8x:2j 99:2i 9l:2i a0:2i ez:1u fj:38 jl:2d li:3m lj:3m m1:3m qg:16 qt:d rj:5 rk:5 rm:7 rn:5 ro:5 rw:7 rz:6 s0:7 s1:7 s2:4 s3:7 s7:6 s8:6 s9:6 sc:3 sn:3 so:4 sp:4 ss:4 st:4 su:4 t7:b t8:b t9:b tm:7 ts:b tw:9 tx:9 ty:9 tz:9 u0:a u1:8 u2:8 u3:9 u6:9 u7:9 u8:8 u9:8 ua:7 ub:7 uc:8 ud:8 uf:b uk:b ul:a um:a un:a uo:a up:a uq:a ur:a ut:y vd:6 12r:1e 12s:1e 15m:14',
+  'shubah/253':
+      '1439/1q7r1 3f:3n 3g:3n 3y:3n 4d:3c 5z:2h 60:2h 68:37 9y:35 eg:42 eh:42 gi:41 gt:41 gu:41 j7:3i jk:3f jo:3f jp:3f jq:3f jr:3f k0:1h k1:1h kn:1h lg:27 n5:e qc:7 ug:14 zb:1v zu:1s 102:1s 103:1s 11b:1d 11n:1d 11o:1d 11p:1d 11t:1g 12b:22 12c:22',
+  'shubah/254':
+      '1380/ck7tl 2w:o 2x:o h5:b h6:b ih:9 ii:9 iw:2h lu:3p md:3l t1:2i t2:2i tb:25 u3:26 vq:2h vr:2h z3:27 z6:3o 10j:2b 113:2i 11w:29 11x:29 120:29',
+  'shubah/255':
+      '1054/cgohh 3n:1y 3o:1y 4s:1t 4w:2d 5a:2d 5b:2d an:1t da:1f gv:1j gw:1j h4:1j le:1n oq:1e oy:q oz:1e p0:1e p2:q p5:q p9:1e pb:1e pm:1e pt:1l pu:1l q4:13 q5:13 rp:1f rq:1f sr:13 st:1e su:1e',
+  'shubah/256':
+      '1244/jxw2y 3m:2z 3w:2y 4s:2u 4t:2u 4u:2u 68:2q 6h:2o 6s:2n ap:2b d5:21 g0:1t ha:1o t0:i t1:i t2:i t5:h tc:h td:h vr:9',
+  'shubah/257':
+      '1197/m1kyq 2i:22 2j:22 70:34 gk:m np:m om:1k ov:1h x0:1l',
+  'shubah/258':
+      '1247/p1feh 7d:2w 95:2j 96:2j 97:2j 98:2j 9p:2c cd:37 cq:2j d5:2h dd:29 j4:b o8:1s rw:27 rx:27 ry:27 si:1z vz:23',
+  'shubah/259':
+      '1301/pfk53 j:2q t:2p v:2p 12:2f 3y:35 50:2d 5v:2p 5w:2p 63:2y 7g:2o 86:2o 87:2o b6:3d d3:30 ei:2t fm:2n fn:2n fo:2n g8:12 g9:12 gs:19 kn:6 ko:6 kp:6 kq:5 l5:5 lx:o n4:k n5:k o8:h o9:h od:10 oe:10 ov:h pk:k pp:k pq:k r7:z r8:z r9:z s1:1f sm:5 sx:h v0:a x3:12',
+  'shubah/260':
+      '1251/22eyh l:p 16:1f 1w:1f 21:1f 5u:19 6y:1b 72:1b 73:1b 76:1b 84:1p 85:1p 8g:1p 8m:1g ai:a aj:a ak:a al:a am:a lv:2j',
+  'shubah/261':
+      '1247/m05ge 1j:24 1k:24 1q:24 63:37 64:37 a1:35 a2:35 b8:36 c7:36 c8:36 ds:35 e0:34 f7:j j5:h j7:i ja:i jf:i ji:7 kf:m kg:m kl:j kp:j ls:k lx:k p4:k p5:s s6:e su:p sx:h sy:p sz:p t0:p',
+  'shubah/262':
+      '1181/gqkdi 1y:2k 1z:2k 28:2k 6a:2q 77:25 7s:20 7t:20 88:20 8c:2s 91:2q 92:2q 96:2r 97:2r d1:2d d9:2d da:2d gl:e mk:15 nw:o qq:8 r5:h r6:h',
+  'shubah/263':
+      '1305/puima 11:1y 1q:2x 3a:21 6b:23 83:24 9a:3b 9b:3b bh:35 bx:35 by:35 c0:35 er:21 es:21 f9:23 gy:q if:1a m1:15 nv:11 px:10 q7:19 q8:19 qa:z qh:z qj:q wk:g xq:o',
+  'shubah/264':
+      '1238/p4k35 3p:21 43:2s 8i:2i 8j:2i 8k:2i cm:20 g3:1h lv:k lw:k ly:k m2:k m3:k m4:k mq:1i nn:21 no:21 o4:1c o5:1c r1:25 tz:1b w5:1g w6:1g wc:17 wd:17 we:17 wk:1f wr:1f ws:1f xu:25 xx:25',
+  'shubah/265':
+      '1270/phfy7 4m:2e 4s:2s bs:2j ho:12 hp:12 i2:11 l6:z ld:z lg:z',
+  'shubah/266':
+      '1302/oq82i i:28 j:28 1f:2k 41:2f 4g:32 4i:2r 4j:2r i1:1n qw:15 uo:s',
+  'shubah/267':
+      '1121/dw50w 1k:2k 1t:2k 1u:2k 40:2a 78:2s 7d:2s 9t:2s 9y:2s 9z:2m a2:2s a3:2l a4:2l ab:2l ao:2r ap:2r aq:2r ci:2g cj:2g ge:3 hf:i hg:i k9:i',
+  'shubah/268':
+      '1172/iqrea 2w:2n 3z:1x a2:32 cx:11 cy:b d5:z d6:z db:r dc:r de:r dr:1g dt:1y et:18 ey:z ez:z fb:b fu:10 hm:i hz:i iu:q iv:q ix:q k2:11 k3:11 kf:y kh:y ki:y l3:d l4:d ou:c ov:c sk:c we:17',
+  'shubah/269':
+      '1289/p7fj5 d:2q 1n:2q 1o:2q 1p:2q 1q:2q 1z:2r 2w:2i 35:2o 36:2o 4g:26 4h:26 4u:26 5e:2n a3:3a e5:30 g1:i io:1m iv:1e jb:9 mn:1r n4:2 n7:2 n8:2 ne:3 op:r oq:r or:r os:r q2:r r1:1e rh:1e so:3 tv:1l ty:1l v0:9 vi:9 ws:1e wt:1e wu:1e yc:1h',
+  'shubah/270':
+      '1384/sx2tt b3:3e jp:k jq:k kc:k kd:k l0:d l1:d qk:1v ql:1v rc:w xa:c xn:9 xo:9 y2:18 yy:1p zb:1i 105:1p 10d:1b 10e:1b 10k:1b 11o:1v 11r:1j 11s:1j 11t:1j 11u:1j 11w:1j',
+  'shubah/271':
+      '1286/sxxv8 e4:3g e5:3g e6:3g fo:c jb:n ku:h sb:1f ua:1x ub:1x vn:1n wx:1f xs:1n xt:1n yk:t yt:16',
+  'shubah/272':
+      '1453/14q3f 4:2i 34:2i 8r:3v aq:38 da:3g fg:2t oj:o zk:1a zl:1a 10b:1j 135:o',
+  'shubah/273':
+      '1427/xdb9h 1e:27 26:2n 32:1x 4u:2s 8z:3l az:21 l7:1g l9:1q la:1q lj:1q m9:j ma:j mb:i me:1c mg:i mq:1r mr:1r mw:1r s7:c s8:c s9:c sa:c se:c ve:1c vf:1c wo:1c x5:j x6:j x7:i xl:j xm:k xr:k xs:j xt:k xu:k xv:k zt:k 10e:k 10l:1o 110:1o 111:1o 11i:1d 11j:1n 11p:1p 11r:1n 11s:1n 12f:1p 12g:1p 12r:k 139:k 13b:1m 13c:1m 13m:1m',
+  'shubah/274':
+      '1456/2jrjs 1:3z 7:3z 13:3z 14:3z 1v:3z 47:3f 49:3f 4o:24 96:2c bx:3s cw:3c ej:3g er:38 eu:38 go:3y hy:3z hz:3z il:3o ir:3v je:3s jf:3s lr:z m2:z m7:z ms:z mt:z mw:z nm:x nn:x q8:10 qg:10 r1:1h rf:k t6:z t7:z u1:1r ub:x vi:y vm:y vz:y w2:1c wf:1x wj:10 wm:1x wr:10 wv:10 x3:10 yb:1c yk:1d yn:1d yo:1d z5:y z9:1d za:1d zb:1d zd:1d 108:10 10r:1c 129:1k',
+  'shubah/275':
+      '1249/ppmiy 1:2j v:2w w:2w 2q:2t 2r:2t 2t:2t 38:2t 4q:28 52:2g 5b:3n eq:z et:z fc:z js:1d k0:h ly:10 mg:17 mh:17 ng:23 s1:1x s7:1w tz:1q u7:1r u8:1r ua:1r vr:y vs:y vy:u w3:y wq:1l xb:1u',
+  'shubah/276':
+      '1217/lyvkn 4k:22 4o:20 57:20 7z:20 9n:33 9o:33 fr:19 i1:c i2:c jv:1p ka:a l5:f lh:v li:v lv:8 mz:f og:g os:17 q2:v w2:17 w6:17',
+  'shubah/277':
+      '1243/mqo3w 2l:2g 2m:2g 34:2e 3v:2k 3w:2k 48:2u 7c:39 7e:39 fr:1g jf:l s1:15 s6:15 su:h sv:h y2:13',
+  'shubah/278':
+      '1246/nx25x 9a:37 aj:3b gf:1r gx:16 n4:18 os:1u qp:14 qq:14 r2:19 s6:1o s7:1o vi:1j vj:1j vl:1i vv:19 wd:14 yb:1q',
+  'shubah/279':
+      '1170/iqn91 4a:2c 4b:2c 4q:2h 5z:2j 6o:2b 8p:2q 8q:2q 8r:2q am:2h br:2r bw:2j bx:2j bz:2j c0:2j c2:2q gm:a h0:8 ri:10 rj:10',
+  'shubah/280':
+      '1245/n8yj9 4r:24 57:24 bt:2q dy:3a dz:3a e0:3a fy:10 g0:1t g1:1t g2:1t hb:1x hc:1x hj:1u hk:1u mg:m t0:t v5:1u vf:1v vg:1v vi:1v xv:18',
+  'shubah/281':
+      '1295/qe963 10:2b 1c:2c 24:29 25:29 3a:2a 3b:2a 5a:2a 9d:29 cv:3c cy:3e f8:34 rn:14 ro:14 zu:m',
+  'shubah/282':
+      '1145/g2gw6 3i:2k 3j:2k 3n:2l 3o:2k 3u:2l 3v:2l dj:1m dk:1m el:1r em:1r h3:7 hg:6 hh:6 jh:6 kv:3 kz:7 l0:7 s3:19 t3:1s',
+  'shubah/283':
+      '1428/xbkw9 z:21 1f:21 1g:21 2n:2t 2o:2t 4v:2b 6p:29 ag:3g at:2r bw:2t bx:2t by:2t bz:2t c5:2v do:3f dp:3f dx:3f fi:1w h0:3f kx:t m3:g n5:u n9:u nx:s ny:s oe:u vm:p w7:1m wv:1m yn:1n yo:1n yr:1n yu:t yv:t zw:1m 10h:n 10o:1m 10p:n 10r:n 112:u 113:u 12a:u 136:s 13d:u 13e:u',
+  'shubah/284':
+      '1319/t6g5p d:2h p:2m s:2m t:2m 18:2j 19:2k 1t:2i 1v:2i 2d:2h 2v:2k 2w:2k 31:2k 33:2j 34:2j 3d:2k 3l:2k 3m:2n 3v:2l 3y:2l 3z:2l 4t:2n 4u:2n 4v:2n 53:2n 5u:2m 6c:3j 6i:3k 6z:38 70:38 71:38 7x:3g 7y:3g 87:3g 8l:3j 8m:3j 8t:3i 8u:3i 92:3h 96:3h 97:3h 9e:3i bk:3e bl:3e bv:3e cx:2o cy:2o dh:2i e5:2l e6:2l eu:2n ev:2n ew:2n ex:2n ey:2n f6:2o f7:2o fy:2k fz:2k g0:2k gk:2j gl:2j gv:2i hj:k i1:q i2:q ix:t k9:k l7:k l8:k np:0 vc:1r vl:1r we:1s wp:1s wr:1s ws:1s',
+  'shubah/285':
+      '1421/yf58e 3n:2u 9l:2r 9x:3c 9y:3c jk:3a t2:15 uk:w ul:w x3:18',
+  'shubah/286':
+      '1506/45g46 3h:1y 3p:1y 5d:2y 7s:1y av:20 ca:2r cm:2r cw:30 dz:23 ej:39 jc:3i jx:2t o6:1e o7:1e u8:17 u9:17 y8:1d 113:1e 13l:1w 13n:1c 14a:1s 14c:1s 159:1k',
+  'shubah/287':
+      '1362/u09fb 42:31 43:31 7m:2j j3:h jg:r ki:1q le:b m7:11 mx:a my:a ni:a nt:a q4:d tw:o tx:o ty:o uu:f x4:10 zu:1e',
+  'shubah/288':
+      '1312/qgqkk 0:2g 5:2g 17:2j 1a:2j 1b:2j 1q:2g 1r:2g 1u:20 27:2i 2n:2i 2o:2i 2w:2h 32:2h 35:2i 36:2h 3a:2i 3b:2i 3c:2i 3d:2i 3e:2i 3g:2h 42:2g 51:2j 52:2j 54:2j 5d:2j 5j:2j 5n:2k 5t:2m 6k:2m 6l:2m 6m:2m 78:33 79:33 7d:33 8b:3h 8e:3h 92:2n 95:2h 97:2h 98:2h 9i:2n 9m:2h 9t:2n 9v:2k a0:20 a5:2k af:2k ag:2k al:2l ax:2l ay:2l b2:2l b3:2l b4:2l b5:2l b8:2l ba:2t eq:2k m0:o s8:17',
+  'shubah/289':
+      '1288/rvwlk d:2m i:2m j:2m k:2n 29:2j 2v:2o 2x:2o 2z:28 4b:24 9v:2z aa:39 hg:23 hh:23 le:1 lf:1 p5:g p6:g sp:1a sq:1a tf:1w tq:29 tr:29 uc:13 w1:26 w2:26 z2:24',
+  'shubah/290':
+      '1285/qtz0q 9:2c 2g:33 2h:33 2n:34 2o:34 2p:34 2q:33 2r:33 2s:33 3e:32 44:35 45:35 6z:2n 70:2n 9u:35 a5:32 ag:37 ao:3d aw:31 bl:32 bm:32 bz:3p dl:31 do:31 dt:31 du:34 dv:34 dw:34 dx:31 g5:3a g6:3a hg:1j oq:3 or:4 os:4 ot:4 p0:1i p1:1i p7:1j p8:1j p9:1i qy:1g up:8 w4:1p xd:1i xu:1g yq:1f ys:1f yt:1f z1:1g z4:1h z5:1h za:1h zh:1h zi:1h',
+  'shubah/291':
+      '1290/t67rl 1g:3c 1o:3c 1p:3c 3o:31 3w:2p 4n:27 5b:2k 5c:2k 66:2k 84:2q ax:2e f1:2q fe:31 fo:31 fu:2n ho:1l jg:y kl:10 ll:h ml:h yb:14',
+  'shubah/292':
+      '1408/vlopq 1:3g d:37 3h:37 3i:37 5n:2e 9z:3l a0:3l a4:3l a7:3m a8:3m bl:3m eo:2u f8:38 h1:1z h3:1z hb:1x he:1y hh:1y hr:1y j6:1y jh:1z js:1x l5:l q9:k qa:k rc:m rd:m re:m ud:1q ws:c xu:n 123:x',
+  'shubah/293':
+      '1332/pzj6e 7:38 r:2r s:2r z:1r 2s:2q 2u:2q 2v:2q 45:2r 64:1r 6m:1r 8z:2s de:38 dg:38 ec:2h fz:1u g0:1u om:13 sl:1r sp:1r st:1r sv:1r tf:x tk:y v5:x v9:x',
+  'shubah/294':
+      '1298/7ejru 4d:1d 4e:1d 5t:1d 79:m 7d:v 7i:v 7j:v 7m:e dx:1c dy:1c e0:1c e7:d i6:28 k9:3i o3:3d o7:2j r4:3k y3:2b',
+  'shubah/295':
+      '1336/rwlxg 4x:21 jn:e jo:e jq:e k3:d ki:d kl:d q2:k q3:k qm:10 qq:10 qr:14 qs:14 qt:14 qu:14 qv:14 rd:k re:k so:1p v6:h v9:h va:h y0:1k y8:1k',
+  'shubah/296':
+      '1330/qthsf 1v:2x 1w:2x 28:2x 7n:3f ct:3e cu:3e cz:3i da:3f gq:2w gr:2w gv:2w h6:3g kl:g kr:p nw:16 tl:k wx:1h wy:1h wz:1h x0:1h xk:1g xn:1h y2:3 z3:10',
+  'shubah/297':
+      '1418/wlvao 17:2t 19:2t 2v:2t 45:2y 4b:2y 4d:2y 9q:28 gj:2z gk:2z gp:2z pp:l qs:x qy:x s1:x s3:x t7:h um:3 up:4 xs:4 xt:4 xu:4 zk:9 zl:9 zm:9 103:3 104:3 111:o 12u:5 132:5',
+  'shubah/298':
+      '1427/2ltc0 9:25 1z:2y 20:2y 2o:2i 2p:2i 8r:41 8s:41 8v:41 fh:33 je:3x jf:3x jj:3x jk:3x xt:z yb:26 yn:26 yo:26 zs:y',
+  'shubah/299':
+      '1401/vksyr 3q:2h an:2h jv:s ki:c kn:n kq:w nx:1 oe:3 of:3 ol:2 on:2 oo:2 pl:1 pm:1 r3:4 r4:4 u7:x vn:1q vo:1q vr:1q w2:3 x5:v xi:d xq:4 y7:d z0:10',
+  'shubah/300':
+      '1340/reku6 1r:2l 5f:2e 6t:20 el:2o im:1v ko:q l4:14 l5:14 l7:14 le:p ng:1w o6:14 qq:1d qr:1d rx:6 vu:1q x8:1q xe:19 xf:19',
+  'shubah/301':
+      '1245/rs6uy 9:2o bn:3a fx:3m iy:e l5:e',
+  'shubah/302':
+      '1332/vojo1 76:3e 79:3e 7o:3e 7r:3d 7u:3d 99:3f 9a:3f 9k:3f g9:3d gw:3f h1:3f ih:d ii:o ld:o ov:b sp:1f sq:1f tv:13',
+  'shubah/303':
+      '1453/sbbmg 28:1c 5h:24 8d:4 8e:4 bq:d f2:4 kj:45 mb:2z mf:2z na:40 no:32 nr:40 o8:31 o9:31 sl:32 sm:32 xj:3i z9:2z zk:30 zn:30 zr:30 11d:32 11x:32 13l:3r 13m:3r 13o:3r 143:31 145:31',
+  'shubah/304':
+      '1521/676sd q:3r x:3u 2n:21 2x:23 2y:23 35:23 36:23 3z:25 40:25 41:25 4j:24 4v:24 4z:23 53:24 68:2v 69:2v 6a:2v 93:2f bk:3u bl:3u cm:3r ew:3g go:32 h0:3v h1:3v kg:3o kh:3o ki:3m lc:3m xy:1m y5:1n y6:1n y7:1n y8:1n y9:1n ya:1o yv:1o zs:x 100:p 10w:1n 112:1o 11b:1m 11h:1n 11k:1n 11l:1n 12k:1u 12l:1u 12r:1u 12s:1v 12t:1w 12v:1v 12w:1v 134:1m 135:1m 137:1m 13a:1m 13b:1m 13d:1m 13e:1m 13r:1n 144:1m 14e:11 14j:1t 14k:1t 14l:1t 14r:1m 14s:1m 14t:1m 14x:1m 150:1m 151:11 158:11',
+  'shubah/305':
+      '1023/cu5kk 7:2f 10:2f 1a:2g 1x:2g 1y:2g pq:1i r7:10',
+  'shubah/306':
+      '1206/mg826 a:2e m:2g q:2d r:2d 1a:2g 1b:2g 1e:2g 1f:2g 1i:2g 1k:2g 1n:2g 1p:2g 1r:2f 1t:2f 2e:2f 2j:2s 3j:2d 3k:2d 3n:2c 3q:2c 3r:2c 43:2d 4a:2e 5d:2b 5e:2b 5f:2b 62:2r 6h:2d 6i:2d 75:2s 8s:2f 8t:2f 8u:2f 95:3e a9:3e aw:3d bs:3d c3:3d ck:2f dk:2f m0:1e rq:1e t3:5',
+  'shubah/307':
+      '1314/tjzem 6a:29 6b:29 6p:2i at:3a b8:2h fx:3l gb:3n h6:3d ha:3m jo:i mk:l ml:l os:f ot:f us:11 wr:1e xq:1e',
+  'shubah/308':
+      '1358/wjici 5:2i 10:29 21:2o 9f:2l 9l:2l ap:3m aq:3m ar:3m be:3v dj:3l dr:3l fs:3l ks:18 lp:n t8:n xj:o 104:1u 107:1u 11k:1p',
+  'shubah/309':
+      '1482/166il c2:1z f1:3m j6:35 o4:f yg:1t yl:1t yy:11 z0:11',
+  'shubah/310':
+      '1366/uia2a 95:27 h8:3d ip:14 ls:1 lt:1 lu:1 qn:2 qo:2 qw:2 sv:1l x1:2 x8:2 x9:2 xu:17 y9:18 z0:1i',
+  'shubah/311':
+      '1233/n4qm7 41:33 42:33 ef:33 ez:1u f0:1u p9:1p pa:1p pb:1p xk:1u',
+  'shubah/312':
+      '1137/g9oj8 7:2v b:2v 1h:2x 1v:2x 1y:2x 2x:2x 2y:2x 7a:2w 7b:2w 9f:2w 9g:2v 9j:2w 9k:2w ai:2x aj:2x ak:2x pk:i pl:i rn:1f ti:1f tk:1f',
+  'shubah/313':
+      '1194/zg3t1 k:1v 2o:k 2p:k 2z:17 3u:13 5c:d 5d:d 7f:d 7o:26 7p:26 7t:1g 7u:1g go:u ll:3c lu:3i lv:3i rc:2c sl:2m t7:2e vb:3a wk:2c',
+  'shubah/314':
+      '1390/ygyon 3r:1z 7y:3o 8k:3h 8l:3h h4:3i hb:37 tr:r u7:13 u8:13 vb:1j xq:x xt:x ym:o',
+  'shubah/315':
+      '1295/siwix 4v:2p 8f:2j at:2t o7:2 pl:1a pm:1a qv:16 rg:k sh:w ve:1v',
+  'shubah/316':
+      '1456/3klb7 3r:2l e0:47 hp:3s hq:3s ns:2 u9:11 x4:1x zr:d 112:18',
+  'shubah/317':
+      '1305/saby8 3q:38 4f:34 4z:2o 5k:2a 7m:22 7t:22 7x:22 83:22 84:22 85:22 gg:20 gw:20 l2:z nb:21 qg:16 qj:16 qk:16 tw:21 ty:21 vu:20 zs:w',
+  'shubah/318':
+      '1271/5d0xd e:1f f:1f i:1f 1n:12 30:x 3n:z 3o:z 4b:13 4c:1e 4d:1e 4e:1e 4f:1e 9m:1j gk:1u i5:2z mq:3b nq:2v nr:2v ns:2v ro:1x ts:22 ur:22 uu:2o',
+  'shubah/319':
+      '1321/tktoa 15:26 1r:2f 1s:26 2c:22 2l:1v 56:24 6a:24 6b:24 6w:23 6x:23 6y:23 75:2c 82:25 86:25 87:25 9x:29 a3:22 ce:3o d5:3o d6:3o hp:13 hr:v iq:21 it:21 iu:21 j5:4 my:22 nd:14 pi:4 q6:x q7:x qa:x s8:w s9:w sf:w so:v sp:v vb:22 vc:22 w0:4 zw:20 zx:20 106:20 107:20',
+  'shubah/320':
+      '1237/pb78b c:2d 31:2z 68:2u 69:2u 6a:2d 71:2t 7n:2r h4:y k2:c k3:c ue:1n vs:1w',
+  'shubah/321':
+      '1420/yldjo 3h:2l 3k:2l 3l:2l 7p:20 7v:1x 7x:1x 8g:2b ds:3q ij:3i jy:3h px:d pz:d q0:d q1:d q2:d q4:d q5:d sq:c sv:b sw:b sx:b v1:z x3:c x4:c',
+  'shubah/322':
+      '1167/fkx9c z:1r 12:1s 13:1s 1d:1s 1i:1s 89:2n 8a:2n 8c:2n b7:2j c0:1s ci:2b eg:13 eh:13 em:13 er:s ez:1r fa:r g3:q g5:s g6:s gg:1q gl:1q gs:1 ji:a ki:4 kw:5 l1:5 l7:5 la:5 nk:3 nl:3 nm:3 nn:3 no:3 np:3 nq:3 nt:4 nu:4 nv:4 pn:2 q1:5 qe:5 qp:5 qq:5 qr:5 qs:5 qt:5 rv:2 rx:2 ry:2 s6:2 s7:2 s8:2 s9:2 sk:2 sl:2 td:1s te:1s uh:1q vg:1r vt:1j vu:1j',
+  'shubah/323':
+      '1339/u4cx5 1n:23 25:23 26:23 5w:22 5x:22 7f:22 7l:3q 7m:3q by:2l bz:2l c0:2l df:3e dg:3e g0:3n hk:3b hl:3b mr:1g sh:f',
+  'shubah/324':
+      '1311/ra0v6 4a:27 4i:2e 5t:2e 74:3c 75:3c 7c:3g 7d:3g 7h:35 ad:34 ae:34 cl:31 dm:2u dn:2u do:2u f5:2v fd:2v fj:3d fr:3c gy:11 kh:h ks:h kt:h la:g lb:g li:g pm:8 rj:1h xx:21',
+  'shubah/325':
+      '1164/jgzqj 36:2x 37:2x 38:2x 3b:2x 6r:2l 8g:35 8o:35 9y:31 dl:1s e4:k hi:1 mv:l mw:l sq:1 t9:14 ta:14 td:14 te:14 vr:12 vs:12',
+  'shubah/326':
+      '1288/ou99h i:1w 1w:1v 27:1v 77:33 79:2p 7h:1u 7v:1x 8y:2o 9k:1u hk:19 hl:19 hq:1b jy:19 p0:1w p1:1w qj:1b qk:1b uz:12 vb:1v wc:12 wd:12 xl:u xy:1a yb:1a yc:1a',
+  'shubah/327':
+      '1215/koa8q 6q:2s 6t:2s 6u:2s aj:35 au:36 ay:33 do:k g0:s gh:s gi:s j8:r js:r k0:r pz:f q0:f qq:f qr:f',
+  'shubah/328':
+      '1231/k9w80 93:2v 95:2v 96:2v 98:2v 99:2v b0:2x b3:2x b4:2x h4:v qi:b xg:x xh:x xi:x',
+  'shubah/329':
+      '1140/hoyy3 3m:2i 6y:30 6z:30 a6:29 a7:29 bq:29 db:1c dk:1b dr:1b dv:1c ju:j kc:g p8:8 p9:8 pa:8 pu:1t qe:1s qv:1c rc:1d rd:18 re:18 sb:1b u2:18 u3:18',
+  'shubah/330':
+      '1082/n8rzh 36:d 37:d 38:e 39:e 67:2 6b:2 6c:2 6d:2 6e:2 7b:6 7c:6 7d:6 7i:6 9q:15 c6:1c gg:2y ii:2i ij:2i in:2h iw:2i ix:2i mg:14 mn:29 n8:2n sg:1b',
+  'shubah/331':
+      '1066/f7uo4 16:2q 5o:2u 5p:2u 5q:2u 6z:27 7b:2u 9f:2n bo:1k ow:g p5:h ry:1u s5:t',
+  'shubah/332':
+      '1221/kcnwv 21:2k 2j:38 2t:3d 2z:3d 30:3d 3d:38 6c:25 90:38 95:39 9b:39 9h:39 av:38 aw:38 cp:23 ej:39 eo:39 g2:1d h1:15 sg:1w xl:1b xr:1k',
+  'shubah/333':
+      '1379/62qx 11:29 12:29 3e:2r 4z:2r 50:2r 5y:2a 6b:2a 6c:2a ej:3k k9:5 ka:5 kj:1b kk:1b nd:4 nf:4 ng:4 nr:5 p8:6 qh:i uc:29 ud:29 uk:17 ur:1g us:1g vx:2a vy:2a w3:1g w6:2a',
+  'shubah/334':
+      '1331/refx7 q:3b 40:2u 41:2u a9:3h bz:3h c0:3h c6:3h dc:3e p5:m su:10 v4:n wi:h',
+  'shubah/335':
+      '1210/ln7jt y:2u z:2u 2f:2x 8h:34 8i:34 8m:33 9m:34 by:35 bz:35 dn:35 gq:1o tg:1z u0:1g u1:1g u4:1g uf:1n',
+  'shubah/336':
+      '1387/wwl9t n:27 p:2j y:2h z:2h 10:2h 21:2i 22:2i 4c:3c 5g:2c 5h:2c 6e:23 6m:2d 6n:2d 7i:2p 9w:3k 9x:3k 9y:3k 9z:3k a3:3k ac:2j ad:2j ae:2j cv:3c cw:3c e7:3q i3:2i i5:2i im:2i in:2i j7:20 ja:20 jb:20 ju:1m jv:1m kz:1m q2:e qh:l wh:g 10n:1h 10o:1h 10v:1h',
+  'shubah/337':
+      '1347/rm5g0 2j:2c 2w:2a 2x:2a 2y:2a 3c:2b 43:2a 44:2a 4b:2f 8f:22 8r:3c dy:2q h6:10 h7:10 h8:10 h9:10 hh:10 ji:1d jj:1d jm:k jq:k jr:k js:k jt:k k1:1d kx:x px:r tx:14 tz:14 113:1p',
+  'shubah/338':
+      '1354/sw641 m:2e n:2e 17:2e 1t:2m 5r:2i bu:2l di:3h f7:3g fy:3d hc:34 oq:1l or:1l pw:s ta:12 xv:9 yz:1o zv:1r zw:1r',
+  'shubah/339':
+      '1196/jeorg 2b:2p 2e:2p 2x:2q 3d:2p 6y:25 9w:2r 9x:2r 9y:2r d8:1z fh:1f fi:1g fj:1g fk:1g fm:1g fs:1f ft:1f fv:1f fw:1f lx:1h q8:g q9:g t1:1i tc:1i tr:1h tw:1j tx:1j u0:1h u3:1i u5:1g u6:1g u9:1i ul:1i um:1i un:1i uo:1g up:1g us:1f vd:1j ve:1j vf:1j vn:1h vr:1j vt:1j w0:1j w1:1j w8:1h w9:1h wf:20 wp:1h',
+  'shubah/340':
+      '1274/re10w 1:25 v:26 w:26 12:26 1l:3g 2x:2t 2y:2t 31:2t 5g:2n bo:3g bp:3g cf:38 cq:3g ed:3e ee:3e hy:v j2:j jb:x jw:q jy:q kq:k kw:k l0:k la:k lb:k lx:k ly:k n6:o n7:o ns:o nt:p o7:l oa:n ob:n pj:j pk:j ps:m px:m q1:m rw:l rx:l t0:x t5:p tr:q tv:x tw:x tx:x ty:x v3:l v7:o vd:p wt:25 wu:25 x0:o x5:n y4:l yt:l z4:l zd:l',
+  'shubah/341':
+      '1198/kt4m9 19:2h 1a:23 1g:23 1h:23 33:2a 3e:2a 3f:2a 3k:2a 4i:33 4q:33 4r:33 67:32 68:32 69:32 cp:30 cq:30 cr:30 dd:7 kf:7 kg:7 kq:o kt:o la:g lb:g m2:g m5:o oa:h ob:h sn:1l so:1l',
+  'shubah/342':
+      '1267/j0gko 67:1q gk:r hu:o ty:z tz:z',
+  'shubah/343':
+      '1401/y1ovc i:27 2d:26 5f:2t 73:2z 81:3t 82:3t a5:3v b4:30 b5:30 b6:30 cy:3m ij:3r j6:2z k9:j rp:a t6:p tj:i yz:m z0:m z4:1b',
+  'shubah/344':
+      '1428/1c49s 3k:27 4b:2i 4k:2i 4l:2i 5m:28 64:2o 6z:2i 70:2i 73:2i 78:3c b6:2i b7:2i bb:38 j2:3g v8:r v9:r ve:r xf:19',
+  'shubah/345':
+      '1456/ycibp 1q:3i 32:2l 6s:34 6t:34 74:34 bg:3g bh:3g fq:3g fr:3g fs:3g ft:3g gf:3h gg:3h gh:3i gt:3i gu:3i h3:3h hk:3h hq:3h l3:t la:o mv:g mw:g nl:e nm:e rc:h wr:a ws:a wt:a z1:1p z2:1p 10n:w',
+  'shubah/346':
+      '1431/y7un6 n:39 o:39 2r:2o 3t:31 8g:28 8m:28 8n:28 a1:1w ar:30 fg:39 iw:31 ix:31 iy:31 iz:31 k4:o kg:1j zg:k zp:1l',
+  'shubah/347':
+      '1280/os6mg s:2s t:2s u:2s 1b:2u 1s:2v 1t:2v 4o:2t 50:39 62:2r 65:2r 8d:29 8h:2t 8i:2t ah:2r bp:2v dp:3e e6:2u e7:2u hp:1 rv:19 rw:19 ry:19 vj:1o w8:16 w9:16 wb:1f we:16 xd:w xe:w xl:w xm:w y7:1d y8:1d y9:1d yk:1 z3:1f z4:1f za:1e',
+  'shubah/348':
+      '1269/rpge1 1u:30 62:3a 63:3a 9x:2k 9y:2k dd:3b dm:34 dn:34 f3:3d it:h l1:g pa:1l pm:1t q5:1m q7:1m z1:1o',
+  'shubah/349':
+      '1222/yipo7 d:h t:p w:h 1p:h fd:34 g7:20 g8:20 hz:20 je:1j k8:3f mt:2r mu:2r mw:2r n8:2q na:2q nu:2s nw:2s nx:2s uj:1x',
+  'shubah/350':
+      '1597/pkbx6 1:1x 4d:1g 4e:1g 5e:1n 74:1g 75:1g 8k:5 g8:1c hs:y jo:k m3:b mj:y mk:y ml:j n4:j or:2z ou:2n qh:2g qo:36 qr:36 r1:36 r4:2i x5:3h yl:2y ym:2y yq:2y 116:2j 123:2m 13u:2l 16y:34 16z:2l 170:34 171:34 176:2l 17d:2m 189:2m',
+  'shubah/351':
+      '1509/2xvlx 7:3z f:3z l:3z 1g:3y 1m:3y h0:3w n1:y pg:c ph:c vw:1d',
+  'shubah/352':
+      '1504/ctj 23:1x 2x:2y 7a:1x 81:1x 82:1x as:2z ha:3a k6:3i ph:19 pi:19 pj:19 pk:19 qi:19 qj:19 ub:1k uc:1k v4:1e v5:1e v6:1e vb:1e w8:17 w9:17 wg:17 wq:u wr:u ws:u wt:u xb:1u xj:u yy:i 10k:18 10t:18 10u:18 10x:1k 11e:1k',
+  'shubah/353':
+      '1381/vw4q2 q:2t 29:3f 2a:3f 3s:2y 4f:2s 4h:2j 5m:2w 5n:2w 67:2x 6c:2x 6d:2x 6u:2h 7o:2j 7p:2j 8d:2m 8k:2m 8w:2m cn:37 co:37 h2:3l hd:3l he:3l jm:1z jn:1z pd:e pe:e pf:e r3:18 r4:18 r5:18 ru:1v rv:1v rw:1v u1:17 u2:17 u3:17 uh:o ui:o v7:o ws:o xd:1s y6:23 yg:23 ys:12 zq:1b zu:1k',
+  'shubah/354':
+      '1522/1mdqy 3n:2f 3o:2f 3t:2e 3u:2e 40:2e 47:1y 4f:2e 4g:2e 4h:1y 4i:1y 5w:2e 61:39 64:39 7a:2h 7k:2h 7y:24 7z:24 8e:2f 8z:2h 95:2h au:2i e2:1z ei:2r fe:2j fh:24 uw:10 130:13',
+  'shubah/355':
+      '1498/44ikd b:49 i:49 1q:2w 1v:2o 1z:2o 20:2o 2o:2w 2p:2w 2q:2w 3l:2p 4e:2p 4f:2p 5t:34 5u:34 68:25 7j:2u 7l:25 82:3y ai:44 aj:44 ak:44 ao:3w cd:34 dv:3h fp:2s fq:2s fs:2s ft:2s hn:3h i9:3i ie:3y m5:10 oy:19 p3:x u2:e x4:1h xb:1h xc:1h 104:12 10v:1f 10w:1f 113:1f 12v:21 130:21 133:21 153:v',
+  'shubah/356':
+      '1519/7dxaz 3l:1u 68:38 b0:2q b1:2q jx:3u jy:3u jz:3u kd:3t kk:3i kl:3i l7:3w lz:2a m9:3w qq:f qr:f rs:p sl:u uh:q ui:q uq:q vf:1l xr:1t xs:1t zo:p 13a:1k 13c:1m 15l:y 15p:y',
+  'shubah/357':
+      '1392/uvqv0 35:2j 51:23 52:23 70:23 7k:31 7m:31 7u:31 an:2b ao:2b bf:25 iv:w iw:w lu:1f v9:1m va:1m vl:w zs:1c',
+  'shubah/358':
+      '1182/k880z c:1w d:25 m:24 19:23 21:2h 2c:21 39:22 3k:27 7j:2d 9o:2s bp:2t bt:2t cu:2s dg:2t e2:1k e3:19 e4:1k e5:1k e8:1s fv:1u fw:1u fx:f fy:f g1:f gd:1h ge:1h gf:1h gm:1h gn:1h h6:o h8:o hd:n hn:12 hq:1c hr:1c hu:1c hv:12 hw:12 le:n lf:n me:1l mg:12 o4:y o5:y o6:y p2:20 rj:19 rk:19 rl:19 ro:19 rp:19 rt:1k sc:o si:o to:1q tp:1y u9:z uw:y vu:1d vv:1d vw:1d w4:1d w5:1d',
+  'shubah/359':
+      '1287/mnoc7 3:2b 4:2b 5:2b 6:2b 7:2b 1a:20 2o:2a 2q:20 2r:20 3y:1z 80:2z c3:1z c4:1z g3:f g4:f g8:f g9:f h4:b h5:d hc:b hp:e hq:e ht:f hy:f i5:e ih:e im:e in:e jq:s k8:d k9:d ka:d kb:d kc:d kk:d ky:c l3:j l4:j lc:c lk:c ln:b lo:b or:d os:d qh:d qi:d rp:c rq:c s9:r',
+  'shubah/360':
+      '1254/no18i 7x:3e 9t:3d bw:1y v9:1m ve:1m vg:1m x3:1x x4:1x',
+  'shubah/361':
+      '1217/ljwvh b:2f c:2f 1o:2g 24:34 25:34 2t:3b 2w:3b 30:34 38:3c 4j:39 50:2g 87:2g 8e:2f 8f:2f 8y:39 95:39 98:39 9z:39 a0:39 ch:3a cp:3a cq:3a da:2g db:2g ek:1m iy:x iz:x jn:m nz:3 oc:m od:m qv:w ra:w rb:w rz:x s0:x sh:1l',
+  'shubah/362':
+      '1304/q1q68 60:2c 61:2c 6d:3f 6z:39 80:3e 81:3e a4:2w a5:2w a8:2w ab:32 en:3e fr:3f g2:2c gf:2w gh:2w gi:2w gu:3f gv:3f jw:b jx:b ma:h md:2 me:2 mp:3 mr:3 mv:3 n6:1 n7:1 np:2 pt:3 r4:17 v0:y wy:b x1:1',
+  'shubah/363':
+      '1230/lextn 5x:2z 65:36 6b:2m 7j:1y 7k:1y bv:2z gs:1p h6:r h8:r h9:r hv:h lr:e ni:p nj:p nk:p nm:p nr:w py:19 pz:19 q0:19 q9:q qa:q qb:q qc:q qd:q qo:q r3:q',
+  'shubah/364':
+      '1281/sfobb 7:21 1h:2o 1l:2o 1m:2o 23:25 2j:2r 2k:2r 2m:2r 3s:2u 3t:2n 49:2s 4a:2s 4b:2s 5y:2g 5z:2n 60:2m 63:2m 64:2m 67:2g 68:2g 6p:2r 6t:2u 6v:2u 6w:2u 71:2t 7i:2r 7j:2r 87:2n 90:2v au:3k b1:2n b2:2n b3:2v b4:2v bm:38 bn:38 bo:38 bp:38 bs:38 fs:33 g0:3k g1:3k g2:3k g3:3k gr:11 gs:11 gx:11 nn:i p1:1c p4:14 wv:1w x6:1v xd:1d xu:1v y1:1v y6:1w y7:1w',
+  'shubah/365':
+      '1265/qvc1r 16:2w 3y:31 3z:31 mb:w mg:b mo:m nt:1r pe:1g qf:18 qg:18 qi:18 qj:18',
+  'shubah/366':
+      '1141/j0ya3 cd:d ck:3 cl:3 dc:1g fq:11 fr:11 gd:1 ge:1 h5:0 hb:0 hm:0 i8:1 ig:3 ij:2 il:3 io:2 ip:2 kd:1g',
+  'shubah/367':
+      '1355/qu3lw 3j:3e 75:2g dk:3o e3:3n e5:3o e6:3o eq:3k er:3k et:3k hi:37 ie:4 mo:13 mq:3 mr:3 mu:4 mv:4 my:3 nj:1r nk:1r nl:1r nm:1r s8:1e sq:p wd:g we:g wg:g wh:g y6:16 100:18 101:18 10i:18 10n:18 11f:x',
+  'shubah/368':
+      '1303/s73gv 4:1z 19:28 2s:1x 2y:1x 39:1x 4u:24 4z:1w 50:1x 54:1w 5f:24 jc:l jv:1g pe:i qb:1x qu:1x r4:1v sn:1w t5:v tf:v u5:1v u6:1v ui:x uu:x uv:x uw:w ux:w vc:1y ve:1y vf:1y vg:1y vj:1y vn:1f vo:1f vs:o vv:o w3:1h wq:1l ww:1l x1:1h yp:1g z4:1m z5:1m z7:1m ze:z zs:w zt:w',
+  'shubah/369':
+      '1427/znck8 7:3n t:26 u:26 v:26 2w:2w 5a:27 5b:27 5h:27 5x:33 64:2v 66:33 ei:2z o9:3 um:1t un:1t wg:10 wo:o 11l:1v',
+  'shubah/370':
+      '1270/2otdv e:j m:o 13:1l 1v:1l 27:1l 28:1l 61:15 8h:t 8i:t 9f:11 9g:11 9h:t 9k:11 b2:9 bg:m df:n l5:38 py:2l tb:1l vk:1m w6:1m w7:1m',
+  'shubah/371':
+      '1388/gaxfg 1f:x 1g:x 3r:1m 3s:1m 43:1m 6f:1h 7l:5 7m:5 aq:1e gx:5 jm:3j kg:3t ll:33 ns:3t nt:3t tc:3t 11k:2f',
+  'shubah/372':
+      '1346/v7g66 fk:3c g9:2j gd:3c ge:3c nu:g nv:g r1:t s4:g sk:1l sl:1l wv:t ww:t',
+  'shubah/373':
+      '1357/trmfr k:2k 1f:2r 1x:31 39:34 3x:2h 3y:2h 7v:3d 8x:2d 91:2d 92:2d cc:3m cd:3m ce:3m l9:4 la:4 pj:d pk:d u0:m u4:m u5:m up:4 xx:v yp:1m zf:1m zg:1m',
+  'shubah/374':
+      '1380/wafkn 3z:3r 40:3r 43:3r 63:1y 6z:2h 70:2h 71:2h 9f:2s b6:3g h4:3g h5:3g j1:1z j2:1z j3:1z og:1h x8:13 x9:13 xw:13 y0:13 yr:1s ys:1s yt:1s z7:1w z8:1w zw:1w 11m:1y',
+  'shubah/375':
+      '1324/rffzn 2u:2s 2z:23 30:23 31:23 8b:2s 8c:2s py:11 pz:11 qn:1i qo:1i qp:1i qq:1i yz:1u',
+  'shubah/376':
+      '1198/m3h4y 3k:28 cd:34 ce:34 ch:34 fa:x fb:x fc:x fr:15 fs:15 fu:y fx:y g8:11 se:y t7:1l t8:1l tb:1l th:1f uv:15 v4:1b v5:1b vi:1b',
+  'shubah/377':
+      '1452/uizjw 17:27 18:27 1g:27 1h:27 1y:25 2n:28 2o:28 2s:28 2u:26 31:24 37:25 38:25 39:26 3a:26 4k:2d 4l:2d 5w:1x 64:24 7f:24 8l:3h bp:24 f0:3s f6:3h f7:3h fd:2n ko:c kp:c ks:c ku:m kv:m m4:t m5:t me:z mf:z mk:t ml:t mp:z nh:m np:1l oh:k oi:l oj:l ok:l ol:l om:k on:k p2:l pl:m r1:1d w4:1i wa:l wb:l wi:b wj:b wk:b wu:j wv:j z6:p 103:m 12u:h 13r:j',
+  'shubah/378':
+      '1328/qvxyq 1i:2a 3g:2k 3y:2k 71:3h 72:3h 74:3h 7c:3d 7y:3i a5:27 a9:28 go:36 qa:z',
+  'shubah/379':
+      '1420/y3mli 1x:39 2a:36 2g:36 2h:36 4c:2b 4d:2b 4g:2b 6x:3a 6y:3a 9y:3m cp:37 cq:37 cx:38 dg:38 dx:38 e0:39 gg:37 hl:3a hs:3a hx:3a nu:1m vk:19 vp:1c vq:1c x5:1c zz:20 100:20',
+  'shubah/380':
+      '1495/45ze8 t:42 1h:42 1i:42 1w:40 1x:40 27:41 28:41 29:41 2a:42 2b:3z 2s:3z 2x:49 33:27 34:27 3a:28 3z:28 5d:2j 5e:2j 6g:42 7e:3k 7l:31 9m:35 9w:29 9x:29 a8:2e at:2f au:2f b6:2f db:2f e7:2d e9:41 ec:41 ef:43 eh:43 ek:41 et:41 f5:41 f6:41 fb:43 fw:40 fx:40 h0:43 h1:43 h7:43 is:2z j8:43 j9:43 ja:43 lb:3z na:o qc:p qp:b qt:b qy:b u7:k x1:o x2:o',
+  'shubah/381':
+      '1221/l7yau bp:27 ca:30 ch:30',
+  'shubah/382':
+      '1265/nhall 6:29 7:29 8:29 9:29 c:2a d:2a o:2a w:2a y:29 z:29 12:2a 1c:25 1e:25 20:2n 23:2m 24:2m 29:2m 2h:27 2i:28 2j:27 2l:28 2r:26 2s:28 2t:28 2u:28 2v:28 2x:28 2y:28 3a:24 3d:26 3j:25 3k:26 3n:26 3q:26 3r:26 3s:28 3t:28 3u:27 3v:26 40:24 44:28 45:25 48:25 4h:27 4q:28 4r:28 4x:27 6e:38 6f:38 6v:38 6z:39 8a:2p 8b:2p 8e:2p b4:29 bc:29 cp:2n cq:2n do:2b dp:2b ez:29 f0:29 gr:k i8:o io:d ju:b jv:b jw:b l9:7 lb:7 lc:7 pv:1p py:1p q3:1p q4:1p r5:1p ry:1b s0:1b s1:1b tj:l tk:l tp:l tq:l v4:x wk:1n wq:1n wr:1n ws:1n wt:1n wy:1o xp:r xq:r xs:1o xt:1o xy:r xz:1o y0:1o y1:1o yv:1o yw:1o',
+  'shubah/383':
+      '1350/v7zi3 4q:2s 5t:3g 5u:3g 5x:3g 72:3h 78:3s 7a:3s 7e:3s 8b:3u 8c:3u 8d:3u ge:3h gf:3h i3:16 jk:b jl:b jm:b jn:b jp:a jq:a oa:a ob:a os:b q3:a q4:a q8:a qe:a se:1r 10v:21 118:22',
+  'shubah/384':
+      '1407/fmml7 2c:12 5e:1g 5f:1g 5g:1g 8w:1c 93:a 94:a 95:a 96:a 98:b 99:b 9b:b by:1f ir:2a li:3x lx:3i ly:3i qk:3d ru:3d su:2q ub:20 wn:3r x9:3i y4:3e y8:3e yw:3a 10i:26 11n:1u',
+  'shubah/385':
+      '1226/k33bm 15:2d 1e:25 1f:25 2y:25 31:2l 37:2d 43:2f 5y:2z 69:2z 6a:2z 70:31 7t:24 7u:24 7w:24 7x:24 7y:24 a0:2d a1:2d i1:1g jf:10 jg:10 js:k ol:4 ov:7 qh:1j qi:1j t7:1j wp:y x4:1s x8:1s',
+  'shubah/386':
+      '1236/mvow5 28:2b 29:2b 51:29 52:29 5b:29 6k:2e 6n:2e 74:28 7d:2g at:39 d4:2v d8:32 d9:32 ee:l ff:1l im:s in:4 j1:3 j2:3 j3:s ll:6 ls:5 lt:5 lw:5 lz:5 m0:5 mh:7 ng:3 nx:r om:4 on:4 tp:7 tq:7 vu:6 vv:6 xw:1n',
+  'shubah/387':
+      '1423/ybmfp 4:40 c:3v e:3v g:3x i:3y k:3y 17:3n 18:3n 1a:3n 1b:3n 1g:3n 2m:3n 42:3b 45:3v 46:3v 47:3v 4d:3c 56:3v bd:3x bj:3w bl:3w bm:3w bn:3w fn:3b hr:2w hy:2w tq:1l ut:17 vr:s xd:q 10j:1e 11a:12 137:1e',
+  'shubah/388':
+      '1200/nl9od 0:3d 8:3d 9:3d g:3j 1t:38 2k:35 3n:30 3o:30 4d:2a 4j:24 99:2y 9a:2y 9w:32 9z:31 aw:3e az:3e b0:3e b5:3f b7:3f b8:3f c7:2t dt:2v f5:1c g9:1l ge:1l gf:1l l5:o lf:z rr:y rs:y tp:p tq:p vj:h vk:h',
+  'shubah/389':
+      '1250/p9oqw 6v:2x 8y:2p et:33 ga:a i8:1f mo:n wh:13',
+  'shubah/390':
+      '1206/mpt0g z:2t 7d:26 80:38 8s:38 9i:3a a3:36 a8:36 ah:37 bs:38 bt:38 bw:38 c5:38 c6:38 c7:38 f5:1y fg:g fh:g np:g',
+  'shubah/391':
+      '1255/pmsdc 0:27 1:27 k:2c 1u:2l 3r:24 94:2f 95:2f 96:2f ic:12 is:12 og:2 r9:12 ub:13',
+  'shubah/392':
+      '1311/q0pqv 5l:3b 7j:2z 7k:2z 7l:2z 8z:2w cv:2y hd:u i7:1t i9:1t m8:x mn:x mo:x ni:w nn:v no:w np:w nq:w nr:w qx:u qy:u rm:w rp:w s7:x s8:x sf:v sg:v sh:v si:v sm:v sn:v',
+  'shubah/393':
+      '1380/tq7qq 1y:23 6y:23 6z:23 bf:3h c1:3i c2:3i c7:3i e6:3h e7:3h eq:3h n1:11 n5:11 ng:12 ou:7 p8:d pk:c',
+  'shubah/394':
+      '1298/r47w3 1u:28 51:27 52:27 6o:2m 6p:2m 7o:28 7p:28 8a:27 8b:27 an:34 ao:34 as:2x d2:27 da:27 db:27 f1:2y f4:2y f5:2y gc:2k gd:2k j4:12 r0:1g sk:10 uo:z',
+  'shubah/395':
+      '1344/uvg1p 1u:28 a9:2n bp:2u is:l k8:28 k9:28 m7:i pg:y sy:w ta:16 tb:16 te:l tf:l',
+  'shubah/396':
+      '1204/k0dfc gy:16 ic:q k4:h ka:i kv:g tm:15 uy:16',
+  'shubah/397':
+      '1297/o9wdm 46:2k 81:2d bd:37 gn:34 i7:t jj:1i qc:f qd:f qe:f r6:v',
+  'shubah/398':
+      '1303/p041x n:3c 32:35 3t:2y 3u:2y 3v:2y 4u:1v 5i:1v 6d:2o 6e:2o 95:3h 96:3h 9y:3c 9z:3c bh:37 c1:3d c2:3d c8:3k c9:3b ca:3b cb:3b fx:s hf:19 hg:19 ii:o mb:f p7:1k q6:p t4:23 ta:23 tb:23 uk:17 ul:17 v4:1e v5:1e vq:19 vz:19 ws:19 xf:q y1:q',
+  'shubah/399':
+      '1225/mnvz7 2a:22 2b:22 2c:22 4x:38 4y:38 4z:38 6b:37 6f:37 ba:34 e7:m e8:m ea:c eo:l er:l es:l fo:v hk:15 uf:n vn:m vo:m',
+  'shubah/400':
+      '1188/kmj83 cp:2y d7:q e0:a gj:t mi:14 pg:1x wo:1g',
+  'shubah/401':
+      '1180/irg0w n:1w q:1w t:23 x:1w 10:1y 11:1y 1x:26 3g:1v 3i:1v 3j:1v 3r:1w 3y:1x 40:1x 41:1x 4e:1v 7s:2p 94:2u 95:2u 9a:2u 9b:2u bf:2y bg:2y c8:2y gh:n gx:p gy:p gz:p n9:1 nx:1 o1:1 o2:1 pj:1b pw:1h s4:o s5:o sa:o se:n sf:w sg:n vc:1y vd:1y vx:1f wc:1w',
+  'shubah/402':
+      '1291/op1of 1t:21 52:2r 90:2p 91:2p 92:2q 9z:2r a0:2r c7:35 di:2p dn:2q dv:2z dw:2z f9:3a fa:3a mi:b t5:1x ub:1s wn:1e yr:16',
+  'shubah/403':
+      '1410/9zn86 h:1q 2l:1q 2m:1q 3s:11 55:11 7w:10 7x:10 86:10 dy:t et:11 eu:11 ev:11 ik:11 jk:2k rt:2i ru:2i sh:2t sw:2t sx:2u t8:1u t9:1u ta:1u tm:1u v5:24 v6:24 vb:24 vj:24',
+  'shubah/404':
+      '1179/ikagv 4:2i f:2q 3k:2r 3n:2r 3v:2r 3w:2r 84:2q 85:2q 88:2q 89:2q 8h:2q 8n:2x 8o:2x 9b:2q 9k:2p 9t:2p bt:2q d6:1b',
+  'shubah/405':
+      '1376/tsjpd 86:2j gb:23 ia:1p ig:1f jk:z jl:z jm:z kh:e ki:e m7:8 nh:8 ni:8 r3:e re:15 rf:15 rl:15 rm:15 u3:21 yj:1u zv:14 10s:1l',
+  'shubah/406':
+      '1261/m9tvl w:2a 3p:22 3q:22 3t:22 er:33 fa:33 ks:1r kt:1r ls:t ly:t lz:t mi:10 ob:6 oc:6 od:6 q2:v qw:10 qx:10 rb:10 rc:10 rd:10 re:10 rg:10 t4:y t7:y t8:y t9:y tj:x tk:x tn:x to:x u1:y u8:z v1:z v2:x v5:z w4:z w8:z wn:7',
+  'shubah/407':
+      '1301/q3jep 0:30 6:30 9:31 a:30 b:31 c:31 25:32 2c:32 2d:32 5z:28 60:28 9p:3d ev:36 k5:a od:k p2:m pj:1a pk:1a pl:1a py:1r v0:l v2:l vf:s vg:s xj:1r xo:1r xr:1r',
+  'shubah/408':
+      '1420/xsnyh t:20 u:20 14:2j 15:2j 16:2j 2s:2x 69:2r 6a:2r 6q:24 6r:24 6s:24 76:2e 8p:31 b3:25 b4:25 g8:3p hd:3l kw:13 nm:5 ot:3 pe:k pf:k s8:19 sm:19 sn:19 vu:5 vv:5 10h:1q',
+  'shubah/409':
+      '1405/xz0b1 2:2f 44:2s 48:2s 49:2s 59:27 5p:2f 5y:2f 67:2f 68:2f 6y:3s 6z:3s 7v:3v 7w:3v 85:3u 86:3u 94:3w 95:3w 96:3w 9k:3s 9m:3t 9n:3t 9o:3t 9p:3t 9q:3v 9s:3v 9u:3u gi:3t gj:3s gl:3s gn:2g go:2g gr:3v gy:3t gz:3t h3:3u h4:3s ht:2g hu:2g ii:31 j0:1j kw:l l3:x le:1m lf:1m li:1m mo:n qm:k tf:1i tl:18 ue:x uf:x v4:1j v6:1r va:1j x1:1h x2:1i x3:1h x5:1h xb:1j xe:1p xg:1p xn:1h y7:1o y8:1o y9:1f yd:1o yh:1p ym:1f yn:1p z0:1n z6:1t z9:1n za:1n zp:1n zt:1j 10b:1p 10d:1g 10m:1g 111:1e 112:1e 117:1e 118:1e 12t:r 12u:r',
+  'shubah/410':
+      '1327/8r7uk 3k:1i 3u:1i 82:1f 8b:1f 94:19 9b:19 dy:2 e0:1 e1:1 e2:1 ej:2 i2:2l jm:38 mp:3m mq:3m o0:37 pv:33 rm:2j',
+  'shubah/411':
+      '1233/j291g k:2a l:2a n:2a 1k:2b 1p:2c 25:28 27:27 28:27 44:2a 45:2a 48:2a 49:2a 4a:2a 66:30 68:30 69:30 6a:30 6y:28 7f:2o 7j:27 7k:27 7n:28 7s:27 87:2s 90:28 9f:2s 9h:2s aj:29 ak:29 al:29 am:29 ap:27 ay:28 az:28 d7:2b ef:1e it:b iu:b iw:b iz:a j0:a jh:13 ji:13 q7:1j q8:1j re:1i ry:1m sx:a vp:12 w0:12',
+  'shubah/412':
+      '1345/uuzud 3l:3a 4r:2n 5d:3j 99:2k bb:39 cn:3n fs:35 ft:35 i6:1k ia:1l ie:1k k0:22 k1:22 m2:14 m8:14 m9:14 mq:1c mr:1c mu:1i n8:1c po:1k qm:13 qn:13 qw:1l qz:1l ra:13 sq:r sr:r tl:1k up:1l vo:1k vv:1e w0:1e w1:1e xi:1g yb:1f ye:1f yi:1f yj:1f yl:1f yq:1h ys:1g yx:1h yz:1i z0:1i z1:1h zh:1j zi:1j 101:1j',
+  'shubah/413':
+      '1398/zd9kk 2v:38 2w:38 43:3h 7u:3u 9v:38 en:3o gs:3o ht:3h i5:g ib:g ic:g id:g ie:g lw:1x pa:1p pb:1p pc:1p pn:1p vr:17 vs:17',
+  'shubah/414':
+      '1277/rxbw5 6j:25 90:2g ao:3k ap:3k au:3r c9:2v ca:2v cb:2v ct:3r hu:1l hy:1n qk:f qr:f r2:e t9:i',
+  'shubah/415':
+      '1302/pym0q 15:2p 16:2p 18:2p 1o:2p 2o:2r 2p:2r 2v:2q 2w:2q 30:2q 52:23 72:21 73:21 74:21 75:21 7j:2r 7k:2r az:3l b9:3l ba:3l bm:36 bs:39 c1:3g ce:35 g0:2r j8:1 j9:1 ja:1 kh:1m kl:1m ms:1p ni:15 nj:15 nk:15 nn:e or:e os:e pk:1e po:14 q3:14 q4:14 q6:14 qh:14 rj:1m rl:1m rn:1m rv:1m rw:1m tl:7 tm:6 tn:6 to:6 tu:7 u5:7 u6:7 vm:f vn:18 vo:18 wd:1h xb:19 y1:18 y3:1i y4:1i y8:1i y9:1i yf:1k yg:1k yh:1k yk:1l yl:1l yp:1l z7:1l zd:1g ze:1g zh:1g zi:1g zq:1l zr:1l zs:1l zt:1l',
+  'shubah/416':
+      '1299/q2s4a 9:1s 5s:2f 8y:1s jr:v ki:9 ln:v lo:v rg:u rh:u ri:u',
+  'shubah/417':
+      '1195/k8xim 6j:2g 7q:2f 89:2e 8a:2e 8d:2e 8g:2e 8m:2e f8:1s fx:1d go:u gp:u gt:u gu:u h0:h ho:k hp:k hx:k hy:k kp:h l3:b rl:g t3:a tc:1q tf:a th:1j wl:11',
+  'shubah/418':
+      '1318/ofgi2 n:20 o:20 r:20 4n:1z 4o:1z 4p:1z 6q:2v 6r:2v 6s:2v 8k:2e 8l:2m 8m:2m 8w:2e 93:2e 96:2l es:2l et:2l ew:2l ex:2l ey:2l ez:2l ji:19 ju:15 jv:15 kz:1c l0:1c pl:6 pm:6 t2:t th:1c ti:1c wp:6 wq:6 ww:1d wy:1d x5:1d x6:1d xg:1c 10h:19 10i:19',
+  'shubah/419':
+      '1434/x2x75 2h:2t 2i:2t bu:27 cx:2p e6:2n gy:3j gz:3j ke:d ky:b pl:6 qi:c qj:c qw:5 r2:5 r3:5 tz:6 u0:6 yx:13',
+  'shubah/420':
+      '1457/31e3j 2r:3w 7t:2l a8:3z bq:2j br:2j d5:3w j6:2v j7:2v j8:2v le:16 lf:16 ml:15 mm:15 mn:15 mo:15 tp:6 tr:t tt:t u4:1i u5:1i u6:1i x2:1b y1:d 115:1u 12x:1f 12y:16 12z:1o',
+  'shubah/421':
+      '1333/rc15c 3r:2j 4j:2i 50:2i h4:u hc:1y hm:x ht:x hu:17 hv:17 i3:16 iw:e ix:e l5:g m6:18 m7:18 ph:x qz:18 rh:1s rm:1x uf:19 ui:19 y1:1z zz:16 100:16 108:17 109:17',
+  'shubah/422':
+      '1258/m15tv r:29 s:29 t:29 19:24 1u:28 1v:28 39:27 3d:27 3e:27 3f:27 3g:27 3h:27 3i:27 45:22 46:22 47:22 49:22 4a:22 4c:22 4t:21 4x:21 4y:21 6u:23 6x:23 6y:23 6z:28 72:23 73:23 74:23 7f:29 7p:24 7q:24 95:29 96:29 ci:2k cj:2k cl:2k fp:11 jp:a lk:15 m9:14 mb:14 o8:11 oa:11 p4:1i p7:1i pe:1i pl:12 ql:z qm:z sx:14 t6:14 t7:14 tf:14 ue:10 uf:10 ui:10 us:11 uw:11 v1:11 v9:1k vc:1k vd:1k vf:1b vg:1b w4:1j w5:1j w6:1j w7:1j xb:12 xe:12 xi:12 xk:12',
+  'shubah/423':
+      '1420/snhv 1r:2t 1s:2i 1z:2u 2t:2q 2u:2q 2w:2v 2x:2v 2y:2v 2z:2v 30:2v 76:2d 8v:3x 8w:3x 8x:3x ko:f kp:f kv:f oc:1q oz:1q w7:29 w8:29 xp:1c xq:1c yy:1u 12t:1r',
+  'shubah/424':
+      '1290/oi46w 1:2p 4d:38 4n:1x 4o:1x 4z:1x 5q:1w 5r:1w 68:1y 6a:1w 6m:1z 6q:1z 6r:1z 71:1z 7n:1y 86:2o 8y:2u ar:37 at:37 av:37 bp:3b br:3b bs:3b bt:3b bu:3b t4:9',
+  'shubah/425':
+      '1332/uas1s 5:2y b5:3e dn:34 ei:39 k7:g km:1t kr:1a ks:1a le:1c ol:j s1:h s6:5 si:p su:1p t2:1p t3:1p tu:18 vj:20 yv:1a z1:1h z2:1h z7:1h',
+  'shubah/426':
+      '1402/uyfvr 1q:2h 38:2d 3a:2d 3b:2d 5f:2m 6t:2h 6u:2h 8o:2k a5:27 a8:27 bv:3d bw:3d bx:3d ce:34 fv:2z gk:3a kl:13 l9:1p la:e lk:e ls:e nj:8 oz:o pp:8 pt:8 s4:7 up:7 uq:7 vf:k vg:k vh:k vn:k wq:1n wr:1n xe:1o xf:1o y7:1g y8:1g yd:1g yl:1o zo:18 11s:1n 12f:1f 12g:1f 12l:1f',
+  'shubah/427':
+      '1383/wnanq 6:2e 7:2e 8:2e 9:2e b:2e 15:2e 42:31 g2:3e g3:3e g8:3e m8:i rd:5 vo:i vp:i zl:1w zm:1w',
+  'shubah/428':
+      '1205/m0n8w 1p:2f 1t:2l 1u:2l 6z:2s 9l:2s bc:2x gj:r i8:9 i9:9 jg:14 jh:14 lr:f ls:f nv:1e q9:s qa:s qf:f qg:f rd:9 re:9 rm:1q ul:1r wa:s wb:s x4:1m',
+  'shubah/429':
+      '1373/x25cr 4e:32 4f:32 4j:2j 5k:23 60:2e 7w:3j 7x:3j 7y:3j xv:18 10e:1s',
+  'shubah/430':
+      '1358/tc99b 1:36 5:36 i:37 y:36 ic:16 jk:v tg:t th:t tr:o u2:13 va:f vc:f',
+  'shubah/431':
+      '1290/ria0s 4k:2w 4p:2w 8l:2w 8v:2w b9:2w ba:2w bn:3f bx:3g cd:2w ce:2w e1:32 g1:12 gi:r gj:q gk:q gp:z gr:q hw:i hx:i hy:i i4:9 ii:1q ku:n lc:n ld:n m0:p m4:o m6:o ma:p md:p me:p mf:p mz:k n0:k n4:k n5:k np:g nq:g nr:g qu:r qv:r sh:1s si:1s su:n te:p tk:o tl:o tp:o tr:o ts:o tt:o wb:1p xx:11',
+  'shubah/432':
+      '1378/ugngy 1n:34 1o:34 6v:2p 6w:2p b7:39 bn:24 br:3b bu:3o bv:3o by:3k c8:3k cm:3k t6:b t7:b t9:1j td:1j tl:b tm:b wt:1o wu:1o',
+  'shubah/433':
+      '1442/zav5o h:2p 1p:2q 2r:2t 3b:3e ak:40 c9:3m ca:3m dj:3y ey:39 fr:3p gd:3b gw:3r gx:3r gy:3r kv:w pi:r rv:k sh:12 wu:j wv:j',
+  'shubah/434':
+      '1291/oue0j 9:20 a:20 2h:30 41:20 4w:1z 6b:2s 76:3f 84:31 85:31 8m:30 8n:30 cr:31 h0:15 k4:e l2:c n7:l oq:l pr:u ps:u qc:1z qd:1z rh:1f rz:1r s6:1q s8:1q u2:1b u3:1b y7:1e ym:1o',
+  'shubah/435':
+      '1509/3blfy 25:2e 47:2l 60:34 b7:3z dh:38 go:3m gp:3m gy:3p h1:3p i9:1x m9:a nn:y np:16 nq:16 nr:16 oa:1o ob:1o u9:g v0:n xt:1g xu:1g xw:1g xx:1g ye:1g 10a:u 10c:u 159:1d 15a:1d 15e:1t 15f:1t',
+  'shubah/436':
+      '1314/qldwt 4i:2p 6m:2g 81:21 8p:38 8w:34 9u:34 9v:34 9w:34 9x:34 ae:3h bn:3c ck:3c gt:37 gw:13 gx:13 h3:13 iw:z jf:d m1:a mi:a qn:b qo:b qp:b rg:a rh:a s3:a s4:a s5:a tv:r u0:1t u1:1t v3:i',
+  'shubah/437':
+      '1367/uho9a 42:39 7g:2x 7m:2q 7n:2q 7o:2q 7p:2q 7x:2q e7:3i gy:3c gz:3c ja:13 jb:13 jy:u kd:1c oh:5 oi:5 tb:5 tc:5 uv:l uw:l vi:1n',
+  'shubah/438':
+      '1294/pnua7 1n:2p 1y:2p 6l:2o 6v:2v 6w:2v 71:3f 72:3f 73:3f 7o:3e 7p:3e 7q:3e 7s:3g 9a:2o cf:34 cx:2p g8:k gr:14 hw:1c ja:s jb:s jo:m k6:s l4:k l5:k uf:17 wr:1a ws:1a x4:1a xb:1a xm:1a xn:1a xt:1a xu:1a xx:1b y4:1b y5:1b zq:19',
+  'shubah/439':
+      '1488/3rlj4 d:43 53:2w a7:3m az:42 b0:42 b2:42 bk:3p ew:2v ex:2v f2:2v jc:3r jj:3r kl:2r lj:10 lk:10 mf:10 nt:f nu:f q2:l qa:c qi:f s9:c te:c tf:c tq:h u1:m uk:f 13d:k 13k:k 13l:k',
+  'shubah/440':
+      '1158/gk3an 34:2w 50:25 5k:2y 67:1y 6t:2k a8:24 d3:1m dd:1c df:1m dg:1c et:z ev:z ew:z f1:14 f2:14',
+  'shubah/441':
+      '1291/2njqw 1c:1c 1d:1c 4z:1g 58:1g 59:1g 5r:1e at:1g au:1g hq:3i lo:2y nc:26 nl:2q vr:30',
+  'shubah/442':
+      '1277/qjuda 3s:33 4k:2c 74:2e 7l:2d 7m:2d 7s:2d 8g:3h 8o:3h e8:2c e9:2c es:28 et:28 f3:28 hb:1m lr:d mz:1s p9:1i pa:1i pc:1i tj:1r wt:22 x3:1h x4:1h x6:1h y0:23',
+  'shubah/443':
+      '1347/uu94o e:2n l:3b 1u:34 1z:34 20:34 21:34 2j:2n 3p:3j 68:3d 6e:3d 8o:3s d4:2n gk:2n w1:1p yo:1k yp:1k',
+  'shubah/444':
+      '1291/p1snl 2n:30 3x:33 3y:33 4b:2z 4i:2z iz:z mn:u nj:n oa:n og:11 oj:n q2:1f q3:1f qx:r s4:o s5:o sn:o',
+  'shubah/445':
+      '1211/m8e3c j:24 3u:22 5s:38 6n:38 73:2u 74:2u 7a:39 7b:39 7d:2u 9y:2a d5:1h ew:h fp:m q6:t vm:1q vn:1q vo:1q x9:t',
+  'shubah/446':
+      '1464/uc70r 2b:2k 35:1m 4d:1l 5i:1t bq:28 br:28 c0:28 m2:b pl:2 qi:p qv:g r2:2 r5:g r8:7 ra:2 zb:b zc:b 10a:t 10v:t 11p:7 11x:13 12d:13 12e:13 13p:x',
+  'shubah/447':
+      '1365/vo9x8 87:3j f9:2x r7:t 10p:1d',
+  'shubah/448':
+      '1284/pwgbx 3p:30 41:2g 4c:30 4d:30 6t:2q dw:3b mg:8 mh:8 mk:8 wd:1i',
+  'shubah/449':
+      '1348/tccv2 2:2q 3:2q 6:2r 7:2r 8:2r a:2r x:2i y:2i 11:2i 1l:2q 29:2o 30:2q 3b:3a 3c:3a 3d:3a 3e:3a bk:3m ce:3q cf:3q ci:3q cj:3q cn:3p do:3k j1:1f j2:1f j5:1f n5:r n6:r ph:7 pi:7 pj:7 qu:r qw:r su:r',
+  'shubah/450':
+      '1191/je0p5 1k:22 1l:22 1n:22 2c:22 2y:22 3x:22 5j:2x 5k:2x 5l:2x 67:2u 68:2u 73:2v 74:2v 76:2w 78:2w 7i:2v 8f:21 8g:21 au:21 av:21 b1:22 b2:22 dw:h dx:h em:h i6:9 i8:9 q7:p q8:p wq:p wr:p',
+  'shubah/451':
+      '1269/n2miw 38:1t 3r:2o 3s:2o 3t:2o 6p:1z hq:t hr:11 hs:11 j5:u j8:u na:u qk:9 ql:9 qo:9 qv:a r7:y r8:y u5:y vf:t vg:t x9:9 yf:a yg:a yl:11 yt:a yu:a yx:a yy:a z0:a',
+  'shubah/452':
+      '1241/n9v7p c:2s 2m:2s 2n:2s 2w:23 v0:1t vq:1t vr:1t',
+  'shubah/453':
+      '1417/v64mh a:28 b:28 23:26 24:27 2i:26 90:29 9h:29 9i:29 bp:28 cl:27 cm:27 hf:35 ot:8 ps:s pt:s pu:s 12y:19 12z:19',
+  'shubah/454':
+      '1446/z6dzr 2z:2w 31:2v 3f:2t 3g:2t 3h:2u 4j:2w 4u:2w 5y:29 76:36 82:3g d8:2t d9:2t ej:2v ek:2v in:2t it:2t j9:2u so:s sp:s sv:j yo:1r 10s:s',
+  'shubah/455':
+      '1424/witjw o:3s p:3p 2g:2h 4b:2c a5:2h r3:c vc:o vd:o vj:o vx:r wl:1r wm:1r wn:1r',
+  'shubah/456':
+      '1428/vnff9 5:1u 1s:1z c5:38 c6:38 c7:38 kv:b ve:1o vf:1o vg:1o 11h:17 133:y 135:y',
+  'shubah/457':
+      '1426/101vi 6:26 7:26 8:26 a:26 13:30 2n:3k 2t:3k 2u:40 31:3l 32:3l 4l:3h 5a:3w 5b:3w 5c:3w 5p:25 60:2j 61:2j 67:2j 68:2j bd:2b dd:3v de:3v df:3v ed:40 ee:40 ez:42 fx:3k g3:39 g4:39 g9:39 ga:39 gb:39 gc:39 hj:3l hm:3l ho:3l hp:3l pa:s rj:y rn:y ro:y uu:18 v2:1f v8:1h 100:1m 10f:1z 12d:z 12e:z 12i:z 137:20 13a:13 13b:13 13d:13 13e:13',
+  'shubah/458':
+      '1216/k06r8 6p:2i 6q:2i 6r:2i g5:1d j1:1 j2:1 j5:2 j6:2 j7:2 j8:2 ja:2 jb:0 jd:0 je:1 jf:1 ji:1 jl:1 jm:1 jn:1 k8:2 k9:2 ko:n q9:1c qa:1c ql:1c t5:g uc:1e uf:1e uh:1e ui:1e v3:1e v4:1e vh:1g vi:1f vl:1f vm:1f x1:1d x2:1d',
+  'shubah/459':
+      '1465/2xv65 28:34 4e:34 4f:34 7f:3s 7p:3s 7q:3s 8i:3v c2:3f c3:3f gn:3c gr:3e hj:3v hk:3v hl:3v hm:3v k1:1d k2:1d kg:1d kh:1d kl:1d l1:t ny:15 nz:15 o0:15 o2:x o7:15 o8:15 p0:d pg:1d rc:e t1:1i t2:1i tw:h tx:h x6:1y x7:1y xl:1g zt:1i',
+  'shubah/460':
+      '1546/7kri6 i:44 j:44 1a:3o 1f:3o 2c:3o 2q:2d 2r:2d 34:2c 35:2c bh:3x bn:3n bo:3n br:3n bs:3n bt:3n bu:3n cg:3h ch:3h cq:3s cs:3n ct:3n da:3h jg:3m jh:3m jl:3m jr:3o js:3o ju:3o k7:3o kh:3o mk:10 ml:10 n2:10 n3:10 nu:z of:16 og:16 p1:16 v6:9 v7:9 v9:9 va:9 vr:a vs:a vt:a 11l:1k 11s:1k 12j:11',
+  'shubah/461':
+      '1373/vxhr8 6q:21 b9:3b ba:3b dm:2w px:u rm:1k s3:1k s4:1k ta:13 tk:13 v2:1k v3:1k w6:1a wu:1a zf:18 10w:g 10x:g 11h:1p 11i:1p 11k:1p',
+  'shubah/462':
+      '1230/mj805 4:34 5:34 1h:2n 1r:2l 48:2m 6f:2u 6g:2u 6m:2n 6p:2e es:r ip:r iu:1s iz:1s j0:1s jp:a jt:1a nq:k nr:k ns:r pi:13 xl:1c',
+  'shubah/463':
+      '1273/pmoh0 a:23 28:2u 5t:29 7v:26 b0:3k g5:t gf:16 os:r ot:r q1:1p qm:z qr:z qx:h vh:12 x0:1q xi:d y5:10',
+  'shubah/464':
+      '1311/ssjxa 4s:2g 4t:2g 5y:2g 5z:2g eh:32 m5:e m6:e m8:m o2:n o3:n yz:p',
+  'shubah/465':
+      '1245/obxpy 5:2u 6:2u 7:2u 8:2u 1g:27 4i:27 4k:27 4t:27 4u:27 6g:2f 6l:2m 70:2m 71:2m 7s:2n 80:2o 81:2o 87:2o 88:2o bw:2d co:37 cq:2c dv:37 p5:u p6:u pd:u ph:12 pi:12 pj:12 pk:12 vn:13 vq:13 wc:14 xc:u ye:21 yf:21',
+  'shubah/466':
+      '1319/rmc64 60:27 61:27 62:27 ba:3f bb:3f c6:34 c7:3a ck:39 cl:39 d3:3f d4:3f fl:3d fm:3d fw:2n k9:h ka:h m0:9 m7:9 m8:9 rl:a sr:e wi:d wj:d wk:d wv:1o',
+  'shubah/467':
+      '1203/i7du4 0:2h 1:2h 3:2h d:2h 30:2m 31:2m 3g:2l f0:1q f1:1q fp:1w fq:1w gm:1w ht:1c hu:1c jt:5 ju:5 lo:10 n4:1n n5:1n pb:1l qh:1q t8:18 va:1o vb:1o w3:5',
+  'shubah/468':
+      '1273/nfdnk ar:2s ax:3c jo:6 jp:6 jx:e k8:e kj:6 l5:5 li:4 lj:4 m1:d nl:4 ny:5 nz:5 ol:a vy:1h wz:n x0:n',
+  'shubah/469':
+      '1294/qhkyq 7p:2z 7q:2z 7s:2n 8t:30 9h:2z 9k:2z b5:2z b6:2o du:2f e1:2v er:2f fn:10 fy:10 iy:c iz:c kn:c mw:28 sb:11 w4:1t xx:1l yv:1w yw:1w z5:1w',
+  'shubah/470':
+      '1300/sx00y 7a:34 7v:2f 8o:2g gt:c i9:15 k7:u lb:d lg:k mx:r p1:k u5:13 w4:1d w5:1d xk:28 zn:24 zy:24 zz:24',
+  'shubah/471':
+      '1203/nucs8 1v:2r 1w:2r 3a:3c 3b:3c 3p:38 4o:2r 5b:2a 6z:2s 71:2s 72:2s as:3d cz:39 d0:39 iy:11 iz:11 ke:o x6:1g',
+  'shubah/472':
+      '1223/n8l9y c:21 e:21 f:21 1e:2f 20:20 21:20 22:20 8n:3f 96:2e 97:2e bl:2q dw:2e en:c eo:c n4:j oe:1g p4:7 qg:1q qh:1q qr:10 qs:10 qw:10 qx:10',
+  'shubah/473':
+      '1159/hy756 1o:2e 1y:1x 2g:21 3v:2x 5a:2x 5i:2x 5j:2x 5k:2x 8x:2e 8y:2e fm:9 fn:9 fo:9 fp:9 gr:1b gs:1b oz:17 qd:1b qe:1b qz:1b r0:1b vr:17 w1:17',
+  'shubah/474':
+      '1160/jumy7 1j:20 1k:20 1l:20 1m:20 1o:20 1p:20 34:27 5t:36 ag:37 ah:37 ai:35 aj:35 ft:1i h5:9 h6:9 jd:9 k0:k nu:8 rv:1g te:1e tf:1d ti:1d tp:1d v1:1h',
+  'shubah/475':
+      '1280/pzpba 5a:2u 5c:2u 5d:2u 78:2m 7d:2w 7e:2w 7f:2w bf:3g d2:3i fx:1s i6:c i9:c o4:q rg:o rh:o vr:w w0:v w1:v w2:v xf:1m xg:1m',
+  'shubah/476':
+      '1257/prqj0 7m:3f h0:b jt:5 mp:i mw:d my:d mz:d n0:d nx:k t1:1q t2:1q t8:1q t9:1q wq:1g xp:h',
+  'shubah/477':
+      '1298/lisna 3i:2t 4c:2k 4h:2m 54:2d 7q:2d 9k:2n d6:2t d7:2t i3:4 i4:4 o4:3 o5:3 o6:3 r0:4 r7:m rm:n s5:19 wo:m x9:1d xa:1d xd:w xp:16 xt:1d y1:m y2:m',
+  'shubah/478':
+      '1461/5r4k ee:2y i3:3l v4:10 vi:12 zp:13 zq:13 zr:13 11q:1q 11r:1q 14a:20 14b:20 14j:20',
+  'shubah/479':
+      '1410/x0q04 3d:25 ce:35 kr:a mu:t mv:t n2:t oa:2 vl:20 vm:20 yf:s 12r:16',
+  'shubah/480':
+      '1269/obwae 3s:2e 7z:39 cg:2l ec:2u f5:1m gv:k h3:p h4:p i6:k i7:k sd:1r uf:p ur:k wn:1t wo:1t xr:p xs:p',
+  'shubah/481':
+      '1414/4kjk u:2r 17:2o 18:2o 19:2o 1a:2o 1c:2o 2u:2u 2y:2u 98:34 99:34 ae:2v d0:3x d1:3x d4:3x fe:40 g3:37 ml:b mr:b mz:a nx:c nz:b rm:d rt:a rw:a to:19 tq:b wr:b wu:c wv:c ww:c wx:b x2:d yf:h yk:h za:b zb:a zc:a',
+  'shubah/482':
+      '1320/uosva i:33 k:2q 3z:2v 76:3f 77:3f 78:3f 79:3f 7a:3f 8s:3x 8x:3u 95:3u 96:3u 9l:2z a9:32 aq:2z b4:3v ba:3a cc:3e dy:3x he:d hf:d mm:1w mo:1w o9:p ob:g py:i pz:i q3:i td:m ux:y uy:y uz:y',
+  'shubah/483':
+      '1280/mot71 3r:2v 5m:27 5n:27 c6:2q c7:2q dq:3g dr:3g j3:1g k2:1g vc:13 vd:13 yf:13 zd:z',
+  'shubah/484':
+      '1374/u7amk 1v:2r 30:2w 31:2w 6e:2w 6f:2w 9b:2g 9q:2k 9r:2k ah:33 ay:3k b7:3g b8:3g b9:3g bu:39 bz:39 c0:39 de:3n em:37 fe:2t ff:2t iq:2 ir:2 o2:f pi:m pj:m pn:m ud:l uf:l ug:l x7:1b x8:1b x9:1b xe:1i 11h:1e 11x:2',
+  'shubah/485':
+      '1268/oqnot 1u:34 25:3a 5b:33 8i:3f 8j:3f 8n:3f e6:33 e7:33 h7:1q i3:z lm:c lq:c nu:c se:15 st:15 su:15 sv:15 sw:15 w6:1h y9:1d',
+  'shubah/486':
+      '1451/8zcq 24:2i 2e:39 2p:3j 2q:3k 2r:3j 32:3k 33:3k 50:31 51:31 53:2v 54:2v 5a:31 5x:30 5y:30 66:30 69:2v 7e:2f 7j:2f 7s:2l 7t:2l 9h:2l bj:2h dm:3r dt:3r du:3r f6:3r ik:2d jg:2d p5:n pk:e qz:h wn:14 wo:14 wp:14 yg:y 13r:h 13s:h',
+  'shubah/487':
+      '1484/3a9qi e:3x 7c:1z 8g:3a 8m:3v 8q:3i du:37 f3:2r f4:2r fe:2g ff:2g km:2g kn:2g ko:2g kw:2g m1:h mc:h mj:h pg:i ph:i pp:h pv:1g r0:f r9:g rc:g rd:f ru:i sr:f ss:f sx:h sy:g sz:g t0:g t4:i t5:i t6:i t7:i tc:h td:h vd:e vg:e vh:e vi:e vm:d vo:d yb:u yc:u 130:i',
+  'shubah/488':
+      '1349/uk4z6 e:2f 7o:3o 7p:3o ca:3m cu:3r dg:3r dq:3f dv:3i hd:1e k5:11 lv:i ny:b p7:f r9:21 ra:21 rb:21 rc:21 rd:21 t8:16 tq:16 xx:1m zl:29 106:1r 10f:1h 10g:1x 10i:z 10j:z 10k:z 10l:z 10v:z',
+  'shubah/489':
+      '1115/fhpjj 4c:2e 4d:2e 4e:2e 4f:2e 53:24 6g:1x bj:2a q8:10 q9:10 qd:10 sk:q u6:o',
+  'shubah/490':
+      '1322/s8e8h 36:3h 4d:2y 4e:2y 4f:2y 6i:29 6j:29 6l:29 6m:29 73:29 e8:2y k8:e oe:e of:e rh:t rk:t rp:t',
+  'shubah/491':
+      '1412/wotm3 19:2s 1a:2s 41:32 44:32 45:32 46:32 47:32 4f:2s 5p:2f an:2t ao:2t em:3c en:3c h4:2z i2:3e jo:s jp:s my:1a mz:1a n0:1a nb:18 pt:g pu:g s3:18 tf:w',
+  'shubah/492':
+      '1306/pu7xf 3n:2a 6d:2s al:36 gr:c gs:c gt:c ie:d if:d ii:d kv:b kw:b l4:v l9:v la:v lh:w ll:w lm:w mh:b mi:b nc:x oj:x',
+  'shubah/493':
+      '1277/qric4 1n:2g 1t:28 4e:2e 93:3a bo:2w cj:34 qh:16 wh:1a y2:11',
+  'shubah/494':
+      '1313/oynai bj:35 bk:35 br:37 hz:1n yt:1x 10b:1t',
+  'shubah/495':
+      '1388/uyeaj 41:39 56:26 59:26 5a:26 9z:28 a2:28 gd:27 ge:27 gk:27 gl:27 gx:1z he:3f hh:37 hi:37 jn:1o jo:1o jp:1o li:1q lj:1q lm:1q ln:1q n1:1o n2:1o n8:1o n9:1o pm:7 pn:7 ru:o yd:1m ye:1m yn:1e yu:1n yv:1n z9:1n 11k:1p 128:1p',
+  'shubah/496':
+      '1212/j3jb7 fb:1q pt:i r4:p rf:i',
+  'shubah/497':
+      '1371/u4cba 2x:2y g7:34 iv:7 kl:17 ko:17 l5:d qk:12 ql:12 so:16 vv:8 w3:1b 113:15 114:15 116:15 11x:17',
+  'shubah/498':
+      '1059/fgper 54:2d 57:2d 58:2d 59:2d 5w:2g 5x:2g 60:2g ad:16 c7:1s c8:1s ci:1s cl:1d cm:1d co:1d gj:4 gq:4 gr:4 hm:a js:p jt:p jv:p jw:p kr:h l4:h l5:h ou:8 q9:1p rw:16 sq:17',
+  'shubah/499':
+      '1502/z9gqf 48:22 4j:2p 4k:2p 4l:2p 4r:2q 4s:27 6k:2h 7o:1y 83:2q 84:2q 98:3a 9t:39 9u:39 a0:39 a1:39 ah:1s cv:1t dr:1z fp:2w ib:3y ll:2q lm:2q ud:w 11w:1b 11z:1b 14p:1b 156:z',
+  'shubah/500':
+      '1339/sc366 9:1u 29:20 3u:27 8i:3c ab:1z dt:2c p7:o p8:o pe:o ph:o q7:k rl:n s6:o sr:1j ts:s u8:1o vg:18 zm:n 104:n',
+  'shubah/501':
+      '1566/bbufn 1h:44 4w:30 51:2k 5q:2b 5u:2c 5v:2c 5w:2e 64:21 68:2k 9f:2b n5:2c o0:n vw:m yd:d yg:d yh:d 10g:13 11a:1q 11b:1q 11o:15 12k:r 13e:1q 13f:1q 13t:1e 16l:14 16m:14 16q:1r',
+  'shubah/502':
+      '1303/nwk29 4y:3b 5n:38 7m:2y 8f:2u 8l:2u 8v:2t 9l:2p a4:2n bb:2j bi:2i cm:2e eu:25 ev:25 gn:20 h7:1y j3:1r j7:1r j8:1r l1:1j l2:1j l3:1j r8:y rf:y rk:x rl:x ro:x rp:x rq:x rr:x ru:x s1:w s2:w s3:w s4:w sa:w sk:v sl:v ys:6',
+  'shubah/503':
+      '1481/58lqn 4l:3c 94:41 9d:42 9e:42 9f:42 9m:41 9q:41 b9:3c oc:f om:22 on:1o pb:7 pj:2h pk:2h vc:18 vd:18 ws:p xc:y yy:1o yz:1o z9:10 za:10 zb:10 zc:10',
+  'shubah/504':
+      '1494/225ho 20:3r 2g:3l 38:1y 3f:1y 4e:34 4h:34 4i:34 4z:34 50:34 5k:2x cf:30 ck:31 dd:35 eq:30 f2:3i f3:3i fo:35 fp:35 fq:35 fr:35 fs:35 gv:31 gw:31 i0:30 i1:30 i6:30 i7:30 j2:31 j4:31 j6:2p j8:31 j9:31 jd:31 je:30 jr:31 ke:34 ln:35 lo:35 lr:35 lx:35 ly:35 m4:35 me:34 mg:34 mh:34 mi:34 mj:34 mk:34 mo:1l mp:1l mu:a og:q ol:m oq:m oy:l pd:15 ps:15 py:l q0:v u7:12 us:o v6:p wk:9 xy:17 z0:o z1:o z2:1y z3:1y z5:n zk:n 10q:9 10r:9 10z:a 110:a 11a:1o 12a:n 12t:19 12u:19 12z:1u 130:1u 14f:m 15f:w',
+  'shubah/505':
+      '1420/z9lxc 5p:2v 8h:3t c1:33 c2:33 ch:33 d1:2x ga:3f h5:3t hn:3q ho:3q k2:18 qq:12 w5:16 xl:12 zi:1s zo:1s 10j:1s 11f:24',
+  'shubah/506':
+      '1309/sfx7v 28:2l 62:35 7z:35 80:35 9t:3i b8:3f br:3m bt:3m ci:3f cj:3f d1:3d d4:3d dd:3p ef:3e eg:3e en:3e ez:3d f0:3a fr:3c fs:3c gn:s nw:b nx:b o8:1z pu:b uw:1e wi:1t wj:1t wo:23 wp:23 wr:23 x7:1s x9:1s xg:1s xh:1s xs:1s yf:21 zf:1v',
+  'shubah/507':
+      '1604/3p4mw 1v:3d 2z:3l 3b:3l 3h:22 k9:2i mo:2i mp:2i nx:1r ny:1r o9:1d oa:1d p5:1d p6:1d x4:d ym:1a 135:12 136:s 13n:1r 15v:1f',
+  'shubah/508':
+      '1632/ce29l di:1z dj:1z e4:2a e8:20 em:2b ep:2b gm:3k ky:3l kz:3l l0:3l n8:2q r2:1r rc:22 rd:22 re:22 tb:c vr:1u wm:f wy:u xi:v xu:1h xv:1h 12h:b 13t:1z 146:1z 14c:1j 14e:1o 173:h 17a:1j 182:1x',
+  'shubah/509':
+      '1348/qi59f 32:3d bb:35 gg:2s k0:o mw:e su:l xp:12 y9:17',
+  'shubah/510':
+      '1415/uifz6 6c:24 6d:24 9x:2n bo:2y bp:2y bq:2y dn:2n f7:37 fk:38 fv:38 ux:h v2:h v3:h xd:j 11s:1g',
+  'shubah/511':
+      '1264/kgyf6 4e:1t 4f:1t 4i:1t 4k:28 4l:28 5z:1s 60:1s 6z:1s 9d:2e 9j:2s a9:2s aa:2s am:2s au:2p av:2p aw:2p bk:2p bq:2s br:2s c5:2v c9:2p d9:26 ek:2e el:2e eo:2o eu:2o ev:2o lu:f lv:f',
+  'shubah/512':
+      '1345/ucad6 5:1x 4c:2m 4d:2m 4e:2w 4f:2w 6t:3i 6u:3i 7b:3c 8x:3q ab:2w b9:2m dk:33 em:35 en:35 hp:2s ht:2s l9:1v la:1v lq:1v oj:h re:f sp:1x tm:1x uh:1w ul:1w um:1w ut:1w uu:1w uv:1w wn:1v wo:1v wv:1y y1:1y y7:1y 10o:1y',
+  'shubah/513':
+      '1360/ukwwp 3y:24 4m:24 4p:24 5q:2d 6b:3n 6c:3n 6d:3n 6u:3m 9j:3j h1:39 in:c io:c ip:c j6:y j7:y jt:u k2:u k3:u lw:r lz:y m0:y m3:m me:y mg:y mm:p mt:y qs:c sd:i se:i sx:y t2:x t3:x t5:x v0:v vi:1k w5:v w9:v wn:k xe:1k xs:1c y6:13 yc:13 yd:13 ye:13 yf:13 yq:1i zf:1f 108:w 10o:1o 10w:w 10x:w 11b:w 11i:w 11j:w',
+  'shubah/514':
+      '1327/rh5pr 3l:27 4m:29 b2:3b gb:1i hs:18 ht:18 io:10 mz:1b qr:c r5:1e ra:1b rb:1b s2:15 s9:1e sz:u t8:12 tk:r u3:u wj:s wm:1a wn:1a wv:19 ww:19 wx:19 wz:1a x3:1a xw:1b y5:19 y9:1k yh:19 zi:1a zj:1a',
+  'shubah/515':
+      '1368/oba1o 2d:29 4r:2r 5g:2q 5h:2q 5p:2y bt:34 dj:34 dk:34 fp:2m hg:w po:l pq:w q5:m qe:w qp:k qq:k tb:k tc:k tv:1a u4:r ua:r vb:h vc:h wc:17 wd:17 we:17 wl:17 xm:b',
+  'shubah/516':
+      '1566/5cx03 7:3o f:3o 14:3w 15:3w 58:2h ev:2o gg:23 ly:2n mb:2n mc:2n nr:12 xy:1k xz:1k y2:1k y3:1k ye:1e yf:1e 12a:1i 12b:1i 15b:1y',
+  'shubah/517':
+      '1482/11r8y l:2h 7j:2l 7k:2l 8z:39 by:37 bz:37 cb:2z cc:2z cd:2z fi:3c fj:3c gx:37 od:k un:12 z4:x z6:x za:11 zb:11 119:1s 11a:1s 12i:11 14j:12 14k:12',
+  'shubah/518':
+      '1290/mpdvd 3p:2h 3q:2h 3y:2h 7d:2p 7w:2m bh:1u ig:1k m5:1j s1:1j',
+  'shubah/519':
+      '1430/23qav y:41 kc:2p ko:x kp:x lv:q mm:d oo:d op:d rg:a uz:a x6:q x8:1n xv:17 127:q',
+  'shubah/520':
+      '1198/luppw a:2h s:2h 6z:2x mo:1k mr:14 ms:14 r8:22',
+  'shubah/521':
+      '1446/zufzt o:2g 16:24 17:24 1a:24 1b:24 1u:1z 38:25 39:25 3a:25 5x:2m 7c:3g 7d:3g cp:2g f8:2v fs:3g ft:30 fw:30 fx:30 hr:3q hs:3q ix:3q iy:3q k1:2w kl:u lz:c m0:c ms:a sq:5 tl:g 11j:c 11s:1z 11t:1z 125:v 12j:1r 12k:1r 12p:1r 12q:1r',
+  'shubah/522':
+      '1451/fjwt 1t:2v 1u:2v c2:3f j8:3e jw:p jx:p sg:p sh:p t3:1a u2:d',
+  'shubah/523':
+      '1214/jo7aa z:2a 1z:2a 26:2a 27:2a 2c:32 2k:29 2m:29 2p:29 a6:2k a8:2k a9:2k di:1b dj:1b dx:1b f9:x fl:x gv:1p km:w kr:w kt:w ku:w o0:b pe:12 qi:15 qn:15 t5:v tc:v td:v u9:13',
+  'shubah/524':
+      '1395/tt78y 89:20 aq:3m ar:3m as:3m ec:29 jn:1m ka:1n o7:c o8:c o9:c sa:s sg:s 12h:1h',
+  'shubah/525':
+      '1367/uefp4 4j:1z o7:6 ql:g qv:a qy:a r9:c u0:1i u1:1i wp:1y xv:1a 10f:1d 10r:1b',
+  'shubah/526':
+      '1365/uohho r:2d 1e:2e 5b:2i 8b:3l ak:2d g2:2d jt:g km:o 106:z 10k:z',
+  'shubah/527':
+      '1468/4bnu4 3b:3a 3c:3a 3q:3a 4u:2j 7x:3e a2:21 aq:2m ar:2m c3:2l c4:2l ed:2j ee:2j o3:1p ps:2 pw:2 px:2 qc:4 qd:4 qe:4 qf:4 qg:4 qq:3 qr:3 qs:3 qv:3 qx:3 qy:3 r1:3 13x:1x 13y:1x 14e:18',
+  'shubah/528':
+      '1290/mtwpj 8:2e 56:2v 59:2v 5a:2v 5k:2u 5r:2u 8k:2o 8l:2o 8m:22 9e:20 9f:20 9k:20 9l:20 ae:21 af:21 ag:21 ap:22 aq:22 te:v to:w v3:1b',
+  'shubah/529':
+      '1426/wfbjm 7t:2v 80:21 go:2k ib:34 q5:y zn:10 zo:10 zr:11 zs:1b 11q:1c 124:10 125:10',
+  'shubah/530':
+      '1442/xld5u m:37 1k:27 9d:2e ae:30 af:30 fn:39 fo:39 fp:39 fq:39 im:36 n6:4 10w:15',
+  'shubah/531':
+      '1146/eut5f 0:1x 1:1x 2:1x 49:1u 4a:1u 4b:1u 4c:1u 66:26 re:15 ri:15',
+  'shubah/532':
+      '1390/tr0qy 43:1w bx:2t j4:28 tx:1 ty:1 u3:1 uc:1f wo:1d',
+  'shubah/533':
+      '1327/48qhd 4u:1k 4v:1k 5f:1k 9o:1i 9z:1j a0:1j a4:1j at:1g au:1g ay:1g az:1g b3:1g b4:1g b5:1g u3:1t uc:1t ud:1t',
+  'shubah/534':
+      '1127/dgxia v:2c w:2c x:2c z:23 10:23 14:23 15:23 1v:29 26:29 27:29 8d:27 d1:14 e6:12 e8:12 ea:12 ev:11 f2:13 f3:13 fc:14 fd:14 mi:13 ox:s pk:2 r6:11 r9:11 tg:10 th:10 tm:10',
+  'shubah/535':
+      '1326/561kd 3j:o av:15 bg:15 bh:15 j9:22 jr:38 m4:2g n5:2b n6:2b q4:24 q5:24 q7:24 u7:38 uf:38 ug:38',
+  'shubah/536':
+      '1390/taemq 58:1z 9o:2t ac:38 ad:38 ap:38 aq:38',
+  'shubah/537':
+      '1254/m39aq 4k:2l 4l:2l 4m:2l 4n:2l 5y:2p 62:2p 63:2p 8p:2i 8q:2i 8r:2i 96:2h 97:2h 99:2h 9d:2i 9e:2i 9m:2j 9n:2j cg:2i ch:2i cl:2k cm:2k cn:2k d4:2j in:y jp:1d jq:1d jr:1 js:1 nn:4 qu:1s qv:1s r2:1s r3:1s v4:1d we:1a ym:r',
+  'shubah/538':
+      '1535/7elj0 t:46 u:46 1i:2u 2k:2u 5f:2o 9f:2o 9j:3a am:38 az:2u b2:35 b3:35 b8:35 ep:3y ho:3j hy:3g jv:3k k8:2g kj:3f kk:3f mb:12 mc:12 mj:12 mm:14 mw:13 mz:13 n0:13 sg:g sh:g sl:g sm:g t8:b t9:b ti:b tj:b uj:1x uk:1x vf:16 vg:16 vj:16 vk:16 vm:16 wx:1y xx:15 y5:15 y6:15 y9:13 ya:13 ye:13 yf:13 zd:v 135:14 136:14',
+  'shubah/539':
+      '1554/2k3s6 2m:27 3a:2b 3b:2b 5x:2b 7c:1v g3:29 g4:29 g5:29 g8:29 hb:3i hc:3i hd:3i he:3i li:3r lj:3r n1:8 p0:3 p1:3 px:3 sl:8 tm:1s ua:v wb:1g wc:1g 15b:10',
+  'shubah/540':
+      '1452/ue886 k:1t 10:1s 18:1r 1a:1r 1i:1s 1j:1s 1o:1t 2f:1u 2g:1t 2t:1u 47:2h 48:2h 4e:2h 4f:2h 4m:27 4n:27 4y:1r 5c:2l 5j:1x 5k:1x 7g:38 7h:38 7u:3g 7v:3g 7y:3g 7z:3g 9x:2s a2:2r a7:2k ad:2r b0:35 b1:35 b6:35 dp:2n ju:1u q0:1v q1:1v q4:1v qm:d uk:1u uz:w wy:h wz:h 10u:1r 13j:1g 13s:1g',
+  'shubah/541':
+      '1374/qt9q1 4:2y 6:35 25:2y 3j:26 49:2j 5g:24 62:2k 63:2k 6l:2k 7b:2j 7r:22 9a:2j ei:2q eq:2q er:2q gp:3b hm:3b kj:1k n1:1m oq:1g or:1g rp:e sj:a 10v:1t 11a:1n 11k:1n',
+  'shubah/542':
+      '1336/pbari 2o:1z 47:21 4g:1s 6w:34 73:34 as:2t bv:2c bw:2c bx:2c bz:2c gk:35 hg:d hn:d w5:r w6:r yk:p yl:p',
+  'shubah/543':
+      '1573/cj6hx 19:40 42:3p 43:3p 44:3p 4r:2c 4s:2c 5d:2c 5e:2c 5n:3b 5o:3b 5p:3b 5r:3b 95:39 96:39 9a:39 9c:3b ab:3a as:3a at:3a b2:2u dd:38 do:38 dp:38 e7:2q fy:3c g7:3c g8:3c gh:3b gi:3b gj:3b gm:3b gn:3b n5:a n6:a og:t oq:1r or:1r os:u t9:g wp:1x 11g:a 13m:z 13n:z 13o:z 15l:27 15m:27 15z:2a',
+  'shubah/544':
+      '1605/yvknh 1m:25 2z:1c 3o:17 gz:a h8:a i2:a se:2z 11s:2m 11t:2m 13o:2n 153:31 154:31 15b:31 15s:2q 179:3f 17q:2o 17r:2o',
+  'shubah/545':
+      '1337/mxdq8 22:2n 2z:2h 30:2h 31:2h 3u:2c 4k:1t 8x:1r 8y:1r et:2s ez:1s gj:1s gl:1s hd:16 he:16 m0:7 pg:g qa:18 qf:18 qk:19 qw:11 s3:h sf:11 sr:1r ss:1r tj:15 tm:15 ud:s ue:s uf:s v0:l v1:l wx:1e wy:1e x6:1e x7:1e 105:1m 106:1m 10b:1m',
+  'shubah/546':
+      '1452/o94w 7:2a 37:2h 39:2h 4q:2g 4u:2g 78:3d 7r:2u 7s:2u 8p:3j 8u:3j aa:2g bf:2h gn:3g gs:2t gy:2t i4:3k i7:3k ja:3p jb:3p r7:w rf:18 rp:18',
+  'shubah/547':
+      '1367/t371g b:23 10:2k 14:2k 15:23 16:21 17:21 4c:25 79:2y 7a:2y 7b:2y 7c:2i 7u:3f 9y:2v ai:2s eh:2q f5:2q fd:2o fw:2o h6:31 ih:t ii:t ij:l ml:m qj:m qx:1g qy:1g qz:1g r0:1g r1:1g ry:10 ur:m vd:t wa:t wc:t wk:l z1:1q z2:1q',
+  'shubah/548':
+      '1269/mazg5 1w:25 1x:25 21:25 7u:24 7v:24 7y:24 9g:2t ic:1k jb:w w4:y',
+  'shubah/549':
+      '1562/zg20x 0:3p b:3o c:3o d:3o e:3m f:3q l:3r r:3r 1m:3r 1n:3q 1o:3r 1q:3q 1s:3t 1t:3t 1v:3r 1w:3t 1x:3t 1y:3r 27:3p 2a:3o 2b:3p 2c:3o 2d:3p 2e:3n 2f:3n 2g:3o 2h:3o 2l:3n 2s:3m 2u:3m 2x:3q 2y:3q 31:3q 32:3q 3z:37 4y:3h 4z:3h ad:25 b4:28 bp:3g c8:3g c9:3g h6:39 hu:2y j5:3h j6:3h kn:3f ks:3f lb:3q lc:3q mu:3f nv:14 o6:n oa:l ob:l oc:l pi:n q8:g q9:g qu:p r5:i rh:h rj:6 rk:h rl:6 rm:6 rn:h ro:h rq:h rs:i rt:i ru:7 rx:i s0:l sa:m sb:l sl:7 t6:h te:j ts:m u3:j u7:j vc:n vf:m vm:k vo:k w4:m w5:m x8:g xu:r yu:k yv:k zb:k zk:j zu:7 104:j 105:j 116:l 138:z 14g:l 14h:l 15q:h 179:10',
+  'shubah/550':
+      '1698/hendl 5q:2p 7u:37 8b:34 8c:34 9r:2b bo:2t bp:2t bq:2t c7:2o cr:2s e9:2o ge:2e gf:2e gg:2e jb:34 kf:34 no:37 t9:21 ta:21 tj:b tm:b tn:b wb:q we:q zb:s zc:s zn:p zw:r 171:p 192:u 19f:u 1al:p 1am:p',
+  'shubah/551':
+      '1267/ksajp 8:2y u:1s z:1q 10:1q 1w:1u 1x:1u 3n:2x 3p:26 4n:1v 4w:1s 4x:1s 64:1p 6l:1r 6m:1r 6q:1r 6w:1x 7s:1t 7u:1t 7v:1t 89:1r 8b:1q 8c:1q 8e:1q 8f:1q 8z:2g b5:2s fq:30 fr:30 ga:1p gb:1p hw:1v hx:1v m0:p p5:1s p6:1s pv:1u pw:1u rt:x ru:x u6:o wb:1s wc:1s wd:1s',
+  'shubah/552':
+      '1697/ilxdz 5v:3u 6f:45 6m:47 6n:47 6o:47 72:3u aa:26 dc:2d e3:2m ee:2e fd:2d fe:2d fv:2l ml:3v mm:3v mn:3v mq:3d pi:2e pj:2e rb:7 rn:24 ro:24 vh:q x3:k xr:e yf:6 14m:n 14n:n 16g:f 1a2:1q 1ad:1q 1aq:1n 1ar:1n 1as:1n 1at:1n',
+  'shubah/553':
+      '1308/mul2l 1g:27 1j:27 1k:27 28:2w 2c:2w 2d:2w 2e:2w 38:2w 39:2w 6i:29 8a:29 8i:29 8j:29 8y:28 8z:28 91:28 93:1t a2:2x a7:2v a9:2w aa:2w ab:2v ac:2v ag:2v ar:2w az:2u b0:2u b1:2u ep:2z eq:2z ho:1p lc:9 ld:9 lg:7 lh:7 m5:9 m6:9 mi:8 mj:8 na:a nb:a nf:a ng:a sg:1n si:1n sj:1n sx:14 sy:14 sz:14 v7:1a v9:1a vx:8 xk:7 xl:7 xq:1p',
+  'shubah/554':
+      '1433/s496l 4:2h 2n:30 2p:2z 3t:2z 3u:2z 3v:2z 8o:2s 8p:2s 8q:2s c0:2s d7:39 es:38 et:38 eu:38 uo:12 uv:11 vc:11 zj:q zk:q zt:q zu:q',
+  'shubah/555':
+      '1231/lmslf 17:1s 18:1s 60:2m 69:2l 79:28 7c:2b 7d:2b 9a:35 bg:2t bh:2w cm:2v du:28 dv:28 er:1s f7:1a f9:1a fa:1a fp:1 lf:17 lg:17 lh:17 lo:17 mh:i tk:1o u5:1u ua:1u ub:1u v4:1b vc:1b vd:1b vq:1o',
+  'shubah/556':
+      '1503/z8ev6 12:3m 1l:26 1m:26 1n:26 1o:26 33:2i 5d:32 6o:2g 96:2d aj:22 ak:22 b3:2d b8:2d ct:3f d1:3n d5:3f d6:3f hh:36 hy:2x id:2r jw:36 jx:36 kw:3k ll:15 ln:15 lo:15 lz:15 m0:15 m1:15 m2:15 m3:14 m4:14 sz:p x1:14 zz:y 100:y 101:y',
+  'shubah/557':
+      '1224/jznlt 1e:29 1f:29 1g:29 1u:29 3h:1u 3y:1w 41:1w 5x:1z 6n:1v 9h:2e 9i:2e k0:8 ly:t',
+  'shubah/558':
+      '1448/tztt9 e:3n f:3n z:2d 26:1x 3e:1p al:3n bm:2u by:2y bz:2y p0:b pe:b pf:b pg:b px:i r9:1d rx:2 s1:2 sc:k te:1h zf:1l',
+  'shubah/559':
+      '1566/6vbmv 2:42 2y:2a 7f:3b 7g:3b bp:2f bq:2f bt:2f bu:2f f6:2y f7:2y fa:2y fb:2y jn:3r jo:3r rz:i s4:i su:1j us:a vc:o vo:e wi:a wl:c wm:c xk:9 xr:9 105:n 106:n 108:v 109:v 14p:1m 15g:q',
+  'shubah/560':
+      '1404/rqv3m 97:1y 98:1y 9i:3f ak:1y al:1y am:3b an:3b b1:3b hv:1x hw:1x hx:1x 119:t',
+  'shubah/561':
+      '1264/nyu98 5y:33 67:33 9z:34 a0:34 a9:38 am:38 an:38 dj:32 dk:32 dm:32 dn:32 e3:34 e4:34 eh:33 ey:38 hc:r hd:r he:r j4:w l4:9 li:9 qa:k r9:13 ra:13 rp:1a tr:1g u9:1s ua:1s xl:1s y5:p yr:1h ys:1h yt:1h',
+  'shubah/562':
+      '1348/qo5of 1r:28 1s:28 2i:3l 2u:26 56:1o 57:1o 88:2a 9f:2a 9g:2a 9j:2a 9k:2a 9m:2a 9x:1w 9y:1w d8:3h df:3h dg:3h ij:17 jh:1s mz:2 rl:x vl:11 vr:o w6:1o z3:18 10j:j 10k:j 10m:j 10n:j',
+  'shubah/563':
+      '1481/4gd44 7:22 g:2o 1o:2p 1r:2p 1v:31 1w:30 2a:39 2f:2n 31:3b 32:3b 4p:2l 5w:2r 7z:3a 80:3a b1:3b b6:3a b7:3a c6:3c c7:3c cc:3c cd:3b ch:3d d8:3d d9:3c da:3c db:3c dc:3d dd:3d de:3d ga:3a gc:3c gd:3c gt:3d hc:3q ht:3b hy:39 i2:3a',
+  'shubah/564':
+      '1230/l0ubq 29:2u 5l:24 5v:24 5w:24 7g:2a 8u:3d 8v:3d 8w:3d 8x:3d 95:39 9l:39 b9:3a ba:3a be:3a bf:3a c7:39 dp:2v ds:2z fx:12 g7:1l gp:1n gq:1n gr:1m h4:1m h5:1m j9:5 ja:4 jb:4 jf:4 jg:4 jt:5 jx:5 ki:2 no:y np:y od:r',
+  'shubah/565':
+      '1488/2ar88 51:34 5c:27 7w:1y cv:3d dg:2r dl:3d kf:3s p5:1 p6:1 q0:4 rr:15 sa:7 sh:6 si:6 sp:6 t7:5 t8:5 uh:4 v0:5 v8:4 vf:1b vg:1b xe:7 xf:7 115:1p 130:1z',
+  'shubah/566':
+      '1361/r42zb 5h:27 5i:27 6e:1x 8w:2p b0:2r cn:36 dj:35 l5:3 l6:3 lv:1r lw:1r od:n of:n qp:v rw:y rx:y sg:y sh:y si:y sj:y sk:y sl:y 10e:1r 10f:1r',
+  'shubah/567':
+      '1546/pv3tg o4:2i o8:2i o9:2i q2:39 qh:2n qi:2x ri:3j rj:3j rp:2r xq:23 14h:31',
+  'shubah/568':
+      '1215/m85kv 45:2d 46:2d 73:2d jm:m mp:j mu:15 mv:15 nk:i ns:t nx:1u nz:1u o0:1u pa:j qg:i s3:15 sr:19 ts:j w5:n',
+  'shubah/569':
+      '1532/3n28a n:3v 13:3s 18:3s 2y:1x 3l:1x 48:1x 4f:1x 8r:3r 8s:3r 9x:3t 9y:3t 9z:3t a0:3t gi:31 i6:34 la:3d lb:3d op:1n sy:k xv:7 14i:1h',
+  'shubah/570':
+      '1354/ow6an 1:29 2:29 3:29 q:1v t:1v x:28 11:28 16:27 1c:26 1o:2r 3r:27 7j:26 8m:1w 95:29 96:29 9e:29 9l:27 9n:1t bq:39 hd:f i1:1m i7:11 l6:e m6:4 n7:l nb:d p3:o sz:s ut:n y9:1d z3:1e z4:1e z6:1e z8:1e 10e:1b',
+  'shubah/571':
+      '1389/wq487 1a:33 1k:33 1l:33 83:2e cf:3u lo:a lp:a ly:a m8:g m9:g ma:g md:g mz:16 oc:6 os:5 oz:7 pm:5 q3:5 q6:5 q8:f q9:f qp:n re:9 to:1f tz:1f u4:18 v6:f vs:7 vt:7 wa:6 wb:6 wc:5 y3:b ze:1v 121:1y',
+  'shubah/572':
+      '1305/pptg2 1:2o 5:2o 6:2o 4h:2z 4i:2z 5b:30 5o:2p 7r:24 fx:3a fy:3a fz:3a g0:3a rz:e s0:1r u4:6 v5:e ws:1c wt:1c',
+  'shubah/573':
+      '1370/vbnjw 74:2v b2:41 f7:3y gq:2t h3:2l jk:19 jl:19 nu:1',
+  'shubah/574':
+      '1300/nds9n 2u:2n 38:2s 3b:30 4t:2o 9b:39 9g:36 9h:36 dc:2z hd:g he:g in:g k8:e kd:1 ke:1 lw:3 lx:3 lz:3 m0:3 ow:f ox:f r2:g ui:1o uo:e up:e va:1 yl:f ym:f',
+  'shubah/575':
+      '1474/ygb93 28:2e 2a:2e 2s:3a 3p:2q 4w:3e dr:23 du:3m hn:3j ho:3j jx:13 mx:8 oi:8 oj:8 oq:9 or:9 ox:9 s9:l se:1f sj:1f t5:1g xu:o xv:o yh:h ym:1t 11r:1b 11s:1b 11t:1b 12n:21 12o:21',
+  'shubah/576':
+      '1446/3re0a 7:46 2y:28 3f:2n 4m:2j 58:25 ah:3b cs:32 e5:2g hv:2t n7:1a n8:1a ne:1a ny:g s3:g vp:1v wx:1v wy:1v wz:1v x0:1v 11o:1v 11p:1v 11y:1g 12k:z',
+  'shubah/577':
+      '1385/qo89i y:27 z:27 10:27 19:28 1a:28 2v:27 2w:27 32:28 33:28 4b:28 4c:28 4d:28 4e:28 4i:27 4m:28 b4:2o ij:3e k8:i ny:o ox:d r7:a yq:13',
+  'shubah/578':
+      '1318/qte9k 1y:1v 31:2h 8u:3d 9d:24 9u:1v ej:2s ht:b j1:z o9:5 ob:5 oc:5 oe:q ql:d ur:1t',
+  'shubah/579':
+      '1551/5s5gn 2o:2n 4p:27 6f:2n 6q:34 6s:29 6v:33 6w:33 9k:2d 9l:2d 9m:2d 9o:2m 9s:2k 9t:2k 9x:2k aa:2w ad:24 bb:2m bw:2m ea:32 eb:32 ec:32 fn:2z gd:2n gu:3n gx:3n gy:3n ln:36 p4:f p7:f pd:1o pq:a q0:e q6:e q8:e qv:n rf:1a rg:1a rl:1a t3:1b t7:1a t8:1a t9:1a ta:1a tb:1b td:1b u1:x wh:1o wm:1o xi:1b xj:1b',
+  'shubah/580':
+      '1230/iejbf 6:2d 1v:2c 1w:2c 3b:2s 3c:2s 3e:2s cb:2p cc:2p co:2p cp:2p ev:29 ew:29 gm:q gn:q go:q gp:q lb:i lh:z qo:m xb:14',
+  'shubah/581':
+      '1387/uzmtt 63:1z 6l:26 81:2q 8n:2s 8z:2h c9:3j jx:s kh:w ki:w l3:v pq:1t pw:1l ru:1i s7:w sz:15 u7:w uf:w us:w uu:v uv:v v2:v v3:v v7:w v8:w va:v vl:q vm:q 11r:16',
+  'shubah/582':
+      '1160/g34rz 50:1z bw:2q bx:2q fd:1n o6:1e vq:b',
+  'shubah/583':
+      '1353/qu6sg 2y:2w 32:2s 3b:2r 79:27 8q:27 8u:27 ba:2n co:2s fz:38 gy:2r k9:1a ka:1a oy:l oz:l qq:13 t0:l t1:l x3:11 zo:1t 107:m 108:m 10d:m 10e:m 10g:m 10h:m 10o:m',
+  'shubah/584':
+      '1247/ojka7 5p:2f 5z:25 6p:2r 6u:2r 6v:2r bv:31 f7:2s ha:w hb:w hj:w lb:1 ln:r md:q mp:q mv:q ug:r x8:1l xh:1l',
+  'shubah/585':
+      '1399/uc90d b2:3d kn:19 mz:16 zk:1c zl:1c zo:1c',
+  'shubah/586':
+      '1204/gmiiq 4:1h 5:1h 9:26 b:26 c:26 e:26 p:1r 2c:1q 2v:1r 44:1w 4k:1w 4l:1w 7j:1y 7z:1q 81:1r 9b:25 9c:25 9e:25 9f:25 9k:2n 9l:2n aq:26 ds:26 dt:26 du:26 vn:1h vo:1h x0:14 x3:14 x4:14',
+  'shubah/587':
+      '1131/dz8hz c5:2b cc:2b dq:i dr:i dt:i ev:l fi:l jl:m jm:m rj:l rm:l s9:j sb:k se:k sh:l sk:j sl:j sm:k so:k sp:k uv:m',
+  'shubah/588':
+      '1441/zmvtl 6q:2l 74:2l 78:2l 7q:2l c5:35 f5:3n ia:2o in:2o na:13 nb:13 ne:13 nf:13 nj:o oo:8 oz:5 qp:y t1:20 us:14 ut:14 uu:14 vj:u yl:12 yy:12 yz:12 z2:12 11w:1u 13n:1h',
+  'shubah/589':
+      '1229/i7jf2 2q:2n 4a:2v 68:23 69:23 79:1r 7a:1r g3:t h6:j hg:t hj:t hy:j i3:10 mf:1e o3:17 pj:x',
+  'shubah/590':
+      '1330/moxjb 51:38 et:32 hq:19 hr:19 kg:1i kh:1i km:1i kn:1i pg:b ph:b pw:b tb:c ys:19 yx:19 z8:19 zs:19',
+  'shubah/591':
+      '1100/cnooj y:2p 1n:2l 21:2l 22:2l 24:2n 6q:20 8k:2j 8l:2l 8r:2l 8s:2l 8t:20 8u:20 97:2j 9d:2j 9x:2j a2:2l a8:2l ae:2k ah:2l an:2l ao:2k ct:1m cu:1m h2:1f h9:1m hg:m ib:1h ic:1h ts:m tt:m u1:m u2:m',
+  'shubah/592':
+      '1219/i8990 2f:2u 2g:2u 2j:2u 2k:2u 7k:2m da:2m db:2m oj:1i rx:v ry:v',
+  'shubah/593':
+      '1197/jbhjy 28:2g d9:2y fh:l hi:t t5:1l w8:14 wc:1c',
+  'shubah/594':
+      '1171/g0b4l 2m:2o ay:2l bb:2e qu:e',
+  'shubah/595':
+      '1096/cdhhc 3h:2h 4o:2b 73:29 7v:2d 8x:2h 8z:29 be:5 bf:5 fc:4 h2:0 hy:4 ik:5 j0:4 na:2 pv:7',
+  'shubah/596':
+      '1026/ahgop 43:25 44:25 45:25 55:1r m0:y pg:1a pl:1a',
+  'shubah/597':
+      '1086/bfwh6 2f:2b 2w:2k 85:2k 8m:2b ac:2c ad:2c am:2b at:2c jr:x p2:v p3:v ps:w pt:w pu:w pz:w tf:w tg:w th:w ti:w tn:v',
+  'shubah/598':
+      '1201/fyprl z:1n fr:1f k3:j va:16',
+  'shubah/599':
+      '1132/do33w 6j:27 el:l em:l ep:c eq:c et:b ew:b jk:10 ld:10 nl:15 o2:15',
+  'shubah/600':
+      '1090/cu6yf n:28 o:28 19:28 f0:2 mh:r',
+  'shubah/601':
+      '924/5ms94 2d:1g 45:1m ml:q mm:q',
+  'shubah/604':
+      '683/330gh 8h:14 ag:13 ah:13 an:13 cs:14 dc:14 dn:14 dx:15 ef:15 eg:15 et:14',
   'warsh/3':
       '1262/lh5u4 0:3i r0:t r1:t r2:t s5:o se:m sf:m t2:k t9:j ta:j tv:i',
   'warsh/4':
