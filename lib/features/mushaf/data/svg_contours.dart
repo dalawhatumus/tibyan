@@ -36,6 +36,27 @@ class ContourGeometry {
     return Rect.fromLTRB(l, t, r, b);
   }
 
+  /// Where its lines and curves meet, x then y, as [Canvas.drawRawPoints]
+  /// takes them.
+  Float32List get corners {
+    final out = <double>[];
+    var k = 0;
+    for (final v in verbs) {
+      if (v == closeVerb) continue;
+      // The curves' control points come before their end.
+      k += v == cubicVerb
+          ? 4
+          : v == quadVerb
+          ? 2
+          : 0;
+      out
+        ..add(points[k])
+        ..add(points[k + 1]);
+      k += 2;
+    }
+    return Float32List.fromList(out);
+  }
+
   Path toPath() {
     final p = Path();
     var k = 0;

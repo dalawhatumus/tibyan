@@ -1894,11 +1894,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memoWhole != null && memoWhole.isNotEmpty
             ? memoWhole
             : null,
-        hiddenWords: _testing
-            ? testCovers?.pieces ?? const {}
-            : _recite
-            ? _wordsOf(_hiddenOn(pg), pg)
-            : const {},
         revealedWords: _testing
             ? _test.shownPieces(_pageKeys(pg), testUnits)
             : const {},
@@ -1938,7 +1933,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memo != null
             ? (point, verse) => _memoTap(pg, point, verse)
             : null,
-        wordMasks: memo?.masksOn(memoBoxes) ?? const [],
+        coveredWords: memo?.hiddenOn(memoBoxes) ?? const {},
+        cueWords: memo?.cuesOn(memoBoxes) ?? const {},
         onPickDrag: memo == null || _pickWord
             ? null
             : (a, b) => _memoDrag(pg, a, b),
@@ -2019,7 +2015,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         return Padding(
           padding: _focusPagePadding,
           // No frame and no paper: the page lies on the screen's background.
-          child: PageGround(color: context.tokens.colors.bg, child: pageWidget),
+          child: pageWidget,
         );
       }
 
@@ -3099,17 +3095,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     }
   }
 
-  /// Word boxes of [verses] on [page], by verse (edition units).
-  Map<VerseKey, List<Rect>> _wordsOf(Set<VerseKey> verses, int page) {
-    final boxes = ref.watch(pageWordBoxesProvider(page)).value ?? const {};
-    final out = <VerseKey, List<Rect>>{};
-    for (final MapEntry(key: (s, a, _), value: pieces) in boxes.entries) {
-      final k = (surah: s, ayah: a);
-      if (verses.contains(k)) (out[k] ??= []).addAll(pieces);
-    }
-    return out;
-  }
-
   /// Starts listening from the first verse on the current page.
   void _listenFromPage() {
     final a = ref.read(pageAyahsProvider(_page)).value?.firstOrNull;
@@ -3191,11 +3176,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   );
 
   /// The verses of [page]; watched, so the page rebuilds when they arrive.
-  List<VerseKey> _pageKeys(int page) => [
-    for (final a
-        in ref.watch(pageAyahsProvider(page)).value ?? const <AyahRow>[])
-      (surah: a.surah, ayah: a.number),
-  ];
+  List<VerseKey> _pageKeys(int page) =>
+      ref.watch(pageVersesProvider(page)).value ?? const [];
 
   Set<VerseKey> _hiddenOn(int page) => {
     for (final k in _pageKeys(page))

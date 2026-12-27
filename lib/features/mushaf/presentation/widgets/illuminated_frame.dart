@@ -10,7 +10,6 @@ import '../../../../l10n/app_localizations.dart';
 import 'art_frame.dart';
 import 'fasil_bookmarks.dart' show FasilKeepClear;
 import 'opening_art.dart';
-import 'page_interaction.dart' show PageGround;
 import 'raster_frame.dart';
 import '../../../../core/ui/meta_separator.dart';
 
@@ -1250,7 +1249,7 @@ class PlainFrame extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             // No paper here: the page lies on the screen's background.
-            child: PageGround(color: t.bg, child: child),
+            child: child,
           ),
         ),
         SizedBox(
