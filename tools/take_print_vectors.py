@@ -49,6 +49,7 @@ FILL = {'text': '#231f20', 'red': '#ff0000', 'blue': '#0000ff', 'purple': '#9600
         'green': '#00c700', 'darkgreen': '#007500', 'darkred': '#ab0000'}
 CAPS = {(.62, .5, .35), (.7, .61, .07), (1, .87, 0)}
 RINGS = {(.48, .65, .48), (.48, .69, .52), (.94, .53, 0)}
+TAKBIR = (.14, .12, .13)                     # al-Bazzi and Qunbul: a verse's number in a sign that says so
 BANNERS = {(.98, .56, 0), (.37, .09, .64)}
 ROSETTE, LABEL = (.9, .6, 0), (1, 1, .88)
 OPENING = {1: (214.5, 311.5, 157), 2: (214.5, 311.5, 157)}   # the text's disc
@@ -338,10 +339,22 @@ def read_page(doc, n, numerals):
     """Every drawing of the page, in its class."""
     ink, caps, rings, reds, banners, rosettes, labels, margin = [], [], [], [], [], [], [], []
     counts, unknown, holes = collections.Counter(), [], {}
+    signs = []
     for i, x in enumerate(doc[n + BEFORE - 1].get_drawings()):
         b, f = tuple(x['rect']), colour(x)
         (cx, cy), w, h = mid(b), b[2] - b[0], b[3] - b[1]
         inside = FRAME[0] < cx < FRAME[2] and FRAME[1] < cy < FRAME[3] and w < 385 and h < 100
+        if inside and x['type'] == 'f' and f == TAKBIR and 26 < w < 27.5 and 34 < h < 35.2:
+            signs.append(dict(box=b, ink=[(f, False, subpaths(x['items']), i)], holes={}))
+            continue
+        s = next((s for s in signs if s['ink'][0][3] < i <= s['ink'][0][3] + 5), None)
+        if s and s['box'][0] - 1 < cx < s['box'][2] + 1 and s['box'][1] - 6 < cy < s['box'][3] + 6 and (
+                f in (TAKBIR, (1, 1, 1)) or INK.get(f) == 'purple'):
+            if f != (1, 1, 1):
+                s['ink'].append((f, False, subpaths(x['items']), i))
+            else:
+                assert cut(s['ink'], subpaths(x['items']), s['holes']), (n, 'the word of a takbir on nothing', b)
+            continue
         # The lines under several words can be one drawing, over many rows and
         # with one of the margin among them: each is taken by itself.
         if not inside and x['type'] == 'f' and shade(f) and n not in OPENING:
@@ -417,6 +430,12 @@ def read_page(doc, n, numerals):
             markers.append(dict(caps=[(b, f, subs, i)], rings=[], digits=[], uncounted=False))
     loose = [m for m in markers if len(m['caps']) != 2]
     assert not loose, (n, 'half a marker', loose[0]['caps'][0][0])
+    for s in signs:                         # its ring's middle is the line's
+        q = box(s['ink'][0][2][0])
+        assert 23 < q[2] - q[0] < 25 and len(s['ink']) == 4 and s['holes'], (n, 'a takbir sign of another make', q)
+        parts = [opened(e, s['holes'][e[3]]) if e[3] in s['holes'] else e for e in s['ink']]
+        markers.append(dict(caps=[], rings=[(box([a for c in e[2] for a in c]), e[0], e[2], e[3]) for e in parts],
+                            digits=[], uncounted=False, takbir=True, x=mid(q)[0], y=mid(q)[1]))
     for kind, group in (('ring', rings), ('red', reds)):
         for b, f, subs, i in group:
             x, y = mid(b)
@@ -597,7 +616,7 @@ def write(page, still=False):
     for m in page['markers']:
         j = near(m['y'])
         out.append(f'<g class="ayah-mark" transform="{move(j)}"><g class="ayah-mark-ornament">'
-                   + ''.join(el(s, rgb(f), len(s) == 2)
+                   + ''.join(el(s, rgb(f), len(s) == 2 and not m.get('takbir'))
                              for _, f, s, _ in sorted(m['rings'] + m['caps'], key=lambda q: q[3])) + '</g><g>'
                    + ''.join(el([c for e, c in m['digits'] if e == eo], '#231f20', eo)
                              for eo in (False, True) if any(e == eo for e, _ in m['digits'])) + '</g></g>')
@@ -618,6 +637,7 @@ def write(page, still=False):
                 moved=[round((FIRST + j * PITCH) - (FIRST + (r - GRID[0]) * SCALE), 2) for j, r in enumerate(rows)]
                 if not opening else [],
                 markers=[dict(number=m['number'], sure=m['sure'], line=near(m['y']), uncounted=m['uncounted'],
+                              **({'takbir': True} if m.get('takbir') else {}),
                               x=round(172.5 + (m['x'] - LEFT) * SCALE, 2),
                               y=round(m['y'] * SCALE + 15 if opening else FIRST + near(m['y']) * PITCH, 2))
                          for m in page['markers']],
