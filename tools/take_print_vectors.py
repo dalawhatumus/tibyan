@@ -59,7 +59,10 @@ def subpaths(items):
     for it in items:
         if it[0] in ('re', 'qu'):
             q = it[1].quad if it[0] == 're' else it[1]
-            out.append([('M', tuple(q.ul))] + [('L', tuple(p)) for p in (q.ur, q.lr, q.ll)])
+            ps = [tuple(p) for p in (q.ul, q.ur, q.lr, q.ll)]
+            if it[0] == 're' and it[2] < 0:      # a square opening goes the other way round
+                ps.reverse()
+            out.append([('M', ps[0])] + [('L', p) for p in ps[1:]])
             last = None
             continue
         p = [tuple(v) for v in it[1:]]
@@ -92,10 +95,24 @@ def flat(c, steps=(.25, .5, .75, 1)):
     return np.array(pts)
 
 
+def flat_line(c):
+    """Whether an outline is one of the lines the print draws under words: a
+    level oblong, no curve in it. (A madd is as flat, and is a mark.)"""
+    b = box(c)
+    return (b[3] - b[1] < 1.8 and b[2] - b[0] > 6 and all(s[0] != 'C' for s in c)
+            and all(min(abs(p[1] - b[1]), abs(p[1] - b[3])) < .02 for p in flat(c)))
+
+
 def ring_of(c, width):
     """A stroked circle as the two outlines of its line."""
     (x, y), b = mid(box(c)), box(c)
     r = (b[2] - b[0]) / 2
+    if r < width / 2:                       # a dot: a line of no length with round ends
+        q, k = width / 2, width / 2 * .5523
+        return [[('M', (x + q, y)), ('C', (x + q, y + k), (x + k, y + q), (x, y + q)),
+                 ('C', (x - k, y + q), (x - q, y + k), (x - q, y)),
+                 ('C', (x - q, y - k), (x - k, y - q), (x, y - q)),
+                 ('C', (x + k, y - q), (x + q, y - k), (x + q, y))]]
     return [[(s[0], *((x + (p[0] - x) * k, y + (p[1] - y) * k) for p in s[1:])) for s in c]
             for k in ((r + width / 2) / r, (r - width / 2) / r)]
 
@@ -148,6 +165,71 @@ class Numerals:
         return text, round(sure, 1)
 
 
+def turn(c):
+    """Which way round an outline goes."""
+    p = flat(c)
+    q = np.roll(p, -1, 0)
+    return float((p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]).sum()) > 0
+
+
+def back(c):
+    """The same outline, the other way round."""
+    ends = [s[-1] for s in c]
+    out = [('M', ends[-1])]
+    for k in range(len(c) - 1, 0, -1):
+        s = c[k]
+        out.append(('L', ends[k - 1]) if s[0] == 'L' else ('C', s[2], s[1], ends[k - 1]))
+    return out
+
+
+def cut(ink, subs):
+    """White painted over a letter is an opening in it: the page under it is
+    not always white. The outlines [subs] become holes of the letters under
+    them; False, and nothing done, when one is not wholly in a letter."""
+    found = []
+    for c in subs:
+        pts = flat(c).astype(np.float32)
+        # Some are filled in the letter's colour first, by the same outline:
+        # that patch is wholly under the white, and nothing of it is seen.
+        whole = [e for e in ink if len(e[2]) == 1 and np.abs(np.subtract(box(e[2][0]), box(c))).max() < .1
+                 and np.abs(flat(e[2][0])[:, None] - flat(c)[None]).max(2).min(1).max() < .3]
+        at = next(((e, q) for e in reversed(ink) if not any(e is w for w in whole) for q in e[2]
+                   if all(cv2.pointPolygonTest(flat(q).astype(np.float32), tuple(map(float, v)), True) > -.3
+                          for v in pts)), None)
+        if at is None:
+            return False
+        found.append((at[0], c if turn(c) != turn(at[1]) else back(c), whole))
+    for e, c, whole in found:
+        e[2].append(c)
+        ink[:] = [q for q in ink if not any(q is w for w in whole)]
+    return True
+
+
+def parted(c, markers):
+    """A line under two words with a verse's end between them goes under the
+    marker in the print. The app draws the markers first: the line is left out
+    where the marker is, and is two."""
+    b = box(c)
+    if not flat_line(c):
+        return [c]
+    y, step = mid(b)[1], .05
+    xs = np.arange(b[0], b[2] + step, step)
+    under = np.zeros(len(xs), bool)
+    for m in markers:
+        if abs(y - m['y']) > 20:
+            continue
+        for _, _, subs, _ in m['caps'] + m['rings']:    # what is filled; between its rings the line shows
+            shapes = [flat(c).astype(np.float32) for c in subs]
+            under |= [sum(cv2.pointPolygonTest(v, (float(x), y), False) >= 0 for v in shapes) % 2 == 1 for x in xs]
+    if not under.any():
+        return [c]
+    ends = [k for k in range(1, len(xs)) if under[k] != under[k - 1]]
+    cuts = [b[0], *(float(xs[k]) for k in ends), b[2]]
+    out = [(x0, b[1], x1, b[3]) for k, (x0, x1) in enumerate(zip(cuts, cuts[1:])) if bool(under[0]) == bool(k % 2)]
+    return [[('M', (a[0], a[1])), ('L', (a[2], a[1])), ('L', (a[2], a[3])), ('L', (a[0], a[3]))]
+                                   for a in out]
+
+
 def colour(x):
     return tuple(round(v, 2) for v in x['fill'] or ())
 
@@ -162,6 +244,16 @@ def read_page(doc, n, numerals):
         b, f = tuple(x['rect']), colour(x)
         (cx, cy), w, h = mid(b), b[2] - b[0], b[3] - b[1]
         inside = FRAME[0] < cx < FRAME[2] and FRAME[1] < cy < FRAME[3] and w < 385 and h < 100
+        # The lines under several words can be one drawing, over many rows and
+        # with one of the margin among them: each is taken by itself.
+        if not inside and x['type'] == 'f' and f in INK and n not in OPENING:
+            subs = [c for c in subpaths(x['items']) for q in [box(c)]
+                    if FRAME[0] < q[0] and q[2] < FRAME[2] and FRAME[1] < q[1] and q[3] < FRAME[3]
+                    and flat_line(c)]
+            if subs:
+                ink.append((INK[f], False, subs, i))
+                counts['lines of a drawing that goes outside the frame'] += len(subs)
+                continue
         if f == LABEL and 80 < h < 98 or f == LABEL and 38 < h < 42:
             labels.append(b)
         if not inside:
@@ -193,12 +285,18 @@ def read_page(doc, n, numerals):
             ink.append((INK[f], x['even_odd'], subs, i))
         elif x['type'] == 's' and tuple(round(v, 2) for v in x['color']) in INK and w < 12:
             ink.append((INK[tuple(round(v, 2) for v in x['color'])], True, ring_of(subs[0], x['width']), i))
+        elif x['type'] == 'f' and f == (1, 1, 1) and cut(ink, subs):
+            counts['white on a letter, now a hole in it'] += len(subs)
         else:
             unknown.append((i, x['type'], f, [round(v, 1) for v in b]))
     # Markers: two caps one over the other, what rings them, the numeral in them.
     markers = []
     for b, f, subs, i in sorted(caps, key=lambda c: c[0][1]):
         x, y = mid(b)
+        twice = next((m for m in markers for q, *_ in m['caps'] if np.abs(np.subtract(q, b)).max() < .1), None)
+        if twice:                           # drawn again over itself
+            twice['rings'].append((b, f, subs, i))
+            continue
         m = next((m for m in markers if len(m['caps']) == 1 and abs(mid(m['caps'][0][0])[0] - x) < 2
                   and 12 < y - mid(m['caps'][0][0])[1] < 30), None)
         if m:
@@ -240,6 +338,7 @@ def read_page(doc, n, numerals):
     for m in markers:
         m['number'], m['sure'] = numerals.read([c for _, c in m['digits']], TALL.get(n, 9.7)) \
             if m['digits'] else ('', 0)
+    kept = [(tint, eo, [q for c in subs for q in parted(c, markers)]) for tint, eo, subs in kept]
     # Banners: their numerals give the surah and its verses; the app draws its own.
     heads, text = [], []
     for tint, eo, subs in kept:
@@ -299,8 +398,9 @@ def lines_of(page, rows):
     shapes = []
     for k, (tint, eo, subs) in enumerate(page['ink']):
         bs = [box(c) for c in subs]
+        # (Of two with one and the same box, the first holds the other.)
         outer = [min((j for j, q in enumerate(bs) if j != i and q[0] <= b[0] and q[1] <= b[1]
-                      and q[2] >= b[2] and q[3] >= b[3]
+                      and q[2] >= b[2] and q[3] >= b[3] and (q != b or j < i)
                       and cv2.pointPolygonTest(flat(subs[j]).astype(np.float32), subs[i][0][1], False) >= 0),
                      key=lambda j: bs[j][2] - bs[j][0], default=i) for i, b in enumerate(bs)]
         for i, b in enumerate(bs):
@@ -309,11 +409,17 @@ def lines_of(page, rows):
     # that the shape nearest it is on (a pause sign stands on the vowel over
     # its letter, and lies nearer to the line above it than its own letter).
     line, doubt, free = {}, [], []
+    lined, tint_of = page.setdefault('lined', []), [t for t, _, _ in page['ink']]
+    lined.clear()
     on = collections.defaultdict(list)
     for k, i, b, o in shapes:
         if o != i:
             continue
         y = mid(b)[1]
+        if flat_line(page['ink'][k][2][i]):                    # a line under words is theirs, not the next row's
+            line[k, i] = max((j for j in range(len(rows)) if rows[j] < y - 2), default=0)
+            lined.append([line[k, i], round(y - rows[line[k, i]], 1), tint_of[k]])
+            continue
         near = sorted(range(len(rows)), key=lambda j: abs(rows[j] - y))[:2]
         gap = [abs(rows[j] - y) for j in near]
         if len(near) == 1 or gap[1] - gap[0] > 14 or b[3] - b[1] > 12 and gap[1] - gap[0] > 4:
@@ -338,12 +444,12 @@ def lines_of(page, rows):
             if near[w] in free[h][3]:
                 e = free[h][3].index(near[w])
                 reach[h][e] = min(reach[h][e], far(free[h][2], b))
+    up = {(k, i): o for k, i, _, o in shapes}
     for k, i, b, o in shapes:
-        while (k, i) not in line:
-            o2 = next(s[3] for s in shapes if s[0] == k and s[1] == o)
-            line[k, i] = line.get((k, o), line.get((k, o2)))
-            if line[k, i] is None:
-                raise AssertionError((page['page'], b))
+        at = i
+        while (k, at) not in line:
+            at = up[k, at]
+        line[k, i] = line[k, at]
     return line, doubt
 
 
@@ -385,7 +491,7 @@ def write(page, still=False):
     for b, s, eo in page['rosettes']:       # a verse end, though without a number
         x, y = mid(b)
         j = near(y + 12) if not opening else 0
-        out.append(f'<g class="other-count" transform="{move(j)}">' + el(s, '#e69900" stroke="#ff0000" stroke-width="0.15', eo) + '</g>')
+        out.append(f'<g class="other-count" transform="{move(j)}">' + el(s, '#e69900" stroke="#ff0000" stroke-width="0.15" stroke-miterlimit="10', eo) + '</g>')
     out.append('</g><g id="content">')
     for j in range(len(rows)):
         parts = []
@@ -407,7 +513,7 @@ def write(page, still=False):
                 rosettes=[near(mid(b)[1] + 12) for b, *_ in page['rosettes']],
                 labels=[[near(mid(b)[1]), 'sajda' if b[3] - b[1] < 50 else 'quarter'] for b in page['labels']],
                 margin=len(page['margin']), tints=dict(collections.Counter(t for t, _, _ in page['ink'])),
-                counts=dict(page['counts']), unknown=page['unknown'], doubtful_lines=doubt)
+                lined=page['lined'], counts=dict(page['counts']), unknown=page['unknown'], doubtful_lines=doubt)
     return ''.join(out), info
 
 
@@ -452,14 +558,20 @@ def main(argv):
     doc, folder = pymupdf.open(pdf), Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     numerals = Numerals(doc)
+    failed = []
     for n in map(int, pages.split(',')):
-        page = read_page(doc, n, numerals)
-        svg, info = write(page)
-        info['check'] = check(doc, page)
+        try:
+            page = read_page(doc, n, numerals)
+            svg, info = write(page)
+            info['check'] = check(doc, page)
+        except Exception as e:              # the other pages are still made
+            print(json.dumps(dict(page=n, error=repr(e))), flush=True)
+            failed.append(n)
+            continue
         (folder / f'{n:03d}.svg').write_text(svg)
         (folder / f'{n:03d}.json').write_text(json.dumps(info))
         print(json.dumps(info, ensure_ascii=False))
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
