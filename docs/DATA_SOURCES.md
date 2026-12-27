@@ -312,7 +312,7 @@
 | `pages-douri-v2-to-v3.zip` | 1,291,463 | `3c6e5444a7aedb4f3b2f607e56b40243f04c95a81524124a8e84cfed2da3175c` | `…/mirror/packs/pages-douri-v2-to-v3.zip` |
 | `pages-shubah-v3.zip` | 73,239,842 | `5525cad7fc98500ee6dfbf6ccf758cf52470dcf53131413327ef4c31bbb3cabd` | `…/mirror/packs/pages-shubah-v3.zip` |
 | `pages-shubah-v2-to-v3.zip` | 1,247,128 | `dd8f60e76162e99baa7152bc761f93b6acfebed499f03658904f83bf5a573c96` | `…/mirror/packs/pages-shubah-v2-to-v3.zip` |
-| `pages-sousi-v3.zip` (أول نشر له، فلا ملف تحديث) | 87,545,593 | `bdf3eee84bf2f1b44d48c63461d453c0e4de3fea1053f7425f015d69d7823a4d` | `…/mirror/packs/pages-sousi-v3.zip` (**لم تُرفع بعد**) |
+| `pages-sousi-v3.zip` (أول نشر له، فلا ملف تحديث) | 87,569,721 | `5e1512182bf4b32e8973df66efbb3566e19a46bed98bcfcd8c2a63d10f9bbe6e` | `…/mirror/packs/pages-sousi-v3.zip` (**لم تُرفع بعد**) |
 
 **الإصدار الثالث (2026-12-24):** لم يتغير فيه إلا قطع الأسطر (`cuts` و`overflow`) في `riwaya.json`؛ الصفحات والخطوط والنصوص والكلمات بايت ببايت كما في الثاني (`tools/reline_riwaya_packs.py` يبنيه منه ويتحقق من ذلك). كان الثاني يوزّع حروف السطر القليل الحروف (15 حرفا فأقل: آخر السورة، والسطر الطويل المدّات) على السطرين المجاورين، فتتفرق عند تباعد الأسطر. وملف `v2-to-v3` فيه `riwaya.json.xz` و`manifest.json` وحدهما: به يصير الإصدار المثبَّت في الجهاز ثالثا دون تنزيل الصفحات من جديد. وعلامات قليلة تلتقي فيها علامات سطرين مسمّاة بأرقامها في `tools/riwaya_line_fixes.json` بعد النظر إليها واحدة واحدة.
 

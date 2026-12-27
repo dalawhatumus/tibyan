@@ -233,7 +233,7 @@ final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
   if (!edition.isRiwaya || !ref.watch(pagesInstalledProvider)) return null;
   final dir = Directory(ref.watch(_pagesDirProvider));
   final data = await RiwayaData.load(dir);
-  if (edition.fromServer) setPackInkFixes(edition.name, data.inkFixes);
+  setPackInkFixes(edition.name, data.inkFixes);
   final r = edition.riwaya;
   if (_loadedRiwayaFonts.add(r)) {
     try {
