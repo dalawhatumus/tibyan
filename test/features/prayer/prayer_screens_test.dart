@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +12,7 @@ import 'package:tibyan/features/prayer/data/adhan_downloads.dart';
 import 'package:tibyan/features/prayer/domain/prayer_settings.dart';
 import 'package:tibyan/features/prayer/presentation/adhan_library_screen.dart';
 import 'package:tibyan/features/prayer/presentation/adhan_screen.dart';
+import 'package:tibyan/features/prayer/presentation/prayer_alert_sheet.dart';
 import 'package:tibyan/features/prayer/presentation/prayer_settings_screen.dart';
 import 'package:tibyan/features/prayer/presentation/prayer_times_screen.dart';
 import 'package:tibyan/features/prayer/prayer_providers.dart';
@@ -37,10 +39,13 @@ void main() {
     WidgetTester tester,
     Widget screen, {
     double textScale = 1,
+    double width = 390,
+    String lang = 'ar',
+    bool pushed = false,
     List overrides = const [],
   }) async {
     tester.view
-      ..physicalSize = const Size(390, 1750)
+      ..physicalSize = Size(width, 1750)
       ..devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -73,12 +78,140 @@ void main() {
     await tester.pumpWidget(
       tasmeeApp(
         container,
-        LookTheme(child: screen),
+        pushed ? const Scaffold() : LookTheme(child: screen),
+        lang: lang,
         theme: tasmeeTheme(container),
       ),
     );
+    if (pushed) {
+      final context = tester.element(find.byType(Scaffold));
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => LookTheme(child: screen)));
+    }
     await settle(tester);
     return (container, fake);
+  }
+
+  void expectCompleteText(
+    WidgetTester tester,
+    Finder text, {
+    bool log = false,
+  }) {
+    final p = tester.renderObject<RenderParagraph>(text);
+    final painter = TextPainter(
+      text: p.text,
+      textDirection: p.textDirection,
+      textScaler: p.textScaler,
+      locale: p.locale,
+    )..layout(maxWidth: p.size.width);
+    final lines = painter.computeLineMetrics().length;
+    final naturalHeight = painter.height;
+    painter.dispose();
+    if (log) {
+      debugPrint(
+        'title: available ${p.size.width}×${p.size.height}, '
+        'needs $lines lines and $naturalHeight px, ellipsis=${p.didExceedMaxLines}',
+      );
+    }
+    expect(p.didExceedMaxLines, isFalse);
+    expect(p.size.height + 0.01, greaterThanOrEqualTo(naturalHeight));
+  }
+
+  for (final lang in ['ar', 'en']) {
+    for (final width in [360.0, 412.0]) {
+      testWidgets('library title fits at 200%, $lang, $width px', (
+        tester,
+      ) async {
+        await setUpScreen(
+          tester,
+          const AdhanLibraryScreen(),
+          lang: lang,
+          width: width,
+          textScale: 2,
+          pushed: true,
+        );
+        final l = AppLocalizations.of(tester.element(find.byType(LookTopBar)));
+        expectCompleteText(tester, find.text(l.adhanLibraryTitle), log: true);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  for (final lang in ['ar', 'en']) {
+    for (final scale in [1.0, 2.0]) {
+      for (final width in [360.0, 412.0]) {
+        testWidgets(
+          'adhan length checkmarks and labels: $lang, $width, $scale',
+          (tester) async {
+            await setUpScreen(
+              tester,
+              Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () =>
+                        showPrayerAlertSheet(context, PrayerKind.fajr),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+              lang: lang,
+              textScale: scale,
+              width: width,
+            );
+            await tester.tap(find.text('Open'));
+            await settle(tester);
+            await tester.tap(find.byKey(const ValueKey('prayer-mode-custom')));
+            await settle(tester);
+            final sheet = find.byType(PrayerAlertSheet);
+            final l = AppLocalizations.of(tester.element(sheet));
+            for (final (id, label) in [
+              ('short', l.adhanShort),
+              ('full', l.adhanFull),
+              ('general', l.prayerSameAsGeneral),
+            ]) {
+              final chip = find.byKey(ValueKey('prayer-own-length-$id'));
+              await tester.ensureVisible(chip);
+              await tester.pumpAndSettle();
+              await tester.tap(chip);
+              await tester.pumpAndSettle();
+              final mark = find.descendant(
+                of: chip,
+                matching: find.byIcon(Icons.check),
+              );
+              expect(
+                mark,
+                findsOneWidget,
+                reason: '$id must show its checkmark',
+              );
+              expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+              expect(
+                tester.getRect(chip).contains(tester.getCenter(mark)),
+                isTrue,
+              );
+              expectCompleteText(
+                tester,
+                find.descendant(of: chip, matching: find.text(label)),
+              );
+              for (final other in [
+                'short',
+                'full',
+                'general',
+              ].where((v) => v != id)) {
+                expect(
+                  find.descendant(
+                    of: find.byKey(ValueKey('prayer-own-length-$other')),
+                    matching: find.byIcon(Icons.check),
+                  ),
+                  findsNothing,
+                );
+              }
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
   }
 
   testWidgets('the times list, and a prayer\'s alert set from its icon', (
@@ -384,62 +517,133 @@ void main() {
     expect(find.text('صليت'), findsNothing);
   });
 
-  testWidgets('the adhan scene never stays more than three minutes', (
+  /// [d] passes second by second, so a scene that closes is seen to leave.
+  Future<void> pass(WidgetTester tester, Duration d) async {
+    for (var i = 0; i < d.inSeconds; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  testWidgets('the adhan scene never stays more than five minutes', (
     tester,
   ) async {
     await openAdhanScene(tester);
-    await tester.pump(const Duration(minutes: 2, seconds: 59));
+    await pass(tester, const Duration(minutes: 4, seconds: 58));
     expect(find.byType(AdhanScreen), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(AdhanScreen), findsNothing);
   });
 
-  testWidgets('with the dua after it, the scene is not cut at three '
-      'minutes: a five-minute adhan and dua play to the end', (tester) async {
+  // The library's longest: the Fajr adhan of 254 s.
+  const longest = Duration(seconds: 254);
+  AdhanPart part(AdhanPartKind kind, Duration length) =>
+      (kind: kind, slug: 'gazy', length: length);
+
+  /// Starts [parts] in the open scene, as the player does.
+  Future<PrayerNative> sound(
+    WidgetTester tester,
+    ProviderContainer container,
+    List<AdhanPart>? parts,
+  ) async {
+    final native = container.read(prayerNativeProvider);
+    if (parts != null) {
+      native.session.value = AdhanSession(parts, DateTime.now());
+    }
+    native.playing.value = true;
+    await tester.pump();
+    return native;
+  }
+
+  /// The scene is still there and nothing stopped the sound; then it ends,
+  /// and the scene leaves.
+  Future<void> endsByItself(WidgetTester tester, PrayerNative native) async {
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    expect(native.stoppedAt, isNull);
+    native.playing.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNull);
+  }
+
+  testWidgets('the longest adhan is heard to its end, and the scene closes '
+      'right after it', (tester) async {
+    final container = await openAdhanScene(tester);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('a stuck player: the scene closes and stops it at five '
+      'minutes', (tester) async {
+    final container = await openAdhanScene(tester);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, const Duration(minutes: 4, seconds: 58));
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    expect(native.stoppedAt, isNull);
+    await pass(tester, const Duration(seconds: 4));
+    expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNotNull);
+  });
+
+  testWidgets('the salawat before the longest adhan takes nothing from it', (
+    tester,
+  ) async {
+    final container = await openAdhanScene(tester);
+    const salawat = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.salawat, salawat),
+      part(AdhanPartKind.adhan, longest),
+    ]);
+    await pass(tester, salawat + longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('… nor on Android, where the lengths are not known', (
+    tester,
+  ) async {
+    final container = await openAdhanScene(tester);
+    await container
+        .read(prayerSettingsProvider.notifier)
+        .update((x) => x.copyWith(salawatAdhan: SalawatPlacement.before));
+    final native = await sound(tester, container, null);
+    await pass(tester, const Duration(seconds: 90) + longest);
+    await endsByItself(tester, native);
+  });
+
+  testWidgets('with the dua after it, the scene is not cut at five '
+      'minutes: the longest adhan and the dua play to the end', (tester) async {
     final container = await openAdhanScene(tester);
     await container
         .read(prayerSettingsProvider.notifier)
         .update((x) => x.copyWith(duaAfter: true));
-    final native = container.read(prayerNativeProvider);
-    native.session.value = AdhanSession([
-      (
-        kind: AdhanPartKind.adhan,
-        slug: 'refaat',
-        length: const Duration(minutes: 3, seconds: 30),
-      ),
-      (
-        kind: AdhanPartKind.dua,
-        slug: 'refaat',
-        length: const Duration(minutes: 1, seconds: 30),
-      ),
-    ], DateTime.now());
-    native.playing.value = true;
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 3, seconds: 10));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(AdhanScreen), findsOneWidget);
-    expect(native.stoppedAt, isNull);
-    // All of it ended: the scene leaves.
-    native.playing.value = false;
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(find.byType(AdhanScreen), findsNothing);
-    expect(native.stoppedAt, isNull);
+    const dua = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+      part(AdhanPartKind.dua, dua),
+    ]);
+    await pass(tester, longest + dua);
+    await endsByItself(tester, native);
   });
 
-  testWidgets('the adhan alone still closes at three minutes, as before', (
-    tester,
-  ) async {
+  testWidgets('… and a player stuck in the dua closes half a minute after '
+      'its end', (tester) async {
     final container = await openAdhanScene(tester);
-    final native = container.read(prayerNativeProvider);
-    native.playing.value = true;
-    await tester.pump();
-    await tester.pump(const Duration(minutes: 3, seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    const dua = Duration(seconds: 90);
+    final native = await sound(tester, container, [
+      part(AdhanPartKind.adhan, longest),
+      part(AdhanPartKind.dua, dua),
+    ]);
+    await pass(tester, longest + dua + const Duration(seconds: 28));
+    expect(find.byType(AdhanScreen), findsOneWidget);
+    await pass(tester, const Duration(seconds: 4));
     expect(find.byType(AdhanScreen), findsNothing);
+    expect(native.stoppedAt, isNotNull);
   });
 
   testWidgets('the scene names the muezzin that plays, then the dua and '
@@ -768,7 +972,7 @@ void main() {
     await settle(tester);
     expect(
       tester.widget<Text>(summary('maghrib')).data,
-      'محمد صديق المنشاوي · حتى «حي على الصلاة»',
+      'محمد صديق المنشاوي · أذان مختصر (أقل من 30 ثانية)',
     );
     expect(tester.widget<Text>(summary('isha')).data, 'نغمة هادئة');
     expect(
@@ -777,26 +981,91 @@ void main() {
     );
   });
 
-  testWidgets('the summary fits at 200% text', (tester) async {
-    final (container, _) = await setUpScreen(
-      tester,
-      const PrayerTimesScreen(),
-      textScale: 2,
-    );
-    await container
-        .read(prayerSettingsProvider.notifier)
-        .setCustom(
-          PrayerKind.fajr,
-          const PrayerAdhan(
-            muezzin: 'abdulbasit',
-            length: AdhanLength.short,
-            volume: 0.5,
-          ),
+  for (final lang in ['ar', 'en']) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('short adhan labels fit at ${scale * 100}%, $lang', (
+        tester,
+      ) async {
+        final (container, _) = await setUpScreen(
+          tester,
+          const PrayerSettingsScreen(),
+          textScale: scale,
+          width: 360,
+          lang: lang,
         );
-    await settle(tester);
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('prayer-summary-fajr')), findsOneWidget);
-  });
+        final bar = find.byType(LookTopBar);
+        expect(tester.getSize(bar).height, 64);
+        final l = AppLocalizations.of(tester.element(bar));
+        const length = ValueKey('prayer-length-short');
+        const inUse = ValueKey('prayer-inuse-short');
+        for (final (key, label) in [
+          (length, l.adhanShort),
+          (inUse, l.adhanInUseShort),
+        ]) {
+          final tile = find.byKey(key);
+          await tester.scrollUntilVisible(tile, 180);
+          expectCompleteText(
+            tester,
+            find.descendant(of: tile, matching: find.text(label)),
+          );
+        }
+
+        await container
+            .read(prayerSettingsProvider.notifier)
+            .setCustom(
+              PrayerKind.fajr,
+              const PrayerAdhan(muezzin: 'minshawi', length: AdhanLength.short),
+            );
+        await settle(tester);
+        final row = find.byKey(const ValueKey('prayer-adhan-row-fajr'));
+        await tester.scrollUntilVisible(row, 200);
+        await tester.ensureVisible(row);
+        await settle(tester);
+        expectCompleteText(
+          tester,
+          find.descendant(of: row, matching: find.textContaining(l.adhanShort)),
+        );
+        await tester.tap(row);
+        await settle(tester);
+        final chip = find.byKey(const ValueKey('prayer-own-length-short'));
+        await tester.ensureVisible(chip);
+        expectCompleteText(
+          tester,
+          find.descendant(of: chip, matching: find.text(l.adhanShort)),
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the short summary fits at ${scale * 100}%, $lang', (
+        tester,
+      ) async {
+        final (container, _) = await setUpScreen(
+          tester,
+          const PrayerTimesScreen(),
+          textScale: scale,
+          width: 360,
+          lang: lang,
+        );
+        expect(tester.getSize(find.byType(LookTopBar)).height, 64);
+        final l = AppLocalizations.of(tester.element(find.byType(LookTopBar)));
+        await container
+            .read(prayerSettingsProvider.notifier)
+            .setCustom(
+              PrayerKind.fajr,
+              const PrayerAdhan(
+                muezzin: 'abdulbasit',
+                length: AdhanLength.short,
+                volume: 0.5,
+              ),
+            );
+        await settle(tester);
+        final summary = find.byKey(const ValueKey('prayer-summary-fajr'));
+        expect(tester.widget<Text>(summary).data, contains(l.adhanShort));
+        expectCompleteText(tester, summary);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
 }
 
 class _FakeAlarms implements PrayerAlarms {
