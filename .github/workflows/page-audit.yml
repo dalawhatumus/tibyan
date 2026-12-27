@@ -1,0 +1,156 @@
+name: Page audit
+
+# Every page of every mushaf, drawn by the app's own widgets: hidden words
+# (tools/audit_hidden_words.sh, and whose word each mark is) and the writing
+# lines and printing (tools/audit_print.sh). Hours on one computer.
+#
+# Started by hand, or by pushing a branch named audit/hide..., audit/print...
+# or audit/all...; editions named in the branch are checked alone
+# (audit/hide-warsh-qalun).
+
+on:
+  push:
+    branches: ['audit/**']
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: hide, print or all
+        default: all
+      editions:
+        description: Editions, separated by commas (all when empty)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: page-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - id: plan
+        env:
+          KIND: ${{ inputs.kind }}
+          EDITIONS: ${{ inputs.editions }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - >>"$GITHUB_OUTPUT" <<'P'
+          import json, os
+          packs = {
+              'madina1441': 'packs/pages-hafs-1441-v1.zip',
+              'madina1405': 'packs/pages-hafs-1405-qurancom-1024.zip',
+              'shamarly': 'sources/shamarly/shamarly-pages-archive-org.zip',
+              'warsh': 'packs/pages-warsh-v4.zip',
+              'qalun': 'packs/pages-qalun-v4.zip',
+              'douri': 'packs/pages-douri-v4.zip',
+              'shubah': 'packs/pages-shubah-v4.zip',
+              'sousi': 'test/sousi-1/pages-sousi-v3.zip',
+          }
+          kind = os.environ['KIND']
+          if not kind:
+              name = os.environ['BRANCH'].removeprefix('audit/')
+              kind = next((k for k in ('hide', 'print') if name.startswith(k)), 'all')
+          kinds = ['hide', 'print'] if kind == 'all' else [kind]
+          want = [e for e in os.environ['EDITIONS'].replace(' ', '').split(',') if e]
+          want = want or [e for e in packs if e in os.environ['BRANCH']] or list(packs)
+          jobs = [
+              {'kind': k, 'edition': e, 'pack': packs[e], 'part': p, 'of': of}
+              for k in kinds for e in want
+              # The 1405 pages are large images: six machines ran out of time.
+              for of in [18 if e == 'madina1405' else 2] for p in range(1, of + 1)
+          ]
+          print('jobs=' + json.dumps(jobs))
+          P
+
+  audit:
+    name: ${{ matrix.job.kind }} ${{ matrix.job.edition }} ${{ matrix.job.part }}/${{ matrix.job.of }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        job: ${{ fromJson(needs.plan.outputs.jobs) }}
+    env:
+      KIND: ${{ matrix.job.kind }}
+      EDITION: ${{ matrix.job.edition }}
+      PACK: ${{ matrix.job.pack }}
+      PART: ${{ matrix.job.part }}
+      OF: ${{ matrix.job.of }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/lfs-pull
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - if: matrix.job.kind == 'print'
+        run: sudo apt-get update -qq && sudo apt-get install -yqq poppler-utils ghostscript
+      - name: The mushaf's pages
+        run: |
+          curl -fsSL --retry 4 -o "$RUNNER_TEMP/pack.zip" "https://files.altibyan.app/mirror/$PACK"
+          mkdir "$RUNNER_TEMP/pack"
+          unzip -qj "$RUNNER_TEMP/pack.zip" -d "$RUNNER_TEMP/pack" -x '__MACOSX/*'
+          # The 1405 pack's page001.png is p001.png once installed.
+          cd "$RUNNER_TEMP/pack"
+          for f in page*.png; do [ ! -e "$f" ] || mv "$f" "p${f#page}"; done
+          rm "$RUNNER_TEMP/pack.zip"
+          # Word boxes not in a published pack yet.
+          w=$GITHUB_WORKSPACE/.github/audit-words/$EDITION.json.xz
+          [ ! -e "$w" ] || { cp "$w" words.json.xz; echo "new word boxes: $(sha256sum words.json.xz)"; }
+      - name: Whose word each mark is
+        if: matrix.job.kind == 'hide' && matrix.job.part == 1
+        run: |
+          HIDE_AUDIT=$EDITION HIDE_PACK=$RUNNER_TEMP/pack HIDE_PACKS=$RUNNER_TEMP \
+            flutter test --no-pub -j 1 test/tools/ink_owners_test.dart
+      - name: Every page
+        if: ${{ !cancelled() }}
+        run: |
+          pack=$RUNNER_TEMP/pack out=$RUNNER_TEMP/out
+          count=$(ls "$pack" | sed -nE 's/^p?0*([0-9]+)\.(svg|svg\.xz|png)$/\1/p' | sort -n | tail -1)
+          script=tools/audit_hidden_words.sh
+          [ "$KIND" = print ] && script=tools/audit_print.sh
+          # Three shares of the pages at once, each in its own copy: two runs
+          # of flutter test in one folder write over each other's files.
+          # Under /tmp: Ubuntu lets gs write there, not in RUNNER_TEMP.
+          pids=()
+          for i in 0 1 2; do
+            n=$(((PART - 1) * 3 + i))
+            a=$((count * n / (OF * 3) + 1)) b=$((count * (n + 1) / (OF * 3)))
+            w=$RUNNER_TEMP/w$i
+            rsync -a --exclude .git ./ "$w/"
+            (
+              cd "$w"
+              flutter pub get --offline >/dev/null
+              mkdir -p "$out/$a-$b" "/tmp/audit$i"
+              TMPDIR=/tmp/audit$i HIDE_PAGES=$a-$b PRINT_PAGES=$a-$b \
+                HIDE_OUT=$out/$a-$b PRINT_OUT=$out/$a-$b \
+                bash "$script" "$EDITION" "$pack" >"$out/$a-$b/summary.txt" 2>&1
+            ) &
+            pids+=($!)
+          done
+          bad=0
+          for p in "${pids[@]}"; do wait "$p" || bad=1; done
+          cat "$out"/*/summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $bad
+      - name: Sheets, and the pages of every surah, juz and hizb
+        if: ${{ !cancelled() && matrix.job.kind == 'print' && matrix.job.part == 1 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/sheets"
+          PRINT_OUT=$RUNNER_TEMP/out/sheets bash tools/audit_print_sheets.sh "$EDITION" "$RUNNER_TEMP/pack" \
+            2>&1 | tee "$RUNNER_TEMP/out/sheets/summary.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.job.kind }}-${{ matrix.job.edition }}-${{ matrix.job.part }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14

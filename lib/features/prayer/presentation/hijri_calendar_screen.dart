@@ -69,13 +69,12 @@ class _HijriCalendarScreenState extends ConsumerState<HijriCalendarScreen> {
   );
 
   Future<void> _setReminders(bool on) async {
+    final settings = ref.read(prayerSettingsProvider.notifier);
     if (on) {
       final ok = await ref.read(reminderSchedulerProvider).requestPermission();
       if (!ok) return;
     }
-    await ref
-        .read(prayerSettingsProvider.notifier)
-        .update((s) => s.copyWith(occasionReminders: on));
+    await settings.update((s) => s.copyWith(occasionReminders: on));
   }
 
   @override
