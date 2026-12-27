@@ -245,7 +245,7 @@ void main() {
           expect(params(), containsPair('memorize', '1'));
           expect(params(), containsPair('from', '1:4'));
           expect(params(), containsPair('to', '1:4'));
-          expect(currentPage.interaction.wordMasks, isNotEmpty);
+          expect(currentPage.interaction.coveredWords, isNotEmpty);
           expect(
             find.text(l.memorizeRevealVerse).hitTestable(),
             findsOneWidget,
