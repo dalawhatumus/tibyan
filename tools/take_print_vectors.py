@@ -222,7 +222,8 @@ def read_page(doc, n, numerals):
     for tint, eo, subs, i in ink:
         b = box([s for c in subs for s in c])
         m = next((m for m in markers for q, *_ in m['caps']
-                  if q[0] - 1 < b[0] and b[2] < q[2] + 1 and q[1] - 1.5 < b[1] and b[3] < q[3] + 1.5), None)
+                  if q[0] - 2.5 < b[0] and b[2] < q[2] + 2.5 and q[1] - 2.5 < b[1] and b[3] < q[3] + 2.5
+                  and b[2] - b[0] > (1 if tint == 'text' else 99)), None)
         if m:                               # the line round a cap and what is drawn in it
             m['rings'].append((b, {'text': (.137, .122, .125)}.get(tint) or (1, 0, 0), subs, i))
             continue
@@ -295,7 +296,7 @@ def rows_of(page):
 def lines_of(page, rows):
     """The line of each shape, whole shapes with their holes: the letters by
     the nearest line, a mark by the letters nearest it."""
-    shapes, bodies = [], collections.defaultdict(list)
+    shapes = []
     for k, (tint, eo, subs) in enumerate(page['ink']):
         bs = [box(c) for c in subs]
         outer = [min((j for j, q in enumerate(bs) if j != i and q[0] <= b[0] and q[1] <= b[1]
@@ -304,29 +305,39 @@ def lines_of(page, rows):
                      key=lambda j: bs[j][2] - bs[j][0], default=i) for i, b in enumerate(bs)]
         for i, b in enumerate(bs):
             shapes.append([k, i, b, outer[i]])
-            if b[3] - b[1] > 7 and b[2] - b[0] > 3 and outer[i] == i:
-                y = mid(b)[1]
-                d = sorted(abs(r - y) for r in rows)
-                if d[0] < 9 or len(d) == 1 or d[1] - d[0] > 14:
-                    bodies[min(range(len(rows)), key=lambda j: abs(rows[j] - y))].append(b)
-    line, doubt = {}, []
+    # Letters first. Then the marks, the surest first: each goes with the line
+    # that the shape nearest it is on (a pause sign stands on the vowel over
+    # its letter, and lies nearer to the line above it than its own letter).
+    line, doubt, free = {}, [], []
+    on = collections.defaultdict(list)
     for k, i, b, o in shapes:
         if o != i:
             continue
-        x, y = mid(b)
+        y = mid(b)[1]
         near = sorted(range(len(rows)), key=lambda j: abs(rows[j] - y))[:2]
         gap = [abs(rows[j] - y) for j in near]
-        if len(near) == 1 or gap[1] - gap[0] > 11 or b[3] - b[1] > 12:
+        if len(near) == 1 or gap[1] - gap[0] > 14 or b[3] - b[1] > 12 and gap[1] - gap[0] > 4:
             line[k, i] = near[0]
-            continue
+            on[near[0]].append(b)
+        else:
+            free.append((k, i, b, near))
 
-        def far(j):
-            return min((max(q[0] - b[2], b[0] - q[2], 0) + max(q[1] - b[3], b[1] - q[3], 0)
-                        for q in bodies[j]), default=99)
-        d = [far(j) for j in near]
-        line[k, i] = near[0] if d[0] <= d[1] + 1 else near[1]
-        if abs(d[0] - d[1]) < 2:
+    def far(b, q):
+        return max(q[0] - b[2], b[0] - q[2], 0) * 1.5 + max(q[1] - b[3], b[1] - q[3], 0)
+    reach = [[min((far(b, q) for q in on[j]), default=99) for j in near] for _, _, b, near in free]
+    left = set(range(len(free)))
+    while left:
+        g = min(left, key=lambda g: min(reach[g]))
+        k, i, b, near = free[g]
+        w = reach[g].index(min(reach[g]))
+        line[k, i] = near[w]
+        left.discard(g)
+        if abs(reach[g][0] - reach[g][1]) < 1.5:
             doubt.append([round(v, 1) for v in b])
+        for h in left:
+            if near[w] in free[h][3]:
+                e = free[h][3].index(near[w])
+                reach[h][e] = min(reach[h][e], far(free[h][2], b))
     for k, i, b, o in shapes:
         while (k, i) not in line:
             o2 = next(s[3] for s in shapes if s[0] == k and s[1] == o)
