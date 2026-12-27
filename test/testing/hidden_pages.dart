@@ -748,7 +748,8 @@ double _shareRightOf(double x, List<Rect> boxes) {
 /// A page as [memo] hides it (null: all of it) against what must be on it,
 /// piece of ink by piece of ink: [left], ink of [shot] that is none of the
 /// kept pieces'; [lost], ink of the kept ones that [whole] has and [shot]
-/// not; [noCue], the first words with no letter in the cue left of them;
+/// not; [noCue], the first words with no letter, or a hair of one, in the cue
+/// left of them;
 /// [wholeCue], those that the cue shows (nearly) all of.
 Future<
   ({int left, int lost, Rect? leftAt, Rect? lostAt, int noCue, int wholeCue})
@@ -810,7 +811,28 @@ exactly(
   final letters = <int, List<Rect>>{
     for (final i in cues.keys) i: HiddenWordsMask.lettersOf(i, lines, ink),
   };
+  // Whether nothing of the unit is hidden, not even past its cue.
+  bool shownWhole(int i) {
+    final u = ink.units[i];
+    return hidden != null &&
+        (u.word != 0
+            ? !hidden.contains((u.surah, u.ayah, u.word))
+            : !verses!.contains((surah: u.surah, ayah: u.ayah)));
+  }
+
   for (final p in ink.parts) {
+    // The line over a prostration stays over the words shown whole only.
+    if (p.unit >= 0 && lines.isOverline(p.bounds)) {
+      for (final (stays, share) in HiddenWordsMask.overline(
+        p,
+        lines,
+        ink,
+        shownWhole,
+      )) {
+        if (stays) cut.add((p.line, p.bounds, shape(p), share));
+      }
+      continue;
+    }
     if (!kept(p)) continue;
     final cue = cues[p.unit];
     if (letters[p.unit]?.contains(p.bounds) ?? false) begun.add(p.unit);
@@ -825,6 +847,14 @@ exactly(
       ));
     }
   }
+  // Of the first letter no more than a hair: a twentieth of a line, and not
+  // all of it (an alif can be as thin).
+  final hairs = letters.entries.where((e) {
+    if (e.value.isEmpty) return false;
+    final first = e.value.reduce((a, b) => a.right >= b.right ? a : b);
+    final seen = first.right - math.max(first.left, cues[e.key]!.left);
+    return seen < lines.height * 0.05 && seen < first.width * 0.9;
+  }).length;
   for (final c in data.markerShapes) {
     add(lines.lineOfMark(c.bounds), InkPart.marker, c.bounds, c.toPath());
   }
@@ -856,13 +886,14 @@ exactly(
         if (clip != null) {
           canvas.clipRect(data.drawnAt(shot, line, clip).inflate(1));
         }
-        // Of a letter cut at the cue's edge; the pixel that the edge runs
-        // through is half drawn.
+        // Of a letter cut at the cue's edge, or a line between two words; the
+        // pixel that the edge runs through is half drawn.
+        double x(double at) => to.left + (at - b.left) * to.width / b.width;
         final edge = share == null
             ? null
-            : to.left + (share.left - b.left) * to.width / b.width;
-        if (edge != null) {
-          canvas.clipRect(Rect.fromLTRB(edge - 1, -1, w + 1.0, h + 1.0));
+            : (x(math.max(share.left, -5e3)), x(math.min(share.right, 5e3)));
+        if (edge case (final l, final r)) {
+          canvas.clipRect(Rect.fromLTRB(l - 1, -1, r + 1, h + 1.0));
         }
         canvas
           ..translate(to.left, to.top)
@@ -873,9 +904,12 @@ exactly(
           // The engine leaves a pixel out of a stroke here and there.
           ..drawPath(path, rim..strokeWidth = 1.3 * b.height / to.height);
         if (clip == null) {
-          if (edge != null) {
-            final after = b.left + (edge + 1 - to.left) * b.width / to.width;
-            canvas.clipRect(Rect.fromLTRB(after, -5000, 5000, 5000));
+          if (edge case (final l, final r)) {
+            double back(double at) =>
+                b.left + (at - to.left) * b.width / to.width;
+            canvas.clipRect(
+              Rect.fromLTRB(back(l + 1), -5000, back(r - 1), 5000),
+            );
           }
           canvas.drawPath(path, must);
         }
@@ -968,7 +1002,7 @@ exactly(
     lost: lost,
     leftAt: leftAt,
     lostAt: lostAt,
-    noCue: cues.length - begun.length,
+    noCue: cues.length - begun.length + hairs,
     wholeCue: wholeCues(ink, lines, cues).length,
   );
 }

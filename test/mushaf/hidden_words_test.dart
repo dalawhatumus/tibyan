@@ -302,6 +302,23 @@ void main() {
       HiddenWordsMask.cueOf(0, word, lines, ink),
       cueRect([lam.expandToInclude(first)]),
     );
+    // Beside an alif the other letters can all be short, as in «إِنَّ».
+    const alif = Rect.fromLTRB(190, 420, 196, 470);
+    const nun = Rect.fromLTRB(150, 440, 174, 464);
+    const above = Rect.fromLTRB(150, 412, 172, 430);
+    expect(
+      HiddenWordsMask.lettersOf(
+        0,
+        lines,
+        PageInk(
+          const [word],
+          [
+            for (final b in const [alif, nun, above]) InkPart(0, 1, b),
+          ],
+        ),
+      ),
+      [alif, nun],
+    );
     // Its box is on another line than its ink.
     const astray = (
       surah: 2,
@@ -354,6 +371,33 @@ void main() {
       }),
       [0],
     );
+    // It goes on over the next word, not over the third, which it only
+    // reaches; it stays over the words shown whole, uncut between two such.
+    const next = Rect.fromLTRB(40, 130, 140, 170);
+    const third = Rect.fromLTRB(-90, 130, 14, 170);
+    final row = PageInk(
+      const [word, word, word],
+      const [
+        (0, alif),
+        (0, lam),
+        (0, over),
+        (1, next),
+        (2, third),
+      ].map((p) => InkPart(p.$1, 1, p.$2)).toList(),
+    );
+    List<(bool, double, double)> stays(Set<int> shown) => [
+      for (final (on, r) in HiddenWordsMask.overline(
+        row.parts[2],
+        lines,
+        row,
+        shown.contains,
+      ))
+        (on, r.left.clamp(10, 198), r.right.clamp(10, 198)),
+    ];
+    expect(stays({0, 1}), [(true, 10, 198)]);
+    expect(stays({2}), [(false, 10, 198)]);
+    expect(stays({0}), [(true, 145, 198), (false, 10, 145)]);
+    expect(stays({1, 2}), [(false, 145, 198), (true, 10, 145)]);
     // As long, but as thick as a stretched letter: it is one.
     const kaf = Rect.fromLTRB(100, 140, 188, 152);
     expect(HiddenWordsMask.lettersOf(0, lines, inkOf([alif, kaf])), [

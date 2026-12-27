@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -247,6 +248,19 @@ class HiddenWordsMask {
     for (final p in parts) {
       // The artwork has outlines of a single point, which draw nothing.
       if (p.bounds.longestSide < 0.2) continue;
+      if (ink != null && p.unit >= 0 && lines.isOverline(p.bounds)) {
+        for (final (stays, share) in overline(
+          p,
+          lines,
+          ink,
+          (i) => states[i] == UnitState.shown,
+        )) {
+          stays
+              ? shown.addAll(placesOf(p, 0, share: share))
+              : hidden.addAll(placesOf(p, rim, share: share));
+        }
+        continue;
+      }
       final state = p.unit < 0 ? UnitState.shown : states[p.unit];
       final cue = cues[p.unit];
       if (state == UnitState.shown ||
@@ -299,6 +313,56 @@ class HiddenWordsMask {
     canvas.restore();
   }
 
+  /// The line [p] printed over the words of a prostration, cut where a word
+  /// that is [shown] whole is beside one that is not, and whether each part
+  /// stays: over a word shown it does, over a hidden one (or one with only its
+  /// cue left) it goes. A word it covers less than half of has no part of it,
+  /// which would be a dash (the «لَا» of 84:21).
+  static List<(bool, Rect)> overline(
+    InkPart p,
+    InkLines lines,
+    PageInk ink,
+    bool Function(int unit) shown,
+  ) {
+    final line = p.bounds, high = lines.height;
+    final words = <int, Rect>{};
+    for (final q in ink.parts) {
+      final b = q.bounds;
+      final under = b.center.dy - line.bottom;
+      if (q.unit < 0 ||
+          under <= 0 ||
+          under > high * 0.75 ||
+          b.height < high * 0.1 ||
+          b.longestSide < high / 4) {
+        continue;
+      }
+      words[q.unit] = words[q.unit]?.expandToInclude(b) ?? b;
+    }
+    words.removeWhere((_, w) {
+      final over = math.min(w.right, line.right) - math.max(w.left, line.left);
+      return over < math.min(w.width, line.width) * 0.5;
+    });
+    final row = words.entries.toList()
+      ..sort((a, b) => b.value.center.dx.compareTo(a.value.center.dx));
+    const far = 1e5;
+    final parts = <(bool, Rect)>[];
+    var right = far;
+    for (final (k, MapEntry(key: unit, value: w)) in row.indexed) {
+      final left = k + 1 < row.length
+          ? (w.left + row[k + 1].value.right) / 2
+          : -far;
+      final stays = shown(unit);
+      final from = parts.isNotEmpty && parts.last.$1 == stays
+          ? parts.removeLast().$2.right
+          : right;
+      parts.add((stays, Rect.fromLTRB(left, -far, from, far)));
+      right = left;
+    }
+    return parts.isNotEmpty
+        ? parts
+        : [(shown(p.unit), const Rect.fromLTRB(-far, -far, far, far))];
+  }
+
   /// The part of [u], the first word of its verse and the [i]th unit, that
   /// stays as its cue: where its letters begin. Its box can be beside them;
   /// without [ink] that stands for them. (A ۞ before it, all small dots,
@@ -314,7 +378,8 @@ class HiddenWordsMask {
   /// The letters of unit [i] in [ink], without its marks: on the line of its
   /// biggest one, for its box can lie on another. A short letter that it
   /// begins with, no bigger than a mark, is known by its place: right of the
-  /// others and as low as they are; a ۞ printed there is none, nor is the
+  /// others and as low as they are; so are those after a letter that is alone
+  /// in not being short. A ۞ printed there is none, nor is the
   /// line over a prostration's words.
   static List<Rect> lettersOf(int i, InkLines lines, PageInk? ink) {
     var size = lines.height / 4;
@@ -338,8 +403,10 @@ class HiddenWordsMask {
     ];
     if (letters.isEmpty) return letters;
     final word = letters.reduce((a, b) => a.expandToInclude(b));
-    return [
-      ...letters,
+    // With one letter that is not short, as in «إِنَّ» and «إِذْ», the short ones
+    // after it count too, or the cue would be a hair of its alif.
+    final alone = letters.any((b) => _holds(b.inflate(0.1), word));
+    final before = [
       for (final b in own)
         if (b.longestSide < size &&
             b.width >= size * 0.5 &&
@@ -348,6 +415,19 @@ class HiddenWordsMask {
             b.center.dy > word.center.dy &&
             b.center.dy < word.bottom)
           b,
+    ];
+    return [
+      ...letters,
+      ...before,
+      if (alone && before.isEmpty)
+        for (final b in own)
+          if (b.longestSide < size &&
+              b.width >= size * 0.5 &&
+              b.height >= size * 0.55 &&
+              b.left < word.left &&
+              b.center.dy > word.top + word.height * 0.3 &&
+              b.center.dy < word.bottom)
+            b,
     ];
   }
 

@@ -90,6 +90,7 @@ for mode in os.environ['HIDE_MODES'].split(','):
     kept = [p for p in want if p in rs and 'kept' in rs[p]]
     cue = [f"{p}({rs[p]['nocue']})" for p in want if p in rs and 'nocue' in rs[p]]
     full = [f"{p}({rs[p]['wholecue']})" for p in want if p in rs and 'wholecue' in rs[p]]
+    boxless = [rs[p]['nowords'] for p in want if p in rs and 'nowords' in rs[p]]
     blank = [p for p in want if p in rs and 'undrawn' in rs[p]]
     bad = bad or bool(missed or left or gone or lost or kept or cue or full or blank)
     print(f'  {mode:12} checked {len(rs)}/{len(want)}; '
@@ -98,6 +99,8 @@ for mode in os.environ['HIDE_MODES'].split(','):
     if lost: print('    ink that must stay gone on (pixels):', *lost)
     if blank: print('    words not drawn before hiding on:', *blank)
     if cue: print('    first letter not in its cue on:', *cue)
+    if boxless: print(f'    not a failure: verses without word boxes, hidden whole (no cue): '
+                      f'{sum(boxless)} on {len(boxless)} pages')
     if full: print('    the whole first word in its cue on:', *full)
     if kept: print('    text taken for a header on:', *kept)
     if left: print('    ink left on (pixels):', ' '.join(left))

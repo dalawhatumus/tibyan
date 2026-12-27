@@ -21,7 +21,7 @@ import '../testing/hidden_pages.dart';
 ///   HIDE_AUDIT=warsh      a [MushafEdition]'s name, or a new riwaya's
 ///   HIDE_PACK=folder      its unpacked pack; or HIDE_PACKS, a folder with
 ///                         every pack as installed (`packs/<pack id>/`)
-///   HIDE_PAGES=3-60       the pages
+///   HIDE_PAGES=3-60       the pages (or 7,9,20-25)
 ///   HIDE_MODES=memorize,recite,test,tasmee   (default), or any others of
 ///                         [HideMode]. Each is held against
 ///                         the whole page: ink left (`pixels`) that is no
@@ -44,7 +44,11 @@ void main() {
       final root = env['HIDE_PACK'] == null
           ? Directory(env['HIDE_PACKS']!)
           : packRootOf(Directory(env['HIDE_PACK']!), edition);
-      final range = env['HIDE_PAGES']!.split('-');
+      final wanted = [
+        for (final part in env['HIDE_PAGES']!.split(','))
+          if (part.split('-').map(int.parse).toList() case final ends)
+            for (var p = ends.first; p <= ends.last; p++) p,
+      ];
       final modes = {
         // Every other picture is held against the whole page.
         HideMode.none,
@@ -67,11 +71,7 @@ void main() {
       MushafPage.clearBaked();
       final faint = faintOf(c, theme, style: style);
       final worst = <HideMode, (int, PageShot, Rect, int)>{};
-      for (
-        var page = int.parse(range.first);
-        page <= int.parse(range.last);
-        page++
-      ) {
+      for (final page in wanted) {
         final data = (await tester.runAsync(() => hiddenPageData(c, page)))!;
         if (data.verses.isEmpty) {
           log.writeAsStringSync(
@@ -121,6 +121,10 @@ void main() {
           final at = e.leftAt ?? e.lostAt;
           final kept = keptInText(data).length;
           final blank = undrawn(whole, data).length;
+          // Verses with no word boxes in this edition: hidden whole, so with
+          // no cue and no word left of them. No fault of the page's ink.
+          final noWords =
+              mode.memo?.wholeVersesOn(data.verses, data.boxes).length ?? 0;
           log.writeAsStringSync(
             '${jsonEncode({
               'page': page,
@@ -130,6 +134,7 @@ void main() {
               if (kept > 0) 'kept': kept,
               if (e.noCue > 0) 'nocue': e.noCue,
               if (e.wholeCue > 0) 'wholecue': e.wholeCue,
+              if (noWords > 0) 'nowords': noWords,
               if (blank > 0) 'undrawn': blank,
               if (data.uncertified > 0) 'uncertified': data.uncertified,
               if (!markerInk(shot, data)) 'markers': 'missing',
