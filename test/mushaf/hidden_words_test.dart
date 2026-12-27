@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/domain/memorize_session.dart';
+import 'package:tibyan/features/mushaf/data/pack_ink_fixes.dart';
 import 'package:tibyan/features/mushaf/data/page_ink.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/hidden_words.dart';
@@ -197,6 +198,32 @@ void main() {
       final owner = [0, 1, 2];
       fixOwners(owner, 'madina1441/19');
       expect(owner, [0, 1, 2]);
+      // A pack's own fixes: read where the app has none for the page, by the
+      // same rule, and only there.
+      addTearDown(() => setPackInkFixes('madina1441', const {}));
+      for (final (i, p) in svgInk(svg, units, data.lines).parts.indexed) {
+        if (p.unit <= 0) continue;
+        final rule = [
+          for (final p in svgInk(svg, units, data.lines).parts) p.unit,
+        ];
+        final fix = '${ownersMark(rule)} ${i.toRadixString(36)}:0';
+        final put = svgInk(svg, units, data.lines, packFixes: fix);
+        expect(put.parts[i].unit, 0);
+        final other = svgInk(svg, units, data.lines, packFixes: '1/a 0:0');
+        expect([for (final p in other.parts) p.unit], rule);
+        // From the pack to the worker that reads the page.
+        setPackInkFixes('madina1441', {'madina1441/x': fix});
+        final read = (await tester.runAsync(
+          () => readSvgInk(
+            Future.value(svg),
+            units,
+            data.lines,
+            page: 'madina1441/x',
+          ),
+        ))!;
+        expect(read.parts[i].unit, 0);
+        break;
+      }
     });
   });
 

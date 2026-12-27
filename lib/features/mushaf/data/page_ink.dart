@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'ink_cuts.dart';
 import 'ink_fixes.dart';
+import 'pack_ink_fixes.dart';
 import 'svg_contours.dart';
 import 'svg_words.dart';
 
@@ -216,7 +217,9 @@ Future<PageInk> readSvgInk(
   List<InkUnit> units,
   InkLines lines, {
   required String page,
-}) => _read(svg.then((text) => _svgWork(text, units, lines, page)));
+}) => _read(
+  svg.then((text) => _svgWork(text, units, lines, page, packInkFixes(page))),
+);
 
 /// Apart, so that nothing but these goes to the isolate.
 PageInk Function() _svgWork(
@@ -224,14 +227,16 @@ PageInk Function() _svgWork(
   List<InkUnit> units,
   InkLines lines,
   String page,
+  String? packFixes,
 ) =>
-    () => svgInk(svg, units, lines, page: page);
+    () => svgInk(svg, units, lines, page: page, packFixes: packFixes);
 
 PageInk svgInk(
   String svg,
   List<InkUnit> units,
   InkLines lines, {
   String page = '',
+  String? packFixes,
 }) {
   final raw = [
     for (final c in pageContourGeometry(svg).values)
@@ -250,7 +255,7 @@ PageInk svgInk(
       owner[i] = InkPart.fixed;
     }
   }
-  fixOwners(owner, page);
+  fixOwners(owner, page, packFixes);
   return PageInk(units, [
     for (final (i, (c, b)) in raw.indexed)
       InkPart(owner[i], lines.lineOfMark(b), b, contour: c),
@@ -381,9 +386,11 @@ bool atSide(Rect b, double width) =>
 
 /// Puts right the [owner]s that the rules give wrongly on [page]
 /// (edition/page), from [inkFixes]: only where the rules gave the very
-/// shares it was made for (the same artwork, words and rules).
-void fixOwners(List<int> owner, String page) {
-  final fixes = inkFixes[page]?.split(' ');
+/// shares it was made for (the same artwork, words and rules). [packFixes]
+/// are the ones that came in the riwaya's pack ([packInkFixes]), for a page
+/// the app itself has none for.
+void fixOwners(List<int> owner, String page, [String? packFixes]) {
+  final fixes = (inkFixes[page] ?? packFixes)?.split(' ');
   if (fixes == null || fixes.first != ownersMark(owner)) return;
   for (final f in fixes.skip(1)) {
     final at = f.indexOf(':');
