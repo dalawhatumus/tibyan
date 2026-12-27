@@ -104,6 +104,26 @@ void main() {
                 ratio: 1.5,
                 hiddenPlace: place ?? HiddenPlace.blank,
               );
+          const partly = [
+            HideMode.alternate,
+            HideMode.firstWord,
+            HideMode.firstLetter,
+          ];
+          // The lines of the modes that show some words, alone: seconds for
+          // what a whole audit takes minutes to say. Counts as no audit.
+          if (env['PRINT_LINES'] == '1') {
+            await shot(HideMode.recite);
+            log.writeAsStringSync(
+              '${jsonEncode({
+                'page': page,
+                'lines only': true,
+                'screen': [for (final mode in partly)
+                  for (final fault in _partly(mode, data)) '${mode.name}: $fault'],
+              })}\n',
+              mode: FileMode.append,
+            );
+            continue;
+          }
           final whole = await shot(HideMode.none);
           final only = await shot(HideMode.recite);
           final lines = await shot(HideMode.memorize, HiddenPlace.lines);
@@ -157,11 +177,7 @@ void main() {
           if (blank.isNotEmpty) {
             screen.add('${blank.length} words not drawn: ${blank.take(3)}');
           }
-          for (final mode in const [
-            HideMode.alternate,
-            HideMode.firstWord,
-            HideMode.firstLetter,
-          ]) {
+          for (final mode in partly) {
             for (final fault in _partly(mode, data)) {
               screen.add('${mode.name}: $fault');
             }
@@ -495,11 +511,16 @@ Faults _partly(
   // Of each its longest letter, not a wide mark over it (11:102:4, page 191 of
   // the Shamarly) nor the thin line over a sajda's words.
   final biggest = <int, InkPart>{};
+  // And all of its ink, marks too: its middle says which row it is on. That
+  // of one piece does not, in a word of short letters whose longest piece is
+  // a mark (6:95:15 and 40:34:13 in the Shamarly).
+  final whole = <int, Rect>{};
   for (final p in ink.parts) {
     final size = p.bounds;
     if (p.unit < 0 || size.width > pitch * 0.5 && size.height < pitch * 0.1) {
       continue;
     }
+    whole[p.unit] = whole[p.unit]?.expandToInclude(size) ?? size;
     final b = biggest[p.unit];
     if (b == null || size.longestSide > b.bounds.longestSide) {
       biggest[p.unit] = p;
@@ -528,12 +549,12 @@ Faults _partly(
       for (final o in ink.parts) {
         if (o.unit == i &&
             o.bounds.longestSide >= pitch * 0.2 &&
-            (o.bounds.center.dy - p.bounds.center.dy).abs() < pitch * 0.4) {
+            !(o.bounds.width > pitch * 0.5 && o.bounds.height < pitch * 0.1)) {
           r = r.expandToInclude(o.inkBounds);
         }
       }
     }
-    final down = p.bounds.center.dy;
+    final down = whole[i]!.center.dy;
     final under = spans.any(
       (s) =>
           // By its place, the letters being on the line or a little over it.

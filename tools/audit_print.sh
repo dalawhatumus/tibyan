@@ -62,7 +62,7 @@ path, edition, first, last = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:])
 pages = {}
 for line in open(path):
     r = json.loads(line)
-    pages[r['page']] = r
+    if not r.get('lines only'): pages[r['page']] = r
 want = range(first, last + 1)
 missed = [p for p in want if p not in pages]
 empty = [p for p in want if p in pages and pages[p].get('no text')]
