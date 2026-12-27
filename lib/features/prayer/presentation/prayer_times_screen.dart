@@ -385,9 +385,11 @@ class _TimesList extends ConsumerWidget {
       final name = dayPrayerName(l, p, day[p], place);
       final time = formatPrayerTime(l, day[p], place);
       // The same summary as «أذان كل صلاة» in the settings.
-      final summary = obligatory
-          ? prayerAdhanSummary(l, settings.customOf(p))
-          : null;
+      final custom = obligatory ? settings.customOf(p) : null;
+      final summary = obligatory ? prayerAdhanSummary(l, custom) : null;
+      final wrapSummary =
+          custom?.sound == AlertSound.adhan &&
+          custom?.length == AdhanLength.short;
       final style = TextStyle(
         fontSize: 16,
         fontWeight: current ? FontWeight.w700 : FontWeight.w400,
@@ -421,8 +423,10 @@ class _TimesList extends ConsumerWidget {
                                 Text(
                                   summary,
                                   key: ValueKey('prayer-summary-${p.name}'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: wrapSummary ? null : 1,
+                                  overflow: wrapSummary
+                                      ? TextOverflow.clip
+                                      : TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: t.muted,

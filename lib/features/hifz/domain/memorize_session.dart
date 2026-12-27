@@ -50,8 +50,8 @@ class MemorizeScope {
 
 /// One memorization session: which words are hidden by the style, which
 /// the reader revealed, and how the reader judged each verse. Pure state;
-/// the page draws [masksOn] over the word boxes. The Quran text itself is
-/// never touched: words are only covered.
+/// the page leaves out [hiddenOn]. The Quran text itself is never touched:
+/// words are only not drawn.
 class MemorizeSession {
   MemorizeSession({
     MaskStyle style = MaskStyle.all,
@@ -171,12 +171,20 @@ class MemorizeSession {
     revealVerse(v);
   }
 
-  /// The boxes to cover on a page (edition units), from its word boxes.
-  List<Rect> masksOn(Map<MemoWord, List<Rect>> boxes) => [
-    for (final MapEntry(key: w, value: rects) in boxes.entries)
-      if (isHidden(w))
-        if (isCue(w)) ...cueMasks(rects) else ...rects,
-  ];
+  /// The words to hide on a page, from its word boxes.
+  Set<MemoWord> hiddenOn(Map<MemoWord, List<Rect>> boxes) => {
+    for (final w in boxes.keys)
+      if (isHidden(w)) w,
+  };
+
+  /// Those of them whose cue stays ([isCue]).
+  Set<MemoWord> cuesOn(Map<MemoWord, List<Rect>> boxes) =>
+      _style != MaskStyle.firstLetter
+      ? const {}
+      : {
+          for (final w in boxes.keys)
+            if (isCue(w) && isHidden(w)) w,
+        };
 
   /// The verses on a page to cover whole: in scope, hidden by the style,
   /// and without word boxes on the page.
@@ -248,6 +256,17 @@ List<MemoWord> wordsBetween(MemoWord a, MemoWord b, Iterable<MemoWord> words) {
     for (final w in words)
       if (compareWords(w, lo) >= 0 && compareWords(w, hi) <= 0) w,
   ]..sort(compareWords);
+}
+
+/// The part of a cue word left on the page: what [cueMasks] leaves.
+Rect cueRect(List<Rect> rects) {
+  final first = rects.reduce((a, b) => a.right >= b.right ? a : b);
+  return Rect.fromLTRB(
+    first.right - first.width * MemorizeSession.cueShare,
+    first.top,
+    first.right,
+    first.bottom,
+  );
 }
 
 /// A mask's box on screen from a word's box on screen: a little taller

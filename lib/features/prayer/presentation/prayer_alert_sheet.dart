@@ -220,29 +220,67 @@ class PrayerAlertSheet extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(l.adhanLength, style: label),
                 const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final len in <AdhanLength?>[
-                      null,
-                      ...AdhanLength.values,
-                    ])
-                      ChoiceChip(
-                        key: ValueKey(
-                          'prayer-own-length-${len?.name ?? 'general'}',
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final len in <AdhanLength?>[
+                        null,
+                        ...AdhanLength.values,
+                      ])
+                        ChoiceChip(
+                          key: ValueKey(
+                            'prayer-own-length-${len?.name ?? 'general'}',
+                          ),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          labelPadding: EdgeInsets.zero,
+                          // Measure the checkmark with the label so it cannot
+                          // take width away after the chip measures its height.
+                          showCheckmark: false,
+                          label: Builder(
+                            builder: (context) {
+                              final style = DefaultTextStyle.of(context).style;
+                              return ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: (constraints.maxWidth - 16).clamp(
+                                    0.0,
+                                    double.infinity,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (own.length == len) ...[
+                                      Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color: style.color,
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Flexible(
+                                      child: DefaultTextStyle(
+                                        style: style,
+                                        child: Text(switch (len) {
+                                          null => l.prayerSameAsGeneral,
+                                          AdhanLength.full => l.adhanFull,
+                                          AdhanLength.short => l.adhanShort,
+                                        }),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          selected: own.length == len,
+                          onSelected: (_) =>
+                              setOwn(own.copyWith(length: () => len)),
                         ),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        label: Text(switch (len) {
-                          null => l.prayerSameAsGeneral,
-                          AdhanLength.full => l.adhanFull,
-                          AdhanLength.short => l.adhanShort,
-                        }),
-                        selected: own.length == len,
-                        onSelected: (_) =>
-                            setOwn(own.copyWith(length: () => len)),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 // Android only: Apple and the desktops use one level.
                 if (android) ...[

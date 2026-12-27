@@ -43,6 +43,8 @@ Future<void> openModelUpdate(
   WidgetRef ref,
   ModelManifest update,
 ) async {
+  final app = ref.container;
+  final backend = app.read(tasmeeBackendProvider);
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -51,12 +53,12 @@ Future<void> openModelUpdate(
     showDragHandle: false,
     shape: const RoundedRectangleBorder(),
     builder: (sheet) => ModelSheet(
-      backend: ref.read(tasmeeBackendProvider),
+      backend: backend,
       update: update,
       onInstalled: (_) => Navigator.pop(sheet),
     ),
   );
-  ref
+  app
     ..invalidate(tasmeeModelInfoProvider)
     ..invalidate(tasmeeModelUpdateProvider);
 }
@@ -315,7 +317,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _download(BuildContext context, WidgetRef ref) async {
-    final backend = ref.read(tasmeeBackendProvider);
+    final app = ref.container;
+    final backend = app.read(tasmeeBackendProvider);
     final installed = ref.read(tasmeeModelInfoProvider).value?.$1;
     if (installed != null) {
       final l = AppLocalizations.of(context);
@@ -327,7 +330,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
         return;
       }
       await backend.deleteModel();
-      ref.invalidate(tasmeeModelInfoProvider);
+      app.invalidate(tasmeeModelInfoProvider);
       if (!context.mounted) return;
     }
     await showModalBottomSheet<void>(
@@ -342,7 +345,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
         onInstalled: (_) => Navigator.pop(sheet),
       ),
     );
-    ref.invalidate(tasmeeModelInfoProvider);
+    app.invalidate(tasmeeModelInfoProvider);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
