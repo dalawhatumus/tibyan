@@ -173,6 +173,62 @@ void main() {
               );
             }
           }
+          if (env['PRINT_PLANT'] == '1' && !opening) {
+            // Two lines with a word shown between them, not a marker.
+            bool besideWord(WritingLine a, WritingLine b) =>
+                a.row == b.row &&
+                !data.markers.any(
+                  (m) =>
+                      (m.center.dy - a.to.dy).abs() < data.lines.height / 2 &&
+                      m.center.dx < a.to.dx &&
+                      m.center.dx > b.from.dx,
+                );
+            for (final MapEntry(key: what, value: plant) in {
+              // One under a word, not a verse without word boxes.
+              'a line left out': (List<WritingLine> l) {
+                final x = l.indexWhere(
+                  (e) => debugLastInk!.units.any(
+                    (u) =>
+                        u.word > 0 &&
+                        u.rects.any(
+                          (r) =>
+                              r.contains((e.from + e.to) / 2) &&
+                              r.width < data.lines.height * 1.5,
+                        ),
+                  ),
+                );
+                expect(x, isNot(-1));
+                return [...l]..removeAt(x);
+              },
+              'a line on through a word shown': (List<WritingLine> l) => [
+                ...l,
+                for (final (a, b) in [
+                  for (var i = 1; i < l.length; i++)
+                    if (besideWord(l[i - 1], l[i])) (l[i - 1], l[i]),
+                ].take(1))
+                  (row: a.row, from: a.from, to: b.to),
+              ],
+              'a line under a word shown': (List<WritingLine> l) => [
+                ...l,
+                for (final (a, b) in [
+                  for (var i = 1; i < l.length; i++)
+                    if (besideWord(l[i - 1], l[i])) (l[i - 1], l[i]),
+                ].take(1))
+                  (
+                    row: a.row,
+                    from: a.to.translate(0, data.lines.height * 0.2),
+                    to: b.from.translate(0, data.lines.height * 0.2),
+                  ),
+              ],
+            }.entries) {
+              final found = _partly(HideMode.alternate, data, plant: plant);
+              File('${out.path}/planted.txt').writeAsStringSync(
+                '$name $page | $what | ${found.take(2).join('; ')}\n',
+                mode: FileMode.append,
+              );
+              expect(found, isNotEmpty, reason: '$name $page: $what');
+            }
+          }
           if (save) {
             for (final (n, i) in [
               ('s_all', all),
@@ -410,7 +466,13 @@ List<double> _centresOf(InkLines lines) {
 /// The lines of a page that shows some of its words, by where the words are
 /// printed (their biggest letter), whatever their boxes say: one under each
 /// hidden word on its own row, none under a word shown.
-Faults _partly(HideMode mode, HiddenPageData data) {
+///
+/// [plant] puts a fault in the lines first, to prove that it is found.
+Faults _partly(
+  HideMode mode,
+  HiddenPageData data, {
+  List<WritingLine> Function(List<WritingLine>)? plant,
+}) {
   final ink = debugLastInk!;
   final x = hiddenInteraction(mode, data, place: HiddenPlace.lines);
   final states = unitStates(x, ink.units);
@@ -420,7 +482,7 @@ Faults _partly(HideMode mode, HiddenPageData data) {
   // outlined page's lines from its measures.
   final outlined = ink.parts.any((p) => p.contour != null);
   final pitch = lines.whole && outlined ? 35.75 : lines.height;
-  final spans = writingLinesOn(
+  var spans = writingLinesOn(
     units: ink.units,
     states: states,
     lines: lines,
@@ -429,16 +491,32 @@ Faults _partly(HideMode mode, HiddenPageData data) {
     markers: data.markers,
     ink: ink,
   );
-  // Of each its biggest letter, not the thin line over a sajda's words.
-  double area(InkPart p) => p.bounds.width * p.bounds.height;
+  if (plant != null) spans = plant(spans);
+  // Of each its longest letter, not a wide mark over it (11:102:4, page 191 of
+  // the Shamarly) nor the thin line over a sajda's words.
   final biggest = <int, InkPart>{};
   for (final p in ink.parts) {
-    if (p.unit < 0) continue;
+    final size = p.bounds;
+    if (p.unit < 0 || size.width > pitch * 0.5 && size.height < pitch * 0.1) {
+      continue;
+    }
     final b = biggest[p.unit];
-    if (b == null || area(p) > area(b)) {
+    if (b == null || size.longestSide > b.bounds.longestSide) {
       biggest[p.unit] = p;
     }
   }
+  // Whether a hidden word is written at [x] on [row]: it can stand in the
+  // hollow of the tail of a word shown (53:59, page 447), its line
+  // over that tail. (A line through the tail is a fault all the same.)
+  bool hiddenAt(double x, double down) => ink.parts.any(
+    (p) =>
+        p.unit >= 0 &&
+        states[p.unit] == UnitState.hidden &&
+        ink.units[p.unit].word > 0 &&
+        p.bounds.longestSide >= pitch * 0.2 &&
+        (p.bounds.center.dy - down).abs() < pitch * 0.4 &&
+        ink.units[p.unit].rects.any((r) => r.left <= x && x <= r.right),
+  );
   final faults = <String>[];
   for (final (i, u) in ink.units.indexed) {
     final p = biggest[i];
@@ -463,7 +541,9 @@ Faults _partly(HideMode mode, HiddenPageData data) {
           s.from.dy < down + pitch * 0.55 &&
           (states[i] == UnitState.hidden
               ? math.min(s.from.dx, r.right) - math.max(s.to.dx, r.left) > 0
-              : s.from.dx > r.center.dx && s.to.dx < r.center.dx),
+              : s.from.dx > r.center.dx &&
+                    s.to.dx < r.center.dx &&
+                    !hiddenAt(r.center.dx, down)),
     );
     String at(num v) => v.toStringAsFixed(0);
     final where =
@@ -476,8 +556,11 @@ Faults _partly(HideMode mode, HiddenPageData data) {
         if (o.unit != i || o.bounds.longestSide < pitch * 0.12) continue;
         for (final s in spans) {
           final y = s.from.dy;
-          if (o.across(y - 0.5, y + 0.5) case (final a, final b)
-              when math.min(s.from.dx, b) - math.max(s.to.dx, a) > 0) {
+          if ([y - 0.5, y, y + 0.5]
+              .expand(o.crossedAt)
+              .any(
+                (e) => math.min(s.from.dx, e.$2) - math.max(s.to.dx, e.$1) > 0,
+              )) {
             faults.add('a line through $where: ${o.bounds}');
           }
         }

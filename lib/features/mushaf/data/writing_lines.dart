@@ -302,31 +302,42 @@ List<WritingLine> writingLines({
           )) {
         continue;
       }
-      var parts = [(w.at.left, w.at.right)];
-      for (final (l, r) in [
-        for (final m in markers)
-          if (rowOf(m) == row)
-            if (ringed(m) case final r)
-              (r.left - pitch * 0.1, r.right + pitch * 0.1),
-        for (final p in ink.parts)
-          if (p.unit >= 0 && !hidden(p.unit))
-            if (p.across(top, bottom) case (final l, final r))
-              (l - pitch * 0.03, r + pitch * 0.03),
-        for (final r in cues)
-          if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
-      ]) {
-        parts = [
-          for (final (a, b) in parts) ...[
-            if (a < math.min(b, l)) (a, math.min(b, l)),
-            if (math.max(a, r) < b) (math.max(a, r), b),
-          ],
-        ];
-      }
-      if (parts.isEmpty) continue;
-      final (l, r) = parts.reduce((a, b) => a.$2 - a.$1 >= b.$2 - b.$1 ? a : b);
-      // «لو» between two such words has a dash (68:33, Warsh and Qalun).
-      if (r - l > pitch * 0.04) {
-        out.add((row: row, from: Offset(r, y), to: Offset(l, y)));
+      // Clear of the ink around, or, over the deep tail of the word before
+      // it (15:55 in the Shamarly), in the tail's hollow.
+      for (final hollow in [false, true]) {
+        var parts = [(w.at.left, w.at.right)];
+        for (final (l, r) in [
+          for (final m in markers)
+            if (rowOf(m) == row)
+              if (ringed(m) case final r)
+                (r.left - pitch * 0.1, r.right + pitch * 0.1),
+          for (final p in ink.parts)
+            if (p.unit >= 0 && !hidden(p.unit))
+              if (hollow) ...[
+                for (var k = -2; k <= 2; k++)
+                  for (final (l, r) in p.crossedAt(y + apart * 0.02 * k))
+                    (l - pitch * 0.03, r + pitch * 0.03),
+              ] else if (p.across(top, bottom) case (final l, final r))
+                (l - pitch * 0.03, r + pitch * 0.03),
+          for (final r in cues)
+            if (rowOf(r) == row) (r.left - pitch * 0.05, r.right),
+        ]) {
+          parts = [
+            for (final (a, b) in parts) ...[
+              if (a < math.min(b, l)) (a, math.min(b, l)),
+              if (math.max(a, r) < b) (math.max(a, r), b),
+            ],
+          ];
+        }
+        if (parts.isEmpty) continue;
+        final (l, r) = parts.reduce(
+          (a, b) => a.$2 - a.$1 >= b.$2 - b.$1 ? a : b,
+        );
+        // «لو» between two such words has a dash (68:33, Warsh and Qalun).
+        if (r - l > pitch * 0.04) {
+          out.add((row: row, from: Offset(r, y), to: Offset(l, y)));
+          break;
+        }
       }
     }
   }

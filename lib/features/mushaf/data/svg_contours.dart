@@ -105,6 +105,23 @@ class ContourGeometry {
       }
     }
 
+    _walk(line);
+    return l > r ? null : (l, r);
+  }
+
+  /// The stretches of it, left to right, that a level line at [y] crosses:
+  /// not what is between them, as the hollow of a deep tail is.
+  List<(double, double)> crossedAt(double y) {
+    final at = <double>[];
+    _walk((x0, y0, x1, y1) {
+      if ((y0 <= y) != (y1 <= y)) at.add(x0 + (x1 - x0) * (y - y0) / (y1 - y0));
+    });
+    at.sort();
+    return [for (var i = 0; i + 1 < at.length; i += 2) (at[i], at[i + 1])];
+  }
+
+  /// Its outline as straight lines, each given to [line].
+  void _walk(void Function(double x0, double y0, double x1, double y1) line) {
     var k = 0, x = 0.0, y = 0.0, startX = 0.0, startY = 0.0;
     for (final v in verbs) {
       if (v == closeVerb) {
@@ -143,7 +160,6 @@ class ContourGeometry {
       x = endX;
       y = endY;
     }
-    return l > r ? null : (l, r);
   }
 
   /// Where on a curve of these control points (one axis) it turns back.

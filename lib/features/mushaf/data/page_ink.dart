@@ -146,6 +146,16 @@ class InkPart {
     return l > r ? null : (l, r);
   }
 
+  /// The stretches of it that a level line at [y] crosses.
+  List<(double, double)> crossedAt(double y) {
+    final runs = this.runs;
+    if (runs == null) return contour?.crossedAt(y) ?? const [];
+    return [
+      for (var i = 0; i < runs.length; i += 4)
+        if (runs[i + 1] <= y && y < runs[i + 3]) (runs[i], runs[i + 2]),
+    ];
+  }
+
   late final Path _path = contour!.toPath();
   late final Float32List _corners = contour!.corners;
 

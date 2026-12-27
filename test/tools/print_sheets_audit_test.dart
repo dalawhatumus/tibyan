@@ -142,7 +142,7 @@ void main() {
         // Both drawn larger than they are compared, then made smaller: each
         // program's own soft edges are coarser than that (poppler's a little
         // too full: less so the larger).
-        final fine = edition.isSvg ? 6 : 2;
+        final fine = edition.isSvg ? 6 : 4;
         final printed = (await tester.runAsync(() async {
           final base = '${work.path}/${i + 1}';
           // Page images by Ghostscript: poppler moves some of a picture.
@@ -174,42 +174,61 @@ void main() {
         final full = screen.at.reduce(math.max);
         final a = Uint8List(on.width * on.height);
         final clip = on.toScreen(_block(data)).inflate(2);
-        // The print there, [ox] and [oy] parts of a pixel further.
-        Uint8List there(int ox, int oy) {
+        // The print there, moved by [by] parts of a pixel: each pixel is the
+        // mean of just what it covers of the larger picture, so that no part
+        // of a pixel is left over by rounding (that alone made up to 44
+        // levels at an edge, with one version of Ghostscript and not another).
+        Uint8List there(Offset by) {
+          final ox = by.dx * fine, oy = by.dy * fine;
+          final nx = ox.floor(), ny = oy.floor();
+          final fx = ox - nx, fy = oy - ny;
+          double share(int k, double f) => k == 0
+              ? 1 - f
+              : k == fine
+              ? f
+              : 1;
+          final wx = [for (var k = 0; k <= fine; k++) share(k, fx)];
+          final wy = [for (var k = 0; k <= fine; k++) share(k, fy)];
           final b = Uint8List(on.width * on.height);
           for (var y = clip.top.floor(); y < clip.bottom; y++) {
             for (var x = clip.left.floor(); x < clip.right; x++) {
               if (x < 0 || y < 0 || x >= on.width || y >= on.height) continue;
               final to = y * on.width + x;
               a[to] = screen.at[to] * 255 ~/ full;
-              final sx = (x + dx) * fine + ox, sy = (y + dy) * fine + oy;
+              final sx = (x + dx) * fine + nx, sy = (y + dy) * fine + ny;
               if (sx < 0 ||
                   sy < 0 ||
-                  sx + fine > printed.width ||
-                  sy + fine > printed.height) {
+                  sx + fine >= printed.width ||
+                  sy + fine >= printed.height) {
                 continue;
               }
-              var sum = 0;
-              for (var k = sy; k < sy + fine; k++) {
-                for (var i = sx; i < sx + fine; i++) {
-                  sum += printed.at[k * printed.width + i];
+              var sum = 0.0;
+              for (var k = 0; k <= fine; k++) {
+                final row = (sy + k) * printed.width + sx;
+                for (var i = 0; i <= fine; i++) {
+                  sum += printed.at[row + i] * wx[i] * wy[k];
                 }
               }
-              b[to] = sum ~/ (fine * fine);
+              b[to] = (sum / (fine * fine)).round();
             }
           }
           return b;
         }
 
-        var b = there(0, 0);
+        var b = there(Offset.zero);
         // The screen puts a page on whole pixels, the sheet does not: the
         // part of a pixel between them, one for the whole page. Any letter
         // moved by itself stays a difference.
-        final off = _between(a, b, on.width);
+        var off = _between(a, b, on.width);
+        if (off.dx.abs() <= 1 && off.dy.abs() <= 1) {
+          b = there(off);
+          // Once more, from there: the first is a little short of it.
+          off += _between(a, b, on.width);
+          b = there(off);
+        }
         if (off.dx.abs() > 1 || off.dy.abs() > 1) {
           faults.add('page $page: $off px from its place');
         }
-        b = there((off.dx * fine).round(), (off.dy * fine).round());
         // A page image is enlarged by the screen in one way and by the
         // printer in another, so it is compared under its own size;
         // print_audit_test holds the printed image to the source pixel for
@@ -221,6 +240,72 @@ void main() {
           'page $page, print against the screen',
         );
         faults.addAll(wrong);
+        if (env['PRINT_PLANT'] == '1') {
+          // The same check, with one real fault at a time in the print.
+          final pitch = data.lines.height;
+          final parts = [
+            for (final p in debugLastInk!.parts)
+              if (p.unit >= 0) on.toScreen(p.bounds),
+          ];
+          final line = pitch * scale;
+          final dot = parts
+              .where((r) => r.longestSide > line * 0.06)
+              .reduce((a, b) => a.longestSide < b.longestSide ? a : b);
+          final letter = parts.firstWhere((r) => r.longestSide > line * 0.4);
+          final row = Rect.fromLTRB(
+            0,
+            letter.center.dy - line / 2,
+            on.width.toDouble(),
+            letter.center.dy + line / 2,
+          );
+          // What is in [r] put [x] and [y] px further, or taken out.
+          Uint8List moved(Rect r, int x, int y, {bool gone = false}) {
+            final out = Uint8List.fromList(b);
+            for (var j = r.top.floor(); j < r.bottom.ceil(); j++) {
+              for (var i = r.left.floor(); i < r.right.ceil(); i++) {
+                if (i < x || i >= on.width || j < y || j >= on.height) continue;
+                out[j * on.width + i] = gone
+                    ? 0
+                    : b[(j - y) * on.width + i - x];
+              }
+            }
+            return out;
+          }
+
+          Faults found(Uint8List p, String what) => checkSame(
+            Ink(a, on.width).smaller(by),
+            Ink(p, on.width).smaller(by),
+            what,
+          );
+          final lost = found(
+            moved(dot.inflate(1), 0, 0, gone: true),
+            'a dot of ${(dot.longestSide / scale).toStringAsFixed(1)} units '
+            'lost',
+          );
+          // ignore: avoid_print
+          print('PLANTED $name $page: $lost');
+          expect(lost, isNotEmpty);
+          // The least move of a letter and of a row that is found: a unit is
+          // two tenths of a millimetre on the sheet for a page image, half a
+          // millimetre for an outlined page.
+          for (final (what, r, x, y) in [
+            ('a letter aside', letter, 1, 0),
+            ('a letter down', letter, 0, 1),
+            ('a row aside', row, 1, 0),
+            ('a row down', row, 0, 1),
+          ]) {
+            var n = 1;
+            while (n < line && found(moved(r, x * n, y * n), what).isEmpty) {
+              n++;
+            }
+            // ignore: avoid_print
+            print(
+              'PLANTED $name $page: $what, found from $n px, '
+              '${(n / scale).toStringAsFixed(2)} units',
+            );
+            expect(n / line, lessThan(0.04), reason: '$name $page: $what');
+          }
+        }
         // Both pictures of a page that fails, to be looked at.
         for (final (what, ink) in [
           if (wrong.isNotEmpty) ...[('screen', a), ('print', b)],

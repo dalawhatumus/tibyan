@@ -375,6 +375,60 @@ void main() {
     expect(_spans(out), [(1, 509.0, 503.0)]);
   });
 
+  test('a hidden word in the hollow of the tail of the one before it has its '
+      'line there', () {
+    // The tail's bottom is a little under the line (15:55, Shamarly 219).
+    final y = _centres[1] + 19.5;
+    final ink = [
+      InkPart(
+        0,
+        1,
+        Rect.fromLTRB(300, 120, 900, y + 12),
+        runs: Float32List.fromList([
+          ...[600, 120, 900, y + 12],
+          ...[300, y - 25, 310, y + 5],
+          ...[300, y + 5, 600, y + 12],
+        ]),
+      ),
+      InkPart(
+        1,
+        1,
+        const Rect.fromLTRB(400, 120, 500, 160),
+        runs: Float32List.fromList([400, 120, 500, 160]),
+      ),
+    ];
+    final units = [_word(1, 1, 600, 900, 1), _word(1, 2, 400, 500, 1)];
+    final out = _write(units, hidden: (i) => i == 1, ink: ink);
+    expect(_spans(out), [(1, 500.0, 400.0)]);
+    expect(out.single.from.dy, closeTo(y, 0.001));
+    // No line on ink that is at its own height.
+    final filled = [
+      InkPart(
+        0,
+        1,
+        const Rect.fromLTRB(300, 120, 900, 180),
+        runs: Float32List.fromList([300, 120, 900, 180]),
+      ),
+      ink[1],
+    ];
+    expect(_write(units, hidden: (i) => i == 1, ink: filled), isEmpty);
+  });
+
+  test('the stretches of an outline at a height: not its hollow', () {
+    // A cup, its sides 10 wide and its bottom 20 high.
+    final cup = ContourGeometry(
+      Uint8List.fromList([0, 1, 1, 1, 1, 1, 1, 1, 4]),
+      Float64List.fromList([
+        ...[0, 0, 10, 0, 10, 80, 90, 80],
+        ...[90, 0, 100, 0, 100, 100, 0, 100],
+      ]),
+    );
+    expect(cup.crossedAt(40), [(0.0, 10.0), (90.0, 100.0)]);
+    expect(cup.crossedAt(90), [(0.0, 100.0)]);
+    expect(cup.crossedAt(120), isEmpty);
+    expect(cup.across(30, 50), (0.0, 100.0));
+  });
+
   test('how far an outline reaches at a height', () {
     // A slanted stroke, and a curve bent out to x 425.
     final slant = ContourGeometry(
