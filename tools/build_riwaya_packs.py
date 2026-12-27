@@ -9,7 +9,7 @@ Each pack holds:
   riwaya.json.xz the riwaya's verses and page geometry (below)
   words.json.xz  the boxes of the words on the pages (below)
   <font>.ttf     the riwaya's KFGQPC font, unchanged (catchwords)
-  ink_fixes.json.xz  only for a riwaya that comes after a release
+  ink_fixes.json.xz  only for al-Susi and the riwayat that come after a release
                  (docs/RIWAYAT_LIST.md): the ink put right when words are
                  hidden, {format: 1, pages: {'<riwaya>/<page>': fixes}} from
                  tools/server_riwayat/<riwaya>_ink_fixes.json

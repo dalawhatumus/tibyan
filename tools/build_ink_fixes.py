@@ -29,6 +29,10 @@ its pack must hold riwaya.json.xz.
 --owners=<file> matches nothing: it makes the fixes that give every piece the
 word it has in <file>, the full owners that test/tools/ink_owners_test.dart
 writes (INK_OWNERS). For when only the word boxes change.
+--to-pack <edition> takes its entries out of ink_fixes.dart and into
+tools/server_riwayat/<edition>_ink_fixes.json, from where
+tools/build_riwaya_packs.py puts them in its pack: for a riwaya whose pack
+carries its own (al-Susi, and those that come after a release).
 --shares=<file> keeps the reading of the pages there, and takes it from there
 when the file is there already (only good while the rules are the same).
 
@@ -71,6 +75,10 @@ APART = {'madina1405'}
 # {(middle of the piece, in the units of [Ink]): its word, or None for a
 # basmala's}.
 BY_HAND = {
+    # A dot of the pause sign over the first line, under the basmala.
+    ('sousi', 554): {(89.9, 287.4): (63, 1, 8)},
+    # One of the two dots of a ya, by the tail of the waw before it.
+    ('sousi', 589): {(78.3, 68.4): (83, 36, 6)},
     ('douri', 251): {
         (209.0, 83.5): (13, 16, 1),
     },
@@ -1705,6 +1713,18 @@ def write_table(edition, entries):
         HEAD + ''.join(x for e in sorted(kept) for x in kept[e]) + '};\n')
 
 
+def to_pack(edition):
+    pages = dict(re.findall(rf"  '({edition}/\d+)':\n      '([^']*)',\n",
+                            TABLE.read_text()))
+    if not pages:
+        sys.exit(f'no fixes of {edition} in {TABLE.name}')
+    out = ROOT / 'tools/server_riwayat' / f'{edition}_ink_fixes.json'
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps({'format': 1, 'pages': pages}, indent=0) + '\n')
+    write_table(edition, [])
+    print(len(pages), 'pages ->', out.relative_to(ROOT))
+
+
 def read_pages(records, pack, texts):
     pages, pitch = {}, 91.0
     for r in records:
@@ -1726,6 +1746,8 @@ def read_pages(records, pack, texts):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--to-pack' in sys.argv and len(args) == 1:
+        return to_pack(args[0])
     if len(args) != 2:
         sys.exit(__doc__)
     check = '--check' in sys.argv

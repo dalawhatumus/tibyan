@@ -432,6 +432,95 @@ Map<(int, int), List<_Line>> _lines(
   return out;
 }
 
+/// The word of each of [pieces] where no share gives back every box (they
+/// were made another way, or a mark was given to another word): the words
+/// still follow each other, and a piece goes where it reaches least outside
+/// the box. So one box that is not as expected cannot move the words after
+/// it. [share], the best that was found, is kept unless it is clearly worse.
+List<int> _nearest(
+  List<_Piece> pieces,
+  List<Rect> bounds,
+  List<Rect> boxes,
+  List<int> share,
+) {
+  // What it costs to leave a word without a piece, and to take a piece for ۞.
+  const none = 8.0, sign = 14.0, clearly = 20.0;
+  double off(_Piece p, Rect r) {
+    var sum = 0.0;
+    for (final i in p.parts) {
+      final b = bounds[i];
+      sum +=
+          math.max(0.0, r.left - b.left) +
+          math.max(0.0, b.right - r.right) +
+          math.max(0.0, r.top - b.top) +
+          math.max(0.0, b.bottom - r.bottom);
+    }
+    return sum;
+  }
+
+  var cost = 0.0, last = -1;
+  for (final (n, k) in share.indexed) {
+    if (k == _sign) {
+      cost += sign;
+      continue;
+    }
+    cost += off(pieces[n], boxes[k]) + math.max(0, k - last - 1) * none;
+    last = k;
+  }
+  cost += (boxes.length - 1 - last) * none;
+
+  final m = boxes.length;
+  // least[k + 1]: the pieces so far, the last word begun being k.
+  var least = [0.0, for (var k = 0; k < m; k++) double.infinity];
+  final from = <List<int>>[];
+  for (final p in pieces) {
+    final next = List.filled(m + 1, double.infinity);
+    final back = List.filled(m + 1, 0);
+    var before = double.infinity, at = 0;
+    for (var k = 0; k <= m; k++) {
+      // As ۞: the last word stays.
+      next[k] = least[k] + sign;
+      back[k] = -1 - k;
+      if (k > 0) {
+        // [before]: from an earlier word, each one between left out.
+        before += none;
+        if (least[k - 1] < before) {
+          before = least[k - 1];
+          at = k - 1;
+        }
+        final here = off(p, boxes[k - 1]);
+        if (least[k] <= before) {
+          if (least[k] + here < next[k]) {
+            next[k] = least[k] + here;
+            back[k] = k;
+          }
+        } else if (before + here < next[k]) {
+          next[k] = before + here;
+          back[k] = at;
+        }
+      }
+    }
+    least = next;
+    from.add(back);
+  }
+  var k = 0;
+  for (var j = 1; j <= m; j++) {
+    if (least[j] + (m - j) * none < least[k] + (m - k) * none) k = j;
+  }
+  if (cost <= least[k] + (m - k) * none + clearly) return share;
+  final out = List.filled(pieces.length, _sign);
+  for (var n = pieces.length - 1; n >= 0; n--) {
+    final b = from[n][k];
+    if (b < 0) {
+      k = -1 - b;
+    } else {
+      out[n] = k - 1;
+      k = b;
+    }
+  }
+  return out;
+}
+
 /// The word (its place in [boxes]) of each outline of a verse, and the
 /// words whose outlines do not give their box.
 (Map<int, int>, List<int>) _share(
@@ -522,7 +611,9 @@ Map<(int, int), List<_Line>> _lines(
   }
 
   place(0, -1);
-  final share = best ?? at;
+  final share = bad.isEmpty
+      ? best!
+      : _nearest(pieces, bounds, boxes, best ?? at);
   // ۞ goes with the word after it (or the last one).
   for (var n = pieces.length - 1; n >= 0; n--) {
     if (share[n] == _sign) {
